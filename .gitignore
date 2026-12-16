@@ -1,0 +1,5 @@
+android/app/src/main/java/ua/lavrik/darkquest/Embedded.java
+android/app/build/
+android/.gradle/
+node_modules/
+logs/

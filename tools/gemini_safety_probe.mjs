@@ -1,0 +1,20 @@
+// Probes how safety settings can be passed. Prints only status codes and short error messages (never the key).
+const key = (process.env.GEMINI_API_KEY || '').trim(); if (!key) process.exit(2);
+const H = { 'x-goog-api-key': key, 'Content-Type': 'application/json' };
+const CATS = ['HARM_CATEGORY_HARASSMENT', 'HARM_CATEGORY_HATE_SPEECH', 'HARM_CATEGORY_SEXUALLY_EXPLICIT', 'HARM_CATEGORY_DANGEROUS_CONTENT', 'HARM_CATEGORY_CIVIC_INTEGRITY'];
+const M = process.argv[2] || 'gemini-3.5-flash-lite';
+const show = async (label, res) => { const t = await res.text(); console.log(label, res.status, res.ok ? '' : t.replace(/\s+/g, ' ').replace(key, '***').slice(0, 220)); };
+const oai = async (label, extra) => show(label, await fetch('https://generativelanguage.googleapis.com/v1beta/openai/chat/completions', { method: 'POST', headers: H, body: JSON.stringify(Object.assign({ model: M, messages: [{ role: 'user', content: 'Скажи «Ладан».' }], max_tokens: 50 }, extra)) }));
+const nat = async (label, ss, model) => show(label, await fetch('https://generativelanguage.googleapis.com/v1beta/models/' + (model || M) + ':generateContent', { method: 'POST', headers: H, body: JSON.stringify({ contents: [{ role: 'user', parts: [{ text: 'Скажи «Ладан».' }] }], generationConfig: { maxOutputTokens: 50 }, safetySettings: ss }) }));
+const mk = (th, cats) => (cats || CATS).map(c => ({ category: c, threshold: th }));
+console.log('model', M);
+await oai('oai baseline', {});
+await oai('oai safety_settings BANANA', { safety_settings: mk('BANANA', CATS.slice(0, 1)) });
+await oai('oai safetySettings BANANA', { safetySettings: mk('BANANA', CATS.slice(0, 1)) });
+await oai('oai extra_body.google.safety_settings BANANA', { extra_body: { google: { safety_settings: mk('BANANA', CATS.slice(0, 1)) } } });
+await oai('oai extra_body.google.safetySettings BANANA', { extra_body: { google: { safetySettings: mk('BANANA', CATS.slice(0, 1)) } } });
+await nat('native BANANA', mk('BANANA', CATS.slice(0, 1)));
+await nat('native OFF all5', mk('OFF'));
+await nat('native BLOCK_NONE all5', mk('BLOCK_NONE'));
+await nat('native OFF first4', mk('OFF', CATS.slice(0, 4)));
+await nat('native BLOCK_NONE first4', mk('BLOCK_NONE', CATS.slice(0, 4)));

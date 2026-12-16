@@ -1,0 +1,8 @@
+# generated at build time and containing the masked API key — never commit
+app/src/main/java/ua/lavrik/darkquest/Embedded.java
+app/build/
+.gradle/
+local.properties
+*.jks
+keystore-info/
+app/src/main/java/ua/lavrik/darkquest/EmbeddedOr.java

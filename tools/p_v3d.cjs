@@ -1,0 +1,5 @@
+
+const fs = require('fs'); const D = '/workspace/dnd-quest/';
+const rep = (f, a, b) => { let s = fs.readFileSync(D + f, 'utf8'); const i = s.indexOf(a); if (i < 0) throw new Error('missing ' + a.slice(0, 50)); if (s.indexOf(a, i + 1) >= 0) throw new Error('ambiguous'); fs.writeFileSync(D + f, s.replace(a, () => b)); };
+rep('src/a5_protocol.js', "        var paid = G.clamp(", "        if (G.P.COERCE_RE.test(String(st.lastInput || ''))) { out.rejected.push('INTIMATE: ввод игрока — принуждение/угроза/беспомощность; согласия нет'); break; }\n        var paid = G.clamp(");
+rep('src/a5_protocol.js', "G.P.bondOf = function", "// defence in depth: if the player's own words describe coercion, threats, captivity, unconsciousness or magical control, no night is ever applied\nG.P.COERCE_RE = /(покорись|покорит|заставл|принужд|насил|угрож|шантаж|пожалеешь|если хочешь жить|(нож|меч|клинок|кинжал)\\S* (у|к|на) (горл|ребр|шее|спин)|за горло|за волосы|без сознан|в беспамят|связан|связыва|в плен|пленн|подчин|околдую|околдов|приворож|очаруй|очарова|зелье покорн|усыпл|усыпи|опои|напои|спящ|спит\\b|лежит без|поверженн|добить)/i;\nG.P.bondOf = function");

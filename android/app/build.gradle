@@ -1,0 +1,61 @@
+plugins {
+    id 'com.android.application'
+}
+
+android {
+    namespace 'ua.lavrik.darkquest'
+    compileSdk 34
+    defaultConfig {
+        applicationId "ua.lavrik.darkquest"
+        minSdk 24
+        targetSdk 34
+        versionCode 17
+        versionName "0.6.1.1"
+        resConfigs "ru", "uk", "en"
+    }
+    buildTypes {
+        release {
+            minifyEnabled false
+            shrinkResources false
+        }
+    }
+    compileOptions {
+        sourceCompatibility JavaVersion.VERSION_17
+        targetCompatibility JavaVersion.VERSION_17
+    }
+    buildFeatures { buildConfig true }
+    applicationVariants.configureEach { variant ->
+        variant.outputs.configureEach { output ->
+            output.outputFileName = "MorILadan-${variant.name}.apk"
+        }
+    }
+}
+
+tasks.register('copyGameAssets') {
+    def src = file('../../index.html')
+    def dst = file('src/main/assets/www/index.html')
+    inputs.file(src)
+    outputs.file(dst)
+    doLast {
+        def html = src.getText('UTF-8')
+        def boot = '<script>window.ZH_ANDROID=true;try{Object.defineProperty(navigator,"standalone",{configurable:true,get:function(){return true}})}catch(e){}</script>'
+        if (!html.contains('window.ZH_ANDROID')) {
+            html = html.replaceFirst('<head>', '<head>' + boot)
+        }
+        dst.parentFile.mkdirs()
+        dst.write(html, 'UTF-8')
+    }
+}
+preBuild.dependsOn copyGameAssets
+
+configurations.configureEach {
+    resolutionStrategy {
+        force 'org.jetbrains.kotlin:kotlin-stdlib:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk7:1.8.22'
+        force 'org.jetbrains.kotlin:kotlin-stdlib-jdk8:1.8.22'
+    }
+}
+
+dependencies {
+    implementation 'androidx.appcompat:appcompat:1.7.0'
+}
