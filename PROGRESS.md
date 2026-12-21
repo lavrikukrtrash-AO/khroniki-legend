@@ -189,6 +189,47 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.7 — one standing for the rank and the court; a finer appearance editor (versionCode 44)
+- Request: «В вкладке с рангом персонажа … нет смысла с учётом появления вкладки двора, попробуй грамотно объединить их вместе, чтобы
+  не было такого, чтобы я условно основал фракцию, культ и тд, а ранг по прежнему оставался "никто", а ещё поправь редактор персонажа…
+  причёсок, стрижек, растительности на лице, шрамов … выражений лица, вида лица, телосложения, пропорции … но не делай слишком сложным».
+- The standing (`src/a8zzzzzzzzzzzzzzzzzzzzzzz_stand.js`, UI `src/c0zzzzzzzzzzzzzzzzzzzzzz_stand.js`):
+  - Before: the rank changed only by `[TITLE]`, so founding an order at court, `[ORG kind=cult]`, leading a sect or bowing a faction
+    left the hero «никто».
+  - `G.PW.nums` sums everything the hero holds: `[POWER]` numbers, the court's people / influence / treasury, a led sect (+25
+    followers), bowed factions (a land and their people each), lands.
+  - `G.PW.standing`: rank = max(title rank, the `G.PW.NEED` ladder over those numbers, 1 for leading anything, 2 for a bowed faction,
+    3 for three). Without a title the rank stops at 3 — a king or an emperor still needs a crown (`[TITLE]`), so the endings stay.
+    Names are gendered («местная предводительница», «леди», «королева»); untitled ranks read «хозяин(ка) округи», «властитель(ница)
+    края». The headline is the role: the title, else «Глава ордена «…»», «Глава секты «…»», «Глава культа «…»», «Сюзерен «…»».
+  - The standing rising or falling is a chip «♛ положение: …» and a journal line (on any turn, on founding / disbanding the court).
+    Old saves remember their standing silently on load.
+  - `G.PW.need` (and so `[TITLE]`) uses the summed numbers; «Пророк» counts a led sect as the cult, «Теневой князь» a court guild or
+    brotherhood and its treasury and people.
+  - The master's context: one «ПОЛОЖЕНИЕ ГЕРОЯ» line instead of «ВЛАСТЬ И ВЛАДЕНИЯ» (and «do not call the hero nobody»).
+  - UI: «Путь» shows the «Положение» card (rank badge, five pips — gold for a title, silver without — numbers, holdings, what the
+    next rank needs) and «🏛 Власть и двор». The court screen is titled «Власть и двор»: the card on the first tab, one standing line on
+    the others. The top bar shows ♛ for the standing.
+- The editor and the portraits (`src/a1x_gender.js`, `src/a1xz_portrait.js`, `src/c0y_look.js`, `src/a4zzzzz_npcp.js`):
+  - New fields: «Плечи» (narrow / mid / broad), «Разрез глаз» (обычный, большие, узкий прищур, тяжёлые веки, раскосые),
+    «Татуировка» apart from scars (a scar and a tattoo at once; old `tattoo_*` marks move there on load).
+  - Haircuts: на косой пробор, зачёсанные назад, две косы, ирокез; the undercut («выбритые виски») keeps a long top swept to the side;
+    the tail comes over the shoulder and is seen from the front.
+  - Beards: the beard grows below a cheek line from the sideburn to the corner of the mouth (no pale «mask» under the nose); new
+    бакенбарды, короткая борода, раздвоенная борода; a fuller moustache; a denser stubble.
+  - Face shapes: овальное, круглое, вытянутое, тяжёлая челюсть (besides the old ones), each with its own light (hollows under sharp
+    cheekbones, the corner of a heavy jaw, full cheeks).
+  - Eyes: the white is lighter than the skin (they read as dark slits before). Moods: улыбка, гневное, холодное besides the old ones;
+    the mood moves the brows, the lids and the mouth.
+  - Scars: a pale raised line with a dark edge; new шрам на подбородке, следы когтей, бельмо. Tattoos: узор на лице, полосы на скулах,
+    знак меж бровей, на шее, на руке (a rolled-up sleeve).
+  - The option buttons for face shape, eyes, mood, haircut and beard carry a close-up of the hero's head with that option (drawn a few
+    at a time after the editor opens). Two new ready-made looks; the old ones use the new options.
+  - Townsfolk get the new features from their own seed (known faces keep their old draws), and from words in a description
+    («плечистый», «бакенбарды», «ирокез», «улыбчивый», «шрам на губе»).
+- The backup prompt may shorten the standing line (essentials first), so recent turns are not pushed out.
+- Tests: `tests/v097.test.cjs` (211 checks), `tests/v097.browser.mjs` (19 checks).
+
 ## v0.9.6 — the other quests checked and fixed (versionCode 43)
 - Request: «Проверь остальные квесты на баги и при их наличии исправь их».
 - Method: every other «Хроники» line (Сольвыч, Кривоборье, Злотоград, Заводье, Курья Слобода, Аурель) and plain quests played

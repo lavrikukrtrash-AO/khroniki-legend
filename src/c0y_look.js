@@ -3,13 +3,15 @@ G.LK = {};
 G.LK.CHIP = 'display:inline-block;width:auto;flex:0 0 auto;min-height:44px;padding:9px 14px;margin:3px;font-size:.95em';
 // v0.6.1.2: sectioned editor — sticky preview, ready-made looks, undo, per-section dice, tone sliders, several small items at once
 G.LK.PRESETS = [
-  ['veteran', 'Ветеран', { age: 45, body: 'strong', hairLen: 'short', hairStyle: 'messy', face: 'broad', brows: 'thick', nose: 'broken', mood: 'stern', beard: 'stubble', marks: 'scar_face', paint: 'none', head: 'none', acc: [] }],
+  ['veteran', 'Ветеран', { age: 45, body: 'strong', shoulders: 'broad', hairLen: 'short', hairStyle: 'messy', face: 'square', brows: 'thick', nose: 'broken', mood: 'stern', beard: 'short', marks: 'scar_face', tattoo: 'none', paint: 'none', head: 'none', acc: [] }],
   ['pilgrim', 'Паломник', { age: 35, body: 'thin', hairLen: 'mid', hairStyle: 'loose', face: 'gaunt', mood: 'weary', paint: 'ash', head: 'hood', acc: ['amulet'], marks: 'none' }],
-  ['noble', 'Опальный аристократ', { age: 28, body: 'lean', hairLen: 'long', hairStyle: 'tail', face: 'sharp', brows: 'arched', nose: 'straight', mood: 'smirk', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none' }],
+  ['noble', 'Опальный аристократ', { age: 28, body: 'lean', shoulders: 'mid', hairLen: 'long', hairStyle: 'back', face: 'oval', eyeShape: 'hooded', brows: 'arched', nose: 'straight', mood: 'cold', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none', tattoo: 'none' }],
   ['tramp', 'Бродяга', { age: 30, body: 'lean', hairLen: 'mid', hairStyle: 'messy', face: 'gaunt', skin: 'ruddy', mood: 'calm', beard: 'stubble', head: 'kerchief', acc: [], paint: 'none' }],
   ['healer', 'Знахарь', { age: 40, hairLen: 'long', hairStyle: 'braid', eyes: 'odd', paint: 'kohl', head: 'headband', acc: ['amulet', 'earrings'], mood: 'calm', beard: 'goatee' }],
-  ['raider', 'Речной головорез', { age: 32, body: 'muscular', hairLen: 'short', hairStyle: 'shaved', paint: 'war', marks: 'tattoo_face', acc: ['nosering'], beard: 'beard', mood: 'smirk', head: 'none' }],
-  ['plague', 'Переживший мор', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', head: 'hood', paint: 'none', acc: [] }]
+  ['raider', 'Речной головорез', { age: 32, body: 'muscular', shoulders: 'broad', hairLen: 'mid', hairStyle: 'mohawk', paint: 'war', marks: 'claws', tattoo: 'face', acc: ['nosering'], beard: 'forked', mood: 'angry', head: 'none' }],
+  ['plague', 'Переживший мор', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', eyeShape: 'hooded', head: 'hood', paint: 'none', acc: [] }],
+  ['wanderer', 'Душа компании', { age: 26, body: 'lean', hairLen: 'mid', hairStyle: 'side', face: 'round', eyeShape: 'big', mood: 'smile', brows: 'arched', beard: 'none', marks: 'mole', tattoo: 'none', head: 'none', paint: 'none', acc: ['earring'] }],
+  ['steppe', 'Из степей', { age: 30, body: 'strong', hairLen: 'long', hairStyle: 'twin', face: 'sharp', eyeShape: 'tilted', skin: 'tan', mood: 'calm', tattoo: 'cheek', marks: 'none', head: 'headband', paint: 'none', acc: ['amulet'] }]
 ];
 // v0.6.2.2: pixel editor — square pixel swatches, pixel buttons and font, a framed pixel preview with a zoom, ready looks shown as tiny portraits
 G.LK.swatch = function (k, v) { var C = G.AP.COLORS[k]; if (!C) return ''; var col = k === 'eyes' && v === 'odd' ? 'linear-gradient(90deg,' + C.brown + ' 50%,' + C.blue + ' 50%)' : C[v]; if (!col) return ''; return '<span style="background:' + col + '" class="lksw"></span>'; };
@@ -17,6 +19,18 @@ G.LK.swatch = function (k, v) { var C = G.AP.COLORS[k]; if (!C) return ''; var c
 G.LK.KIT = { bard: 'leather', druid: 'leather', fighter: 'chain_mail', paladin: 'chain_mail', ranger: 'scale_mail', rogue: 'leather', warlock: 'leather' };
 G.LK.pc = function (d, look) { var cls = d.cls || 'fighter'; return { gender: G.GN.of(d), look: look || G.AP.norm(d.look, d.gender), cls: cls, race: d.race || 'human', ancestry: d.ancestry, inv: d.inv || (G.LK.KIT[cls] ? [{ id: G.LK.KIT[cls], eq: true }] : []) }; };
 G.LK.PV = 112; // preview width, px
+// v0.9.7: option buttons with a head close-up of the hero as that option would make them (drawn a few at a time after the editor opens)
+G.LK.THUMB = { face: 'head', eyeShape: 'face', mood: 'face', hairStyle: 'head', beard: 'head' };
+G.LK.TH = 44;
+G.LK.thumbs = function (root, d) {
+  var list = Array.prototype.slice.call(root.querySelectorAll('.lkth[data-th]')), gen = (G.LK._thGen = (G.LK._thGen || 0) + 1), base = Object.assign(G.LK.pc(d), { inv: [] }); // no gear on the close-ups: a helmet or a hilt would hide the hair
+  var step = function () { if (gen !== G.LK._thGen) return; var t0 = Date.now();
+    while (list.length && Date.now() - t0 < 24) { var el = list.shift(); if (!el.isConnected && root.isConnected === false) return; var p = el.dataset.th.split('|'), lk = Object.assign({}, base.look); lk[p[0]] = p[1];
+      if (p[0] === 'beard' && G.AP.BEARDISH[lk.face]) lk.face = 'plain'; if (p[0] === 'face' && G.AP.BEARDISH[base.look.face]) lk.beard = base.look.face;
+      try { el.innerHTML = G.AP.svg(Object.assign({}, base, { look: G.AP.norm(lk, base.gender) }), { head: G.LK.THUMB[p[0]], size: G.LK.TH }); } catch (e) { if (G.DEBUG) throw e; } el.removeAttribute('data-th'); }
+    if (list.length) setTimeout(step, 0); };
+  setTimeout(step, 0);
+};
 G.LK.fieldHtml = function (f, look, g, d) {
   if (f.male && g === 'f') return '';
   if (f.k === 'clothes' || f.k === 'armorVis' || f.k === 'clothCol') return G.LK.dressHtml(f, look, g, d || {});
@@ -25,9 +39,10 @@ G.LK.fieldHtml = function (f, look, g, d) {
   if (f.num) h += '<button class="btn" data-lk-age="-1" style="' + CH + '">−</button><input type="number" id="lkAge" min="18" max="90" inputmode="numeric" value="' + look.age + '" style="width:76px;min-height:44px;text-align:center;font-size:1.05em;margin:3px"><button class="btn" data-lk-age="1" style="' + CH + '">+</button><span class="muted" style="font-size:.8em;margin-left:6px">лет (18–90)</span></div><div class="lkrow" style="display:flex;flex-wrap:wrap">';
   var fhv = G.AP.facial(look), opts = f.opts.filter(function (o) { return !(f.k === 'face' && G.AP.BEARDISH[o[0]]); });
   if (f.multi) { h += '<button class="btn' + (look[f.k].length ? '' : ' red') + '" data-lk-mnone="' + f.k + '" style="' + CH + '">нет</button>'; }
+  var th = G.LK.THUMB[f.k] && !(f.k === 'hairStyle' && look.hairLen === 'bald');
   h += opts.map(function (o) {
     var on = f.num ? look.age === o[0] : f.multi ? look[f.k].indexOf(o[0]) >= 0 : f.k === 'beard' ? fhv === o[0] : f.k === 'face' && G.AP.BEARDISH[look.face] ? o[0] === 'plain' : look[f.k] === o[0];
-    return '<button class="btn' + (on ? ' red' : '') + '" ' + (f.multi ? 'data-lk-m="' + f.k + '"' : 'data-lk-f="' + f.k + '"') + ' data-lk-v="' + o[0] + '" style="' + CH + '">' + G.LK.swatch(f.k, o[0]) + o[1] + '</button>';
+    return '<button class="btn' + (on ? ' red' : '') + '" ' + (f.multi ? 'data-lk-m="' + f.k + '"' : 'data-lk-f="' + f.k + '"') + ' data-lk-v="' + o[0] + '" style="' + CH + (th ? ';padding:4px 10px 4px 4px;display:inline-flex;align-items:center;gap:6px' : '') + '">' + (th ? '<span class="lkth" data-th="' + f.k + '|' + o[0] + '"></span>' : '') + G.LK.swatch(f.k, o[0]) + o[1] + '</button>';
   }).join('');
   if (f.multi) h += '<span class="muted" style="font-size:.78em;margin-left:4px">до ' + f.multi + '</span>';
   return h + '</div></div>';
@@ -91,7 +106,7 @@ G.LK.randField = function (f, g) {
   if (f.multi) { var pool = f.opts.map(function (o) { return o[0]; }), out = [], k = Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2; while (out.length < k && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; }
   var opts = f.opts.filter(function (o) { return !(f.k === 'face' && G.AP.BEARDISH[o[0]]); });
   // keep the rarer looks rare: plain options weigh more
-  if (['brows', 'nose', 'lips', 'mood', 'paint', 'head', 'marks'].indexOf(f.k) >= 0 && Math.random() < 0.45) return opts[0][0];
+  if (['brows', 'nose', 'lips', 'mood', 'paint', 'head', 'marks', 'tattoo', 'eyeShape', 'shoulders'].indexOf(f.k) >= 0 && Math.random() < 0.45) return f.k === 'shoulders' ? 'mid' : opts[0][0];
   if (f.k === 'beard' && g === 'f') return 'none';
   return opts[Math.floor(Math.random() * opts.length)][0];
 };
@@ -126,6 +141,7 @@ G.LK.bind = function (root, d, redraw) {
     G.AP.FIELDS.forEach(function (f) { if ((f.grp || 'base') === grp) d.look[f.k] = G.LK.randField(f, g); }); if (grp === 'hair' && G.AP.BEARDISH[d.look.face]) d.look.face = 'plain'; }); }; });
   var rb = root.querySelector('[data-lk-rand]'); if (rb) rb.onclick = function () { var g = G.GN.of(d); change(function () { var o = {}; G.AP.FIELDS.forEach(function (f) { o[f.k] = G.LK.randField(f, g); }); o.tone = { hair: 0, skin: 0, eye: 0 }; o.custom = d.look.custom; d.look = o; }); };
   var rs = root.querySelector('[data-lk-reset]'); if (rs) rs.onclick = function () { change(function () { d.look = Object.assign(JSON.parse(JSON.stringify(G.AP.DEF)), { custom: d.look.custom }); }); };
+  G.LK.thumbs(root, d);
   var zb = root.querySelector('[data-lk-zoom]'), zs = root.querySelector('#lkSvg'), zf = function () { G.LK.zoom(G.LK.pc(d)); }; if (zb) zb.onclick = zf; if (zs) { zs.style.cursor = 'zoom-in'; zs.onclick = zf; }
   var ub = root.querySelector('[data-lk-undo]'); if (ub) ub.onclick = function () { var hs = d._lkHist || []; if (!hs.length) return; var prev = JSON.parse(hs.pop()); d._lkHist = hs; d.gender = prev.g; d.look = prev.l; refresh(); };
 };

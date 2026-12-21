@@ -157,7 +157,7 @@ G.PR.liteFit = function (st, tail, sys, digest) {
   if (tail && hist.length) hist[hist.length - 1].content += '\n\n' + tail;
   var hs = hist.reduce(function (a, m) { return a + m.content.length + 20; }, 0), room = G.PR.LITE_MAX - hs - digest.length - 60;
   var shorten = function (text, re, cap) { return text.replace(re, function (line) { return line.length > cap ? G.PR.cut(line, cap) : line; }); };
-  var steps = [[/^ЛЕТОПИСЬ:[^\n]*/m, 900], [/^СОСТОЯНИЕ:[^\n]*/m, 1100], [/^- [a-z_]+: [^\n]*/gm, 200], [/^•[^\n]*/gm, 380], [/^ЗАМЕТКИ МАСТЕРА:[^\n]*/m, 200], [/^ЛЕТОПИСЬ:[^\n]*/m, 600], [/^СОСТОЯНИЕ:[^\n]*/m, 800], [/^- [a-z_]+: [^\n]*/gm, 130]];
+  var steps = [[/^ЛЕТОПИСЬ:[^\n]*/m, 900], [/^СОСТОЯНИЕ:[^\n]*/m, 1100], [/^- [a-z_]+: [^\n]*/gm, 200], [/^•[^\n]*/gm, 380], [/^ЗАМЕТКИ МАСТЕРА:[^\n]*/m, 200], [/^ПОЛОЖЕНИЕ ГЕРОЯ[^\n]*/m, 300], [/^МИРОВОЗЗРЕНИЕ ГЕРОЯ:[^\n]*/m, 300], [/^ЛЕТОПИСЬ:[^\n]*/m, 600], [/^СОСТОЯНИЕ:[^\n]*/m, 800], [/^- [a-z_]+: [^\n]*/gm, 130]];
   for (var i = 0; i < steps.length && sys.length > room; i++) sys = shorten(sys, steps[i][0], steps[i][1]);
   while (sys.length > room && hist.length > 2) { var gone = hist.shift(); hs -= gone.content.length + 20; room += gone.content.length + 20; while (hist.length && hist[0].role === 'assistant') { var g2 = hist.shift(); room += g2.content.length + 20; } }
   if (sys.length > room) sys = sys.slice(0, Math.max(4000, room));

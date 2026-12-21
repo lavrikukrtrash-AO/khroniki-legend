@@ -25,19 +25,23 @@ G.AP.FIELDS = [
   { k: 'age', grp: 'base', name: 'Возраст', num: true, opts: [[18, '18'], [22, '22'], [28, '28'], [35, '35'], [45, '45'], [60, '60']] },
   { k: 'body', grp: 'base', name: 'Телосложение', opts: [['thin', 'худощавое'], ['lean', 'стройное'], ['avg', 'обычное'], ['strong', 'крепкое'], ['muscular', 'мускулистое'], ['full', 'полное']] },
   { k: 'height', grp: 'base', name: 'Рост', opts: [['short', 'низкий'], ['mid', 'средний'], ['tall', 'высокий']] },
+  { k: 'shoulders', grp: 'base', name: 'Плечи', opts: [['narrow', 'узкие'], ['mid', 'обычные'], ['broad', 'широкие']] }, // v0.9.7
   { k: 'hairColor', grp: 'hair', name: 'Цвет волос', opts: [['black', 'чёрные'], ['dark', 'тёмно-русые'], ['brown', 'каштановые'], ['red', 'рыжие'], ['copper', 'медные'], ['blond', 'светлые'], ['ash', 'пепельные'], ['grey', 'седые'], ['white', 'белые'], ['shaved', 'нет (бритая голова)']] },
   { k: 'hairLen', grp: 'hair', name: 'Длина волос', opts: [['bald', 'наголо'], ['short', 'короткие'], ['mid', 'до плеч'], ['long', 'длинные']] },
-  { k: 'hairStyle', grp: 'hair', name: 'Причёска', opts: [['loose', 'распущенные'], ['braid', 'коса'], ['bun', 'пучок'], ['tail', 'хвост'], ['messy', 'растрёпанные'], ['shaved', 'выбритые виски']] },
+  { k: 'hairStyle', grp: 'hair', name: 'Причёска', opts: [['loose', 'распущенные'], ['side', 'на косой пробор'], ['back', 'зачёсанные назад'], ['messy', 'растрёпанные'], ['curly', 'кудри'], ['tail', 'хвост'], ['braid', 'коса'], ['twin', 'две косы'], ['bun', 'пучок'], ['shaved', 'выбритые виски'], ['mohawk', 'ирокез']] },
   { k: 'eyes', grp: 'face', name: 'Цвет глаз', opts: [['brown', 'карие'], ['hazel', 'ореховые'], ['grey', 'серые'], ['blue', 'голубые'], ['green', 'зелёные'], ['amber', 'янтарные'], ['violet', 'фиалковые'], ['black', 'чёрные'], ['odd', 'разные']] },
   { k: 'skin', grp: 'face', name: 'Кожа', opts: [['pale', 'бледная'], ['fair', 'светлая'], ['olive', 'смуглая'], ['tan', 'загорелая'], ['ruddy', 'обветренная'], ['ashen', 'землистая'], ['dark', 'тёмная']] },
-  { k: 'face', grp: 'face', name: 'Лицо', opts: [['plain', 'обычное'], ['sharp', 'острые скулы'], ['soft', 'мягкие черты'], ['gaunt', 'впалые щёки'], ['broad', 'широкое'], ['freckles', 'веснушки'], ['beard', 'борода'], ['stubble', 'щетина']] },
-  { k: 'marks', grp: 'marks', name: 'Шрамы и татуировки', opts: [['none', 'нет'], ['scar_face', 'шрам на лице'], ['scar_brow', 'шрам через бровь'], ['scar_lip', 'шрам на губе'], ['burns', 'ожоги'], ['brand', 'клеймо каторжника'], ['pox', 'оспины'], ['mole', 'родинка'], ['tattoo_arm', 'татуировка на руке'], ['tattoo_neck', 'татуировка на шее'], ['tattoo_face', 'татуировка на лице']] },
+  { k: 'face', grp: 'face', name: 'Форма лица', opts: [['plain', 'обычное'], ['oval', 'овальное'], ['round', 'круглое'], ['long', 'вытянутое'], ['sharp', 'острые скулы'], ['square', 'тяжёлая челюсть'], ['broad', 'широкое'], ['soft', 'мягкие черты'], ['gaunt', 'впалые щёки'], ['freckles', 'веснушки'], ['beard', 'борода'], ['stubble', 'щетина']] },
+  // v0.9.7: scars and tattoos are two fields (a scar and a tattoo at once); old «tattoo_*» marks move to «tattoo» in G.AP.norm
+  { k: 'marks', grp: 'marks', name: 'Шрамы и отметины', opts: [['none', 'нет'], ['scar_face', 'шрам через щёку'], ['scar_brow', 'шрам через бровь'], ['scar_lip', 'шрам на губе'], ['scar_chin', 'шрам на подбородке'], ['claws', 'следы когтей'], ['burns', 'ожоги'], ['brand', 'клеймо каторжника'], ['pox', 'оспины'], ['blind', 'бельмо на глазу'], ['mole', 'родинка']] },
+  { k: 'tattoo', grp: 'marks', name: 'Татуировка', opts: [['none', 'нет'], ['face', 'узор на лице'], ['cheek', 'полосы на скулах'], ['brow', 'знак меж бровей'], ['neck', 'на шее'], ['arm', 'на руке']] },
   // v0.6.1.2: finer face details, expression, facial hair apart from the face shape, paint, headwear and small items
+  { k: 'eyeShape', grp: 'face', name: 'Разрез глаз', opts: [['almond', 'обычный'], ['big', 'большие глаза'], ['narrow', 'узкий прищур'], ['hooded', 'тяжёлые веки'], ['tilted', 'раскосые']] },
   { k: 'brows', grp: 'face', name: 'Брови', opts: [['natural', 'обычные'], ['thick', 'густые'], ['thin', 'тонкие'], ['arched', 'дугой'], ['frown', 'сведённые']] },
   { k: 'nose', grp: 'face', name: 'Нос', opts: [['straight', 'прямой'], ['hooked', 'с горбинкой'], ['snub', 'курносый'], ['broad', 'широкий'], ['broken', 'перебитый']] },
   { k: 'lips', grp: 'face', name: 'Губы', opts: [['natural', 'обычные'], ['thin', 'тонкие'], ['full', 'полные']] },
-  { k: 'mood', grp: 'face', name: 'Выражение лица', opts: [['calm', 'спокойное'], ['smirk', 'усмешка'], ['stern', 'суровое'], ['sad', 'печальное'], ['weary', 'усталое']] },
-  { k: 'beard', grp: 'hair', name: 'Борода и усы', male: true, opts: [['none', 'нет'], ['stubble', 'щетина'], ['moustache', 'усы'], ['goatee', 'бородка'], ['beard', 'борода'], ['long', 'длинная борода']] },
+  { k: 'mood', grp: 'face', name: 'Выражение лица', opts: [['calm', 'спокойное'], ['smile', 'улыбка'], ['smirk', 'усмешка'], ['stern', 'суровое'], ['angry', 'гневное'], ['cold', 'холодное'], ['sad', 'печальное'], ['weary', 'усталое']] },
+  { k: 'beard', grp: 'hair', name: 'Борода и усы', male: true, opts: [['none', 'нет'], ['stubble', 'щетина'], ['moustache', 'усы'], ['goatee', 'бородка'], ['sideburns', 'бакенбарды'], ['short', 'короткая борода'], ['beard', 'борода'], ['forked', 'раздвоенная борода'], ['long', 'длинная борода']] },
   { k: 'paint', grp: 'marks', name: 'Раскраска', opts: [['none', 'нет'], ['kohl', 'подведённые глаза'], ['lips', 'подкрашенные губы'], ['war', 'боевая раскраска'], ['ash', 'пепельный знак на лбу']] },
   { k: 'head', grp: 'marks', name: 'Головной убор', opts: [['none', 'нет'], ['hood', 'капюшон'], ['circlet', 'обруч'], ['kerchief', 'платок'], ['headband', 'повязка на лбу']] },
   { k: 'acc', grp: 'marks', name: 'Украшения и мелочи', multi: 3, opts: [['earring', 'серьга'], ['earrings', 'серьги в обоих ушах'], ['nosering', 'кольцо в носу'], ['amulet', 'амулет на шнурке'], ['chain', 'цепочка'], ['eyepatch', 'повязка на глазу']] }
@@ -47,7 +51,7 @@ G.AP.BEARDISH = { beard: 1, stubble: 1, moustache: 1 };
 // facial hair actually drawn: the separate field wins, else the old face option (saves before v0.6.1.2, NPC data)
 G.AP.facial = function (a) { return a.beard && a.beard !== 'none' ? a.beard : G.AP.BEARDISH[a.face] ? a.face : 'none'; };
 G.AP.TONES = [['hair', 'Волосы'], ['skin', 'Кожа'], ['eye', 'Глаза']];
-G.AP.DEF = { age: 28, body: 'avg', height: 'mid', hairColor: 'dark', hairLen: 'mid', hairStyle: 'loose', eyes: 'grey', skin: 'fair', face: 'plain', marks: 'none', brows: 'natural', nose: 'straight', lips: 'natural', mood: 'calm', beard: 'none', paint: 'none', head: 'none', acc: [], tone: { hair: 0, skin: 0, eye: 0 }, custom: '' };
+G.AP.DEF = { age: 28, body: 'avg', height: 'mid', shoulders: 'mid', eyeShape: 'almond', tattoo: 'none', hairColor: 'dark', hairLen: 'mid', hairStyle: 'loose', eyes: 'grey', skin: 'fair', face: 'plain', marks: 'none', brows: 'natural', nose: 'straight', lips: 'natural', mood: 'calm', beard: 'none', paint: 'none', head: 'none', acc: [], tone: { hair: 0, skin: 0, eye: 0 }, custom: '' };
 G.AP.field = function (k) { return G.AP.FIELDS.filter(function (f) { return f.k === k; })[0]; };
 G.AP.label = function (k, v) { var f = G.AP.field(k); if (!f) return String(v); if (f.num) return String(v); if (f.multi) return (Array.isArray(v) ? v : [v]).map(function (x) { var o = f.opts.filter(function (y) { return y[0] === x; })[0]; return o ? o[1] : ''; }).filter(Boolean).join(', '); var o = f.opts.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : ''; };
 // v0.6.2.2: a man's untouched hair is short (the shared shoulder-length default with a fringe read as a woman in pixel art)
@@ -61,6 +65,7 @@ G.AP.age = function (v) { v = parseInt(v, 10); if (!isFinite(v)) v = G.AP.DEF_AG
 G.AP.cleanCustom = function (s) { return String(s == null ? '' : s).replace(/[\[\]<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, G.AP.MARKS_MAX); };
 G.AP.norm = function (a, gender) {
   var o = Object.assign({}, G.AP.DEF, gender === 'm' ? G.AP.DEF_HAIR.m : null, a || {});
+  if (typeof o.marks === 'string' && /^tattoo_(face|neck|arm)$/.test(o.marks)) { if (!o.tattoo || o.tattoo === 'none') o.tattoo = o.marks.slice(7); o.marks = 'none'; } // v0.9.7
   G.AP.FIELDS.forEach(function (f) {
     if (f.num) { o[f.k] = G.AP.age(o[f.k]); return; }
     if (f.multi) { var v = o[f.k], arr = Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : [], seen = {};
@@ -82,7 +87,10 @@ G.AP.PHRASE = {
   brows: { thick: 'густые брови', thin: 'тонкие брови', arched: 'брови дугой', frown: 'брови сведены к переносице' },
   nose: { hooked: 'нос с горбинкой', snub: 'курносый нос', broad: 'широкий нос', broken: 'перебитый нос' },
   lips: { thin: 'тонкие губы', full: 'полные губы' },
-  mood: { smirk: 'кривая усмешка', stern: 'суровое выражение лица', sad: 'печальный взгляд', weary: 'усталый вид, тени под глазами' },
+  mood: { smile: 'лёгкая улыбка', smirk: 'кривая усмешка', stern: 'суровое выражение лица', angry: 'гневный, тяжёлый взгляд', cold: 'холодный, оценивающий взгляд', sad: 'печальный взгляд', weary: 'усталый вид, тени под глазами' },
+  eyeShape: { big: 'большие глаза', narrow: 'узкий прищур', hooded: 'тяжёлые веки', tilted: 'раскосые глаза' },
+  shoulders: { narrow: 'узкие плечи', broad: 'широкие плечи' },
+  face: { oval: 'овальное лицо', round: 'круглое лицо', long: 'вытянутое лицо', square: 'тяжёлая челюсть', broad: 'широкое лицо', sharp: 'острые скулы', soft: 'мягкие черты', gaunt: 'впалые щёки', freckles: 'веснушки' },
   head: { hood: 'носит капюшон', circlet: 'тонкий обруч на голове', kerchief: 'платок на голове', headband: 'повязка на лбу' },
   eyes: { odd: 'разные глаза (один карий, другой голубой)' }
 };
@@ -90,16 +98,17 @@ G.AP.describe = function (c) {
   var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE;
   p.push(a.age + ' ' + G.AP.years(a.age));
   p.push(G.AP.label('height', a.height) + ' рост');
-  p.push(G.AP.label('body', a.body) + ' телосложение');
+  p.push(G.AP.label('body', a.body) + ' телосложение'); if (PH.shoulders[a.shoulders]) p.push(PH.shoulders[a.shoulders]);
   var fgs = G.AP.FIGSAY ? G.AP.FIGSAY(a, G.GN.of(c)) : ''; if (fgs) p.push(fgs);
   if (a.hairLen === 'bald') p.push('бритая голова');
   else p.push(G.AP.label('hairColor', a.hairColor) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
   p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
   p.push(G.AP.label('skin', a.skin) + ' кожа');
-  if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(G.AP.label('face', a.face));
+  if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(PH.face[a.face] || G.AP.label('face', a.face));
   if (a.beard !== 'none') p.push(G.AP.label('beard', a.beard));
-  ['brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
+  ['eyeShape', 'brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
   if (a.marks !== 'none') p.push(G.AP.label('marks', a.marks));
+  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo]);
   if (a.paint !== 'none') p.push(G.AP.label('paint', a.paint));
   if (a.head !== 'none') p.push(PH.head[a.head]);
   if (a.acc.length) p.push(G.AP.label('acc', a.acc));

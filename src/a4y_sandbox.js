@@ -40,11 +40,12 @@ G.W.slice = function (st) {
   out.push('ЦЕЛЬ ИГРОКА: ' + (st.ambition ? '«' + st.ambition + '» — веди сцены, слухи и варианты действий к ней.' : 'не заявлена — мир открыт: семь легенд «Хроник» (ни одна не главная), власть, деньги, вера, месть. Не тяни героя ни к одной из них; пусть выбирает сам.'));
   out.push('МИРОВОЗЗРЕНИЕ ГЕРОЯ: ' + G.AL.name(c.al) + ' (закон/хаос ' + G.sgn(c.al.lc) + ', добро/зло ' + G.sgn(c.al.ge) + '; выбрано: ' + G.AL.LIST[c.al.start] + '). Отношение фракций: ' + Object.keys(G.W.factions).map(function (f) { return G.W.factions[f].name + ' — ' + G.AL.reaction(st, f); }).join('; ') + '.' + (c.oath ? ' Клятва «' + c.oath.name + '»: ' + (G.AL.oathKept(c) ? 'держится' : 'нарушена') + '.' : '') + (c.cls === 'cleric' && !G.AL.faithOk(c) ? ' Вера жреца пошатнулась: божество молчит (нет Божественного канала).' : ''));
   var pw = [];
-  if (p.titles.length) pw.push('титулы: ' + p.titles.map(function (t) { return t.name || t; }).join(', ') + ' (ранг ' + p.rank + ' — ' + G.PW.RANK[p.rank] + ')');
-  if (p.territory.length) pw.push('земли: ' + p.territory.join(', '));
+  if (G.PW.ctx) out.push(G.PW.ctx(st)); // v0.9.7: one standing — titles, the court, a led sect, bowed factions
+  else if (p.titles.length) pw.push('титулы: ' + p.titles.map(function (t) { return t.name || t; }).join(', ') + ' (ранг ' + p.rank + ' — ' + G.PW.RANK[p.rank] + ')');
+  if (!G.PW.ctx) { if (p.territory.length) pw.push('земли: ' + p.territory.join(', '));
   if (p.org) pw.push(G.PW.ORG[p.org.kind] + ' «' + p.org.name + '»');
   pw.push('сторонники ' + p.followers + ', казна ' + p.treasury + ', влияние ' + p.influence + '/100');
-  out.push('ВЛАСТЬ И ВЛАДЕНИЯ: ' + pw.join('; ') + '. Следующий ранг титула требует: ' + (p.rank < 5 ? (G.PW.need(st, p.rank + 1).join(', ') || 'всё есть') : '—') + '.');
+  out.push('ВЛАСТЬ И ВЛАДЕНИЯ: ' + pw.join('; ') + '. Следующий ранг титула требует: ' + (p.rank < 5 ? (G.PW.need(st, p.rank + 1).join(', ') || 'всё есть') : '—') + '.'); }
   if (c.lvl >= 17 || d.rank || d.worshippers) out.push('БОЖЕСТВЕННЫЙ ПУТЬ: ' + G.DV.RANKS[d.rank] + (d.name ? ' «' + d.name + '»' : '') + ', верующих ' + d.worshippers + (d.domains.length ? ', домены: ' + d.domains.join(', ') : '') + ', эпических даров ' + (c.epic || []).length + '. До следующего ранга: ' + (d.rank < 4 ? (G.DV.need(st, d.rank + 1).join(', ') || 'всё есть — можно [ASCEND]') : '—') + '.');
   return out.join('\n');
 };

@@ -110,7 +110,7 @@ G.UI.game = function () {
   G.UI.lastRegion = null; G.UI.renderGame(true);
   if (st.combat) { if (G.UI.busy || G.UI.combatDone) { if (!st.combat.over) G.UI.renderCombat(); } else G.UI.resumeFight(); } // v0.9.3: reopened mid-fight
 };
-G.UI.renderTop = function () { var st = G.UI.st, c = st.pc; if (G.UI.renderAvatar) G.UI.renderAvatar(); $('#tNm').textContent = c.name + ' · ' + G.GN.cls(c) + ' ' + c.lvl + (c.al ? ' · ' + G.AL.SHORT[G.AL.key(c.al)] : '') + (st.div && st.div.rank ? ' · ✦' + st.div.rank : st.power && st.power.rank ? ' · ♛' + st.power.rank : ''); $('#tHp').style.width = Math.max(0, 100 * c.hp / c.hpMax) + '%'; $('#tStat').innerHTML = '♥ ' + Math.max(0, c.hp) + '/' + c.hpMax + (c.temp ? '+' + c.temp : '') + '<br>КД ' + G.E.ac(c) + ' · ' + c.gold + ' зол.'; };
+G.UI.renderTop = function () { var st = G.UI.st, c = st.pc; if (G.UI.renderAvatar) G.UI.renderAvatar(); $('#tNm').textContent = c.name + ' · ' + G.GN.cls(c) + ' ' + c.lvl + (c.al ? ' · ' + G.AL.SHORT[G.AL.key(c.al)] : '') + (st.div && st.div.rank ? ' · ✦' + st.div.rank : G.PW.standing && st.power ? (G.PW.standing(st).rank ? ' · ♛' + G.PW.standing(st).rank : '') : st.power && st.power.rank ? ' · ♛' + st.power.rank : ''); $('#tHp').style.width = Math.max(0, 100 * c.hp / c.hpMax) + '%'; $('#tStat').innerHTML = '♥ ' + Math.max(0, c.hp) + '/' + c.hpMax + (c.temp ? '+' + c.temp : '') + '<br>КД ' + G.E.ac(c) + ' · ' + c.gold + ' зол.'; };
 G.UI.renderGame = function (scroll) {
   var st = G.UI.st; if (!st || !$('#story')) return; G.UI.renderTop();
   if (G.UI.lastRegion !== st.region) { G.UI.lastRegion = st.region; var cv = $('#vig'); G.ART.scene(cv, G.W.regions[st.region].kind, st.region.length + 1); $('#regName').textContent = G.W.regions[st.region].name + (st.place ? ' · ' + st.place : ''); }
@@ -348,7 +348,7 @@ G.UI.journal = function (tab) {
   if (tab === 'story') body = G.UI.chronicles(st); // v0.6.2d: all seven «Хроники» lines side by side; the plague is one of them
   if (tab === 'power') { var pw = st.power || G.PW.make(), dv = st.div || G.DV.make(), c = st.pc;
     body = '<div class="card"><b>Цель:</b> ' + esc(st.ambition || 'не заявлена — делай что хочешь: любая из семи легенд «Хроник», власть, золото, вера, месть') + '</div>' +
-      '<h3>Власть</h3><p>' + G.UI.powerLine(st) + '</p>' + (pw.rank < 5 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.PW.RANK[pw.rank + 1] + '»: ' + esc(G.PW.need(st, pw.rank + 1).join(', ') || 'всё готово') + '</p>' : '') +
+      (G.UI.standHtml ? G.UI.standHtml(st, true) : '<h3>Власть</h3><p>' + G.UI.powerLine(st) + '</p>' + (pw.rank < 5 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.PW.RANK[pw.rank + 1] + '»: ' + esc(G.PW.need(st, pw.rank + 1).join(', ') || 'всё готово') + '</p>' : '')) +
       '<h3>Мировоззрение</h3><p>' + G.AL.name(c.al) + '</p><p class="muted" style="font-size:.85em">' + Object.keys(G.W.factions).map(function (f) { return esc(G.W.factions[f].name) + ': ' + G.AL.reaction(st, f); }).join('<br>') + '</p>' +
       '<h3>Божественный путь</h3><p>' + G.DV.RANKS[dv.rank] + (dv.name ? ' «' + esc(dv.name) + '»' : '') + ' · верующих ' + dv.worshippers + (dv.domains.length ? ' · домены: ' + esc(dv.domains.join(', ')) : '') + ' · эпических даров ' + (c.epic || []).length + '</p>' + (dv.rank < 4 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.DV.RANKS[dv.rank + 1] + '»: ' + esc(G.DV.need(st, dv.rank + 1).join(', ') || 'всё готово — вознесение возможно') + '</p>' : ''); }
   if (tab === 'quests') body = G.UI.questTab(st);
@@ -357,6 +357,7 @@ G.UI.journal = function (tab) {
   if (tab === 'log') body = st.log.map(G.UI.entry).join('');
   G.UI.closeModals(); var m = G.UI.modal('Журнал', '<div class="tabs" style="padding:0 0 8px">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + body);
   m.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { G.UI.journal(b.dataset.tab); }; }); G.UI.npcBind(m);
+  var bc = m.querySelector('#bStandCourt'); if (bc) bc.onclick = function () { if (G.UI.court) G.UI.court(); };
 };
 G.UI.menu = function () {
   var m = G.UI.modal('Меню', '<button class="btn" id="mSave">Сохранения</button><button class="btn" id="mAI">Мастер (ИИ)</button><button class="btn" id="mSet">Настройки</button><button class="btn" id="mSnd">' + (G.AUD.on ? '🔊 Звук включён' : '🔇 Звук выключен') + '</button><button class="btn ghost" id="mCred">Титры</button><button class="btn red" id="mExit">В главное меню</button>');

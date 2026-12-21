@@ -94,6 +94,7 @@ G.AP.svg = function (c, opts) {
   opts = opts || {}; var a = G.AP.norm(c.look, G.GN.of(c));
   var key = JSON.stringify([a, G.GN.of(c), c.race || 'human', c.ancestry || '', c.cls || '', G.AP.armorKind(c), c.outfit || 0, G.DR && !c.outfit ? [G.DR.armorDraw(c), G.DR.cur(c, a)] : 0, c.hx || 0, c.xs || 0, opts.plain ? 1 : 0, G.GP && !c.outfit ? G.GP.sig(c) : 0]);
   var r = G.PX.cached(key, function () { var p = G.AP.paint(c, opts); return { uri: G.PX.png(p.buf, G.PX.W, G.PX.H), feat: p.feat.join(' ') }; });
+  if (opts.head) { var sz = opts.size || 36, vb = opts.head === 'face' ? '62 60 76 76' : '38 4 124 124'; return '<svg class="pxhead" viewBox="' + vb + '" width="' + sz + '" height="' + sz + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"' + (r.feat ? ' data-px="' + G.AP.esc(r.feat) + '"' : '') + '><image width="200" height="260" preserveAspectRatio="none" style="image-rendering:pixelated" href="' + r.uri + '"/></svg>'; } // v0.9.7: a head close-up for the editor's option buttons
   return G.PX.wrap(r.uri, opts.size || 120, 'portrait', c.name || 'портрет', r.feat);
 };
 G.AP.paint = function (c, opts) {
@@ -133,10 +134,12 @@ G.AP.paint = function (c, opts) {
   var dy = ({ short: 3, tall: -3 })[a.height] || 0; if (race === 'halfling' || race === 'gnome') dy += 3; if (race === 'dwarf') dy += 2;
   var ty = 11 + dy, ey = ty + 19, ny = ey + (fem ? 7 : 8), my = ey + (fem ? 11 : 12), cy = ey + (fem ? 17 : 18); if (drag) { ny = ey + 7; my = ey + 13; cy = ey + 19; }
   var shp = G.AP.BEARDISH && G.AP.BEARDISH[a.face] ? 'plain' : a.face;
-  var fw = ({ sharp: 12.4, gaunt: 12.2, broad: 14.6, soft: 13.6 })[shp] || 13.2; if (fem) fw -= 1.1; else if (neu) fw -= 0.5;
+  // v0.9.7: seven face shapes that read apart — a long face is two pixels longer, a round one a pixel shorter
+  if (!drag) { if (shp === 'long') { ny += 1; my += 1; cy += 2; } else if (shp === 'oval') cy += 1; else if (shp === 'round') cy -= 1; }
+  var fw = ({ sharp: 12.6, gaunt: 12.1, broad: 14.8, soft: 13.6, round: 14.2, long: 12.4, square: 14.2, oval: 12.8 })[shp] || 13.2; if (fem) fw -= 1.1; else if (neu) fw -= 0.5;
   fw += ({ dwarf: 1.4, halforc: 1.2, gnome: 1, halfling: 0.7, elf: -0.6, dragonborn: 1.8 })[race] || 0; fw += ({ full: 0.9, thin: -0.5, muscular: 0.4 })[a.body] || 0;
-  var chW = fem ? (({ sharp: 2.6, broad: 4.5, soft: 4, gaunt: 2.8 })[shp] || 3.3) : (({ sharp: 3.6, broad: 7, soft: 5.4, gaunt: 4.2 })[shp] || 5.2);
-  var jawP = fem ? (({ sharp: 1.25, broad: 2.4, soft: 1.6 })[shp] || 1.7) : (({ sharp: 1.4, broad: 3.4, soft: 1.8, gaunt: 2 })[shp] || 2.5);
+  var chW = fem ? (({ sharp: 2.3, broad: 4.6, soft: 4, gaunt: 2.8, round: 4.8, long: 3, square: 5.2, oval: 2.8 })[shp] || 3.3) : (({ sharp: 3.2, broad: 7, soft: 5.4, gaunt: 4.2, round: 6.6, long: 4.4, square: 8, oval: 4 })[shp] || 5.2);
+  var jawP = fem ? (({ sharp: 1.15, broad: 2.4, soft: 1.6, round: 1.3, long: 1.7, square: 3, oval: 1.45 })[shp] || 1.7) : (({ sharp: 1.3, broad: 3.4, soft: 1.8, gaunt: 2, round: 1.45, long: 2.3, square: 4.4, oval: 1.7 })[shp] || 2.5);
   if (race === 'halforc') { chW += 1.4; jawP += 0.6; } if (race === 'dwarf') chW += 1; if (race === 'elf') { chW -= 0.7; jawP -= 0.2; } if (drag) { chW = fw - 4; jawP = 3; }
   if (age < 24) { chW += 0.7; jawP -= 0.25; fw += 0.25; } if (age >= 65) jawP += 0.4;
   var crW = fw + 0.3;
@@ -149,6 +152,7 @@ G.AP.paint = function (c, opts) {
   var inF = function (x, y) { var w = hwAt(y); return w > 0 && Math.abs(x + 0.5 - 40) < w; };
   var nw = (fem ? 5 : 6) + (({ strong: 0.8, muscular: 1.7, full: 1.2, thin: -0.8, lean: -0.4 })[a.body] || 0) + (race === 'dwarf' || race === 'halforc' ? 1 : drag ? 1.5 : 0);
   var sw = (({ thin: 25, lean: 27.5, avg: 30, strong: 33, muscular: 36, full: 35.5 })[a.body] || 30) * (fem ? 0.88 : neu ? 0.94 : 1) + (({ dwarf: 3, halforc: 2, dragonborn: 2, halfling: -2.5, gnome: -3.5 })[race] || 0);
+  sw += (({ narrow: -3, broad: 3.2 })[a.shoulders] || 0) * (fem ? 0.85 : 1); // v0.9.7: shoulders apart from the build
   if (GX && GX.body) sw += GX.body.sw || 0; else if (arm === 'plate') sw += 2;
   var sy = cy + 11, y0 = cy + 6;
   // sloping trapezius, then a rounded deltoid, then arms hanging slightly outward
@@ -168,11 +172,13 @@ G.AP.paint = function (c, opts) {
 
   // ======== 2. hair model (shared by the back and front layers)
   var noHair = a.hairLen === 'bald' || a.hairColor === 'shaved' || drag, hl = noHair ? 'bald' : a.hairLen, hst = a.hairStyle;
-  var pulled = !noHair && (hst === 'braid' || hst === 'bun' || hst === 'tail'), under = !noHair && hst === 'shaved', curly = hst === 'curly' && !noHair, messy = hst === 'messy' && !noHair;
+  var pulled = !noHair && (hst === 'braid' || hst === 'bun' || hst === 'tail' || hst === 'twin'), under = !noHair && (hst === 'shaved' || hst === 'mohawk'), curly = hst === 'curly' && !noHair, messy = hst === 'messy' && !noHair;
+  var mohawk = under && hst === 'mohawk', slick = !noHair && hst === 'back', sidep = !noHair && hst === 'side'; // v0.9.7
   var vol = noHair || under ? 0 : curly ? 4.2 : messy ? 3.3 : pulled ? 1 : hl === 'short' ? 1.5 : 2.7;
   var endS = hl === 'short' ? ey + 3 : hl === 'mid' ? cy + 7 - (curly ? 2 : 0) : hl === 'long' ? cy + 36 : ey;
   if (pulled) endS = ey - 1;
-  var flare = curly ? 0.32 : hl === 'long' ? 0.13 : messy ? 0.3 : 0.27, partX = 44, oy = ty - 18;
+  var flare = curly ? 0.32 : hl === 'long' ? 0.13 : messy ? 0.3 : 0.27, partX = sidep ? 33 : 44, oy = ty - 18;
+  if (slick) vol = Math.min(vol, 1.2);
   var capW = function (y) {
     if (y < ty - vol) return 0; var e1 = ey - 2;
     if (y <= e1) { var d = (e1 - y + 0.5) / (e1 - ty + 1 + vol); return (crW + vol) * Math.pow(Math.max(0, 1 - Math.pow(d, 2.4)), 1 / 2.4); }
@@ -194,11 +200,13 @@ G.AP.paint = function (c, opts) {
   var fringeEnd = function (x) {
     var dx = x + 0.5 - 40, r = hs(x, 3), r2 = hs(x, 4);
     if (noHair) return -99;
-    if (under) return Math.abs(dx) < 5 ? ty + 6 : -99;
+    if (mohawk) return Math.abs(dx) < 2.6 ? ty + 3 : -99;
+    if (under) { if (Math.abs(dx) >= crW * 0.68) return -99; var ul = hl === 'short' ? 4 : hl === 'mid' ? 7 : 9; return Math.round(ty + 3 + (dx > 0 ? Math.min(ul, dx * 0.55 + 2) : 1 + r * 1.5)); }
+    if (slick) return Math.round(ty + 3 + Math.pow(Math.abs(dx) / crW, 2) * 3 + (r < 0.2 ? -1 : 0));
     if (pulled) return Math.round(ty + 5 + Math.pow(Math.abs(dx) / crW, 2) * 6);
     if (hl === 'short') return Math.round(ty + 7 + (x < partX ? Math.min(3, (partX - x) * 0.25) : 0) + (r < 0.3 ? -1 : r > 0.85 ? 1 : 0));
     if (curly) return Math.round(ey - 7 + Math.sin(x * 1.7) * 1.5 + r * 1.5);
-    var sweep = x < partX ? Math.min(6.5, (partX - x) * 0.4) : -(x - partX) * 0.3;
+    var sweep = sidep ? (x >= partX ? Math.min(7.5, (x - partX) * 0.6) - 2.5 : -(partX - x) * 0.7 - 2.5) : x < partX ? Math.min(6.5, (partX - x) * 0.4) : -(x - partX) * 0.3;
     // strands gather in pointed clumps (3-5 px): the longest hair in the middle of each clump
     var cw = 5, ci = Math.floor((x + 1) / cw), cc = ci * cw - 1 + cw / 2, cl = hs(ci, 13), tipD = Math.abs(x + 0.5 - cc);
     var e = ey - 5 + sweep + cl * 3 - tipD * (messy ? 1.9 : 1.6) + (messy ? Math.round(r * 3 - 1) : 0);
@@ -275,8 +283,13 @@ G.AP.paint = function (c, opts) {
   if (GX) { G.GP.cloak(GX, K); if (GX.neck) acc.chain = 0; }
   if (acc.amulet || acc.chain) G.AP.pxNeck(K);
   if (GX) G.GP.neck(GX, K);
-  if (a.marks === 'tattoo_neck') { var tx = 40 + Math.round(nw) - 2; [[0, 0], [1, 1], [0, 2], [-1, 3], [0, 4], [1, 2]].forEach(function (p) { P(tx + p[0], cy + 0 + p[1], 0x2a2838); }); }
-  if (a.marks === 'tattoo_arm' && !(GX && GX.armsCovered)) { var ax = 40 - Math.round(sw) + 2; for (var ya = sy + 1; ya < sy + 14; ya++) for (var xa = ax; xa < 40 - crease; xa++) { if (Math.abs(xa + 0.5 - 40) >= twAt(ya)) continue; P(xa, ya, L(SK, 3 - (xa - ax) * -0.15 - (ya - sy) * 0.04, xa, ya)); if ((xa + ya) % 3 === 0 && ya > sy + 3 && ya < sy + 12) P(xa, ya, 0x262434); } feat.push('tattoo'); }
+  // v0.9.7: tattoos — a vine around the side of the neck; on the arm a rolled-up sleeve shows the inked forearm skin
+  if (a.tattoo === 'neck') { [[0, 0], [1, 1], [1, 2], [0, 3], [-1, 4], [0, 5], [1, 6], [-1, 2], [-2, 3], [2, 4], [-1, 6], [-2, 7], [-3, 1], [-3, 0]].forEach(function (p) { var x = 40 + Math.round(nw) - 3 + p[0], y = cy + 1 + p[1]; if (K.isSkin(x, y)) BL(x, y, 0x232a44, 0.75); }); feat.push('tattoo'); }
+  if (a.tattoo === 'arm' && !(GX && GX.armsCovered)) { var ax = 40 - Math.round(sw) + 1, ax1 = 40 - crease - 1, yt0 = sy + 5;
+    for (var ya = yt0; ya < sy + 17; ya++) for (var xa = ax; xa <= ax1; xa++) { if (Math.abs(xa + 0.5 - 40) >= twAt(ya) - 0.5) continue; var u = (xa - ax) / Math.max(1, ax1 - ax), vv = 2.7 - Math.pow(u * 2 - 0.7, 2) * 1.5 - (ya - yt0) * 0.04;
+      if (ya < yt0 + 2) { P(xa, ya, cloth(xa, ya, xa + 0.5 - 40, twAt(ya))); K.shift(xa, ya, ya === yt0 ? 1 : -1); continue; } // the rolled cuff
+      P(xa, ya, L(SK, vv, xa, ya)); var yy = ya - yt0 - 2; if (u > 0.1 && u < 0.95 && (yy === 2 || yy === 4 || (yy === 7 && (xa - ax) % 2 === 0) || (yy >= 5 && yy <= 6 && Math.abs(u - 0.5) < 0.2))) BL(xa, ya, 0x232a44, 0.62); }
+    feat.push('tattoo'); }
 
   // ======== 5. head: ears, face, features
   var earPt = ({ elf: 6, halfelf: 3, halfling: 1, gnome: 2, halforc: 1, tiefling: 1 })[race] || 0;
@@ -297,10 +310,15 @@ G.AP.paint = function (c, opts) {
       var w5 = hwAt(y5);
       for (var x5 = 0; x5 < W; x5++) {
         var dx5 = x5 + 0.5 - 40; if (Math.abs(dx5) >= w5) continue; var nd5 = dx5 / w5, ad5 = Math.abs(nd5);
-        var v5 = 4.3 - nd5 * 0.9 - Math.max(0, ad5 - 0.62) / 0.38 * (shp === 'soft' ? 1.1 : 1.7) + (y5 < ey - 3 ? 0.25 : 0);
-        v5 += 0.7 * Math.exp(-(Math.pow(x5 - 33, 2) + Math.pow(y5 - ey - 4, 2)) / 6); // left cheekbone light
+        var v5 = 4.3 - nd5 * 0.9 - Math.max(0, ad5 - 0.62) / 0.38 * (shp === 'soft' || shp === 'round' ? 1.1 : 1.7) + (y5 < ey - 3 ? 0.25 : 0);
+        v5 += (shp === 'sharp' ? 1.05 : 0.7) * Math.exp(-(Math.pow(x5 - (shp === 'sharp' ? 32 : 33), 2) + Math.pow(y5 - ey - (shp === 'sharp' ? 3 : 4), 2)) / 6); // left cheekbone light
         if (y5 >= cy - 1) v5 -= 0.7;
         if (shp === 'gaunt' || age >= 68) v5 -= 1.2 * Math.exp(-(Math.pow(Math.abs(dx5) - 8.5, 2) + Math.pow(y5 - ey - 8, 2) * 0.5) / 3.5);
+        // v0.9.7: the shape in the light — a hollow under sharp cheekbones, the corner of a heavy jaw, full cheeks catching light
+        if (shp === 'sharp') v5 -= 0.95 * Math.exp(-(Math.pow(Math.abs(dx5) - 8, 2) + Math.pow(y5 - ey - 8, 2) * 0.55) / 3);
+        if ((shp === 'square' || shp === 'broad') && y5 >= cy - 4 && ad5 > 0.62) v5 -= y5 >= cy - 1 ? 0.5 : 0.35 + (ad5 > 0.85 ? 0.4 : 0);
+        if (shp === 'round' || a.body === 'full') v5 += 0.45 * Math.exp(-(Math.pow(Math.abs(dx5) - 7, 2) + Math.pow(y5 - ey - 6, 2)) / 7);
+        if (shp === 'long' && y5 > ey + 3 && y5 < cy - 3 && ad5 > 0.6) v5 -= 0.35;
         if (y5 >= ey - 1 && y5 <= ey + 1 && Math.abs(Math.abs(dx5) - 5.5) < 3) v5 -= 0.5;
         var fd = y5 - fe[x5]; if (fd >= 1 && fd <= 2) v5 -= fd === 1 ? 1.4 : 0.7;
         P(x5, y5, L(SK, v5, x5, y5, 0.35));
@@ -312,32 +330,48 @@ G.AP.paint = function (c, opts) {
   // ======== 6. front hair: fringe, side locks, braid / bun / undercut, flyaways
   var drawFront = function () {
     if (noHair) { if (a.hairColor === 'shaved' && !drag) { for (var y = ty; y < ty + 9; y++) { var w = hwAt(y); for (var x = 0; x < W; x++) { var dx = x + 0.5 - 40; if (Math.abs(dx) >= w || y > ty + 4 + Math.pow(dx / crW, 2) * 5) continue; if (((x + y) & 1) === 0) BL(x, y, HR[1], 0.55); } } } return; }
-    if (under) {
-      for (var yu = ty - 1; yu < ey + 2; yu++) { var wu = hwAt(yu) + 0.6; for (var xu = 0; xu < W; xu++) { var du = xu + 0.5 - 40; if (Math.abs(du) >= wu) continue; if (Math.abs(du) < 4.5 && yu <= ty + 5) P(xu, yu, L(HR, 3.6 + (hs(xu, 5) - 0.5) * 2 - (yu - ty) * 0.2, xu, yu)); else if (yu < ey - 2 && ((xu + yu) & 1) === 0 && yu < ty + 4 + Math.pow(du / crW, 2) * 6) BL(xu, yu, HR[1], 0.5); } }
-      for (var xv = 36; xv < 44; xv++) P(xv, ty - 2, L(HR, 4 + (hs(xv, 6) - 0.5) * 2, xv, ty - 2)); return;
+    if (under) { // v0.9.7: the sides shaved to stubble; an undercut keeps a long top swept to the side, a mohawk a tall crest
+      for (var yu = ty - 1; yu < ey + 2; yu++) { var wu = hwAt(yu) + 0.6; for (var xu = 0; xu < W; xu++) { var du = xu + 0.5 - 40; if (Math.abs(du) >= wu) continue; if (yu < ey - 2 && yu < ty + 4 + Math.pow(du / crW, 2) * 6 && ((xu + yu) & 1) === 0) BL(xu, yu, HR[1], 0.5); else if (yu < ey && Math.abs(du) > wu - 2.2 && ((xu + yu) & 1) === 0) BL(xu, yu, HR[1], 0.35); } }
+      if (mohawk) {
+        var mh = hl === 'short' ? 4 : hl === 'mid' ? 7 : 9;
+        for (var ym = ty - mh; ym <= ty + 3; ym++) for (var xm = 36; xm <= 43; xm++) { var dm = Math.abs(xm + 0.5 - 40), wm = ym < ty ? 2.6 - (ty - ym) * 0.12 : 2.6; if (dm >= wm) continue; var sp = Math.floor((xm + 1) / 2), tipY = ty - mh + Math.round(hs(sp, 15) * 2.5) + (dm > 1.5 ? 1 : 0); if (ym < tipY) continue;
+          P(xm, ym, L(HR, 3.4 + (xm < 40 ? 0.7 : -0.5) + (hs(xm, 5) - 0.5) * 1.6 - (ym - tipY < 1 ? -0.6 : 0) + ((xm + ym) % 3 === 0 ? -0.6 : 0), xm, ym)); }
+        feat.push('mohawk'); return;
+      }
+      for (var yt = Math.floor(ty - 1.5); yt <= ey; yt++) { var wt = hwAt(Math.max(ty, yt)) * 0.68 + (yt < ty ? -1.5 : 0); for (var xt0 = 0; xt0 < W; xt0++) { var dt = xt0 + 0.5 - 40; if (Math.abs(dt) >= wt + (yt > ty + 3 && dt > 0 ? 2 : 0) || yt > fe[xt0] + (dt > 2 ? 0 : -1)) continue; var idt = sid(xt0, yt);
+        P(xt0, yt, L(HR, hairShade(xt0, yt, idt, false) + 0.3 + (yt < ty + 1 ? 0.6 : 0) - (yt >= fe[xt0] - 1 ? 0.7 : 0), xt0, yt)); } }
+      feat.push('undercut'); return;
     }
     var lockIn = function (y) { var w = y <= cy ? hwAt(y) : Math.max(nw + 1, fw - 2.5); if (y > cy && hl === 'mid') w = Math.max(nw + 0.5, chW + 1); return w - (y < cy ? (y > ey + 4 ? 1.2 : 1.8) : 0); };
     for (var y = Math.floor(ty - vol); y <= endS + 7; y++) {
       var w = capW(y); if (w <= 0) continue;
       for (var x = 0; x < W; x++) {
         var dx = x + 0.5 - 40, ad = Math.abs(dx); if (ad >= w) continue;
-        var inFr = y < fe[x], inLock = !pulled && hl !== 'short' && y >= ey - 4 && ad > lockIn(y) && y <= endS, inSide = hl === 'short' && y >= ey - 6 && y <= ey + 2 && ad > hwAt(y) - 1.2, inCap = y < ey - 3 && ad >= hwAt(y) - 0.5;
+        var inFr = y < fe[x], inLock = !pulled && !slick && hl !== 'short' && y >= ey - 4 && ad > lockIn(y) && y <= endS, inSide = hl === 'short' && y >= ey - 6 && y <= ey + 2 && ad > hwAt(y) - 1.2, inCap = y < ey - 3 && ad >= hwAt(y) - 0.5;
         if (!(inFr || inLock || inSide || inCap || (y < ty + 3 && ad < w))) continue;
         var id = sid(x, y);
         if (inLock && !inFr && y > endS + Math.min(0, jit(id))) continue;
         if (!inFr && ad > w - 1.6 && y > ty + 2 && hs(id, 9) < 0.45) continue; // wispy outline: the void shows between strands
         var v = hairShade(x, y, id, false); if (inLock && ad < lockIn(y) + 1.2) v -= 0.9; if (inFr && y >= fe[x] - 1) v -= 0.7; if (pulled && y > ty + 1) v += ((x + y) % 3 === 0 ? -0.6 : 0.2);
+        if (slick) v += (Math.floor(x + 0.6 * (y - ty)) % 3 === 0 ? -0.8 : 0.25) + (Math.abs(y - ty - 2) < 1.5 && ad < 6 ? 0.7 : 0); // combed back: lines run over the crown, an oiled sheen
         P(x, y, L(HR, v, x, y));
       }
     }
     // lock tips: jagged, uneven lengths (strand by strand)
-    if (!pulled && hl !== 'short') for (var x2 = 0; x2 < W; x2++) { var d2 = x2 + 0.5 - 40, yb = endS; if (Math.abs(d2) >= capW(yb) || Math.abs(d2) <= lockIn(yb)) continue; var ci2 = Math.floor(x2 / 4), td = Math.abs(x2 + 0.5 - ci2 * 4 - 2), ex2 = Math.round(hs(ci2, 17) * (messy ? 7 : 5) + 1 - td * 1.4) + (hs(x2, 18) < 0.15 ? 2 : 0); for (var k = 1; k <= ex2; k++) P(x2, yb + k, L(HR, 3.2 + (hs(x2, 7) - 0.5) * 2.4 - k * 0.35, x2, yb + k)); }
-    if (pulled && hst === 'braid') {
+    if (!pulled && !slick && hl !== 'short') for (var x2 = 0; x2 < W; x2++) { var d2 = x2 + 0.5 - 40, yb = endS; if (Math.abs(d2) >= capW(yb) || Math.abs(d2) <= lockIn(yb)) continue; var ci2 = Math.floor(x2 / 4), td = Math.abs(x2 + 0.5 - ci2 * 4 - 2), ex2 = Math.round(hs(ci2, 17) * (messy ? 7 : 5) + 1 - td * 1.4) + (hs(x2, 18) < 0.15 ? 2 : 0); for (var k = 1; k <= ex2; k++) P(x2, yb + k, L(HR, 3.2 + (hs(x2, 7) - 0.5) * 2.4 - k * 0.35, x2, yb + k)); }
+    if (pulled && (hst === 'braid' || hst === 'twin')) {
       var bEnd = hl === 'short' ? cy + 3 : hl === 'mid' ? cy + 16 : cy + 31, bx = 40 - crW + 1;
-      for (var yb2 = ey + 1; yb2 <= bEnd; yb2++) { var t = (yb2 - ey - 1) / (bEnd - ey - 1), xc = bx - 1 + t * 3 + Math.sin(t * 3) * 1.5; for (var xb = Math.round(xc - 2); xb <= Math.round(xc + 1); xb++) { var ph = (xb - Math.round(xc - 2) + yb2) % 3; P(xb, yb2, L(HR, ph === 0 ? 1.6 : ph === 1 ? 4.2 : 3.2, xb, yb2, 0)); } }
-      for (var xt = Math.round(bx); xt < Math.round(bx + 4); xt++) P(xt - 1, bEnd + 1, LE[3]);
-      for (var k2 = 0; k2 < 3; k2++) P(Math.round(bx + k2 - 1), bEnd + 2 + (k2 & 1), HR[3]);
-      feat.push('braid');
+      (hst === 'twin' ? [0, 1] : [0]).forEach(function (sd) { var Q = function (x) { return sd ? M(x) : x; }, end = bEnd - (hst === 'twin' ? 3 : 0);
+        for (var yb2 = ey + 1; yb2 <= end; yb2++) { var t = (yb2 - ey - 1) / (end - ey - 1), xc = bx - 1 + t * 3 + Math.sin(t * 3) * 1.5; for (var xb = Math.round(xc - 2); xb <= Math.round(xc + 1); xb++) { var ph = (xb - Math.round(xc - 2) + yb2) % 3; P(Q(xb), yb2, L(HR, (ph === 0 ? 1.6 : ph === 1 ? 4.2 : 3.2) - (sd ? 0.5 : 0), Q(xb), yb2, 0)); } }
+        for (var xt = Math.round(bx); xt < Math.round(bx + 4); xt++) P(Q(xt - 1), end + 1, LE[3]);
+        for (var k2 = 0; k2 < 3; k2++) P(Q(Math.round(bx + k2 - 1)), end + 2 + (k2 & 1), HR[3]); });
+      feat.push(hst === 'twin' ? 'twin' : 'braid');
+    }
+    if (pulled && hst === 'tail' && hl !== 'short') { // v0.9.7: the tail comes over the right shoulder, tied under the ear
+      var tEnd2 = hl === 'mid' ? cy + 14 : cy + 30, t0 = ey + 2;
+      for (var yt3 = t0; yt3 <= tEnd2; yt3++) { var tt3 = (yt3 - t0) / (tEnd2 - t0), xc3 = 40 + crW + 0.5 + Math.sin(Math.min(1, tt3 * 2.2) * 1.4) * 2.6 - Math.max(0, tt3 - 0.45) * 3, tw3 = 2.4 - tt3 * 1.3;
+        for (var xt3 = Math.floor(xc3 - tw3); xt3 <= Math.ceil(xc3 + tw3); xt3++) { var o3 = xt3 + 0.5 - xc3; if (Math.abs(o3) > tw3) continue; if (tt3 > 0.85 && hs(xt3, yt3) < (tt3 - 0.85) * 5) continue; P(xt3, yt3, L(HR, 3.3 - o3 * 0.5 - tt3 * 0.8 + ((xt3 + yt3) % 3 === 0 ? -0.7 : 0), xt3, yt3)); } }
+      for (var xt4 = -1; xt4 <= 1; xt4++) { P(Math.round(40 + crW + 0.5) + xt4, t0 + 1, LE[3]); P(Math.round(40 + crW + 0.5) + xt4, t0 + 2, LE[2]); }
     }
     if (pulled && hst === 'bun') {
       var br = hl === 'short' ? 3 : hl === 'mid' ? 4 : 5, bcy = ty - br + 1;
@@ -385,20 +419,37 @@ G.AP.pxFace = function (K, fh) {
   var both = function (x, y, col) { P(x, y, col); P(M(x), y, col); };
   var mood = a.mood, gnome = race === 'gnome', tief = race === 'tiefling';
   var lash = 0x100b0e, scl = mixI(SK[3], 0x9a9898, 0.25), scl2 = mixI(SK[2], 0x6a6868, 0.2);
-  // ---- eyes: dark almond lid line, a dim white, a two-pixel iris (left eye x=33..36, right eye mirrored 43..46)
+  // ---- eyes: dark almond lid line, a light white, a two-pixel iris (left eye x=33..36, right eye mirrored 43..46)
+  // v0.9.7: the white is lighter than the skin (it read as a dark slit), five eye shapes, and the mood moves the lids
+  var es = a.eyeShape || 'almond', narrowE = es === 'narrow' || mood === 'cold', bigE = es === 'big' && !narrowE && mood !== 'weary', tilt = es === 'tilted', hood = es === 'hooded';
+  var sc1 = mixI(SK[5], 0xe9e5df, 0.4), sc2 = mixI(SK[4], 0xbdb9b4, 0.3);
   [0, 1].forEach(function (side) {
     var X = function (x) { return side ? M(x) : x; }, R = side ? K.ER2 : K.ER;
     if (side && acc.eyepatch) return;
     var lid = ey - 1;
-    P(X(33), lid, lash); P(X(34), lid, lash); P(X(35), lid, lash); P(X(36), lid, mixI(lash, SK[2], 0.55)); P(X(37), ey, SK[2]);
-    if (race === 'elf' || race === 'halfelf' || fem) P(X(32), lid - 1, fem ? mixI(lash, SK[2], 0.25) : lash);
-    if (fem || a.paint === 'kohl') P(X(32), lid, lash);
+    P(X(33), lid - (tilt ? 1 : 0), lash); P(X(34), lid, lash); P(X(35), lid, lash); P(X(36), lid, mixI(lash, SK[2], 0.55)); P(X(37), ey, SK[2]);
+    if (tilt) { P(X(32), lid - 1, lash); P(X(33), lid, mixI(lash, SK[2], 0.4)); }
+    else if (race === 'elf' || race === 'halfelf' || fem) P(X(32), lid - 1, fem ? mixI(lash, SK[2], 0.25) : lash);
+    if ((fem || a.paint === 'kohl') && !tilt) P(X(32), lid, lash);
+    if (bigE) { P(X(32), lid, mixI(lash, SK[2], fem ? 0 : 0.35)); P(X(36), lid, lash); }
+    if (hood || mood === 'weary') for (var hk = 33; hk <= 36; hk++) P(X(hk), lid - 1, SK[2]); // the fold of a heavy lid
+    if (mood === 'sad') P(X(32), ey, mixI(lash, SK[2], 0.35));
     if (a.paint === 'kohl') { P(X(31), lid - 1, lash); P(X(33), lid - 1, lash); P(X(34), lid - 1, mixI(lash, SK[2], 0.4)); P(X(33), ey + 1, lash); P(X(34), ey + 1, lash); P(X(35), ey + 1, mixI(lash, SK[2], 0.5)); }
     if (tief) { P(X(33), ey, R[4]); P(X(34), ey, R[6]); P(X(35), ey, R[6]); P(X(36), ey, R[4]); }
     else if (mood === 'weary') { P(X(33), ey, SK[2]); P(X(34), ey, R[1]); P(X(35), ey, R[0]); P(X(36), ey, SK[2]); for (var k = 33; k <= 36; k++) P(X(k), ey + 2, SK[2]); }
-    else { P(X(33), ey, scl2); P(X(34), ey, R[side ? 3 : 4]); P(X(35), ey, R[1]); P(X(36), ey, scl); if (mood === 'stern') { P(X(33), ey, SK[2]); P(X(36), ey, SK[3]); } }
+    else if (narrowE) { P(X(33), ey, SK[2]); P(X(34), ey, mixI(R[1], lash, 0.3)); P(X(35), ey, mixI(R[0], lash, 0.45)); P(X(36), ey, mixI(SK[2], sc2, 0.4)); }
+    else {
+      P(X(33), ey, sc2); P(X(34), ey, R[bigE ? 5 : side ? 3 : 4]); P(X(35), ey, R[1]); P(X(36), ey, sc1);
+      if (mood === 'stern' || mood === 'angry') { P(X(33), ey, SK[2]); P(X(36), ey, mood === 'angry' ? SK[2] : SK[3]); }
+      if (mood === 'smile' || mood === 'sad') P(X(33), ey, SK[3]);
+      if (hood) P(X(36), ey, sc2);
+    }
+    if (bigE && !tief) { P(X(33), ey + 1, sc2); P(X(34), ey + 1, R[2]); P(X(35), ey + 1, R[0]); P(X(36), ey + 1, sc2); }
     if (gnome) { P(X(33), ey + 1, scl2); P(X(34), ey + 1, R[2]); P(X(35), ey + 1, R[0]); P(X(36), ey + 1, scl2); }
-    if (mood !== 'weary' && !tief && a.paint !== 'kohl') { P(X(34), ey + 1 + (gnome ? 1 : 0), SK[3]); P(X(35), ey + 1 + (gnome ? 1 : 0), SK[3]); }
+    var low = ey + 1 + (gnome ? 1 : 0) + (bigE ? 1 : 0);
+    if (mood !== 'weary' && !tief && a.paint !== 'kohl') { P(X(34), low, SK[3]); P(X(35), low, SK[3]); if (bigE) { P(X(33), low, SK[3]); P(X(36), low, SK[3]); } }
+    if (mood === 'smile') { P(X(33), ey + 1, SK[3]); P(X(33), ey + 2, SK[5]); P(X(34), ey + 2, SK[5]); } // the cheek lifts
+    if (narrowE) { P(X(34), ey + 1, SK[2]); P(X(35), ey + 1, SK[2]); }
   });
   // ---- brows (five pixels, ey-3; the outer end drops)
   var bcol = a.hairLen === 'bald' || a.hairColor === 'shaved' ? SK[1] : /white|blond|grey|ash/.test(a.hairColor) ? HR[2] : HR[1];
@@ -406,9 +457,11 @@ G.AP.pxFace = function (K, fh) {
   var offs = bt === 'arched' ? [1, 0, -1, -1, 0] : bt === 'frown' ? [1, 1, 0, 0, -1] : bt === 'thin' ? [0, 0, 0, 1, 9] : [0, 0, 0, 0, 1];
   [0, 1].forEach(function (side) {
     var o = offs.slice(); if (mood === 'stern' && bt !== 'frown') { o[0] += 1; o[1] += 1; } if (mood === 'sad') { o[0] -= 1; o[4] += 1; } if (mood === 'smirk' && side) o = o.map(function (v) { return v - 1; });
+    if (mood === 'angry') { o[0] += 2; o[1] += 1; o[4] -= 1; } if (mood === 'smile') { o[2] -= 1; o[3] -= 1; } if (mood === 'cold' && o[4] < 5) o[4] = Math.min(o[4], 0);
     var col = bt === 'thin' ? mixI(bcol, SK[3], 0.45) : bcol;
-    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i) : 36 - i, y = ey - 3 + o[i]; P(x, y, col); if (thick && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
+    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i) : 36 - i, y = ey - 3 + o[i]; P(x, y, col); if ((thick || mood === 'angry') && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
   });
+  if (mood === 'angry' || bt === 'frown') { P(38, ey - 3, SK[2]); P(41, ey - 3, SK[2]); if (mood === 'angry') { P(38, ey - 4, SK[3]); P(41, ey - 4, SK[3]); } } // the crease between the brows
   // ---- nose
   var nt = a.nose;
   if (gnome) { for (var y = ny - 4; y <= ny; y++) for (var x = 37; x <= 42; x++) { if ((x === 37 || x === 42) && (y === ny - 4 || y === ny)) continue; P(x, y, L(SK, 4.8 - (x - 37) * 0.5 - (y === ny ? 1.2 : 0), x, y, 0)); } P(38, ny - 3, SK[6]); P(36, ny, SK[2]); P(43, ny, SK[2]); }
@@ -435,6 +488,10 @@ G.AP.pxFace = function (K, fh) {
   if (mood === 'smirk') { P(mx1, my, SK[4]); P(mx1, my - 1, l0); P(mx1 + 1, my - 1, l0); P(mx1 + 1, my - 2, SK[3]); }
   if (mood === 'sad') { P(mx0, my, SK[3]); P(mx1, my, SK[3]); P(mx0, my + 1, l0); P(mx1, my + 1, l0); P(mx0 - 1, my + 2, SK[2]); P(mx1 + 1, my + 2, SK[2]); }
   if (mood === 'weary') { P(mx0, my, LP[2]); P(mx1, my, LP[2]); P(mx1, my + 1, SK[3]); }
+  // v0.9.7: a smile lifts both corners and the cheeks, anger sets the mouth hard with the corners down, cold presses it thin
+  if (mood === 'smile') { P(mx0, my, SK[3]); P(mx1, my, SK[3]); P(mx0 - 1, my - 1, l0); P(mx1 + 1, my - 1, l0); P(mx0 - 2, my - 2, SK[3]); P(mx1 + 2, my - 2, SK[3]); P(mx0, my - 1, mixI(l0, SK[4], 0.5)); P(mx1, my - 1, mixI(l0, SK[4], 0.5)); for (var xs = 38; xs <= 41; xs++) P(xs, my + 1, LP[4]); both(34, my - 3, SK[5]); }
+  if (mood === 'angry') { for (var xa = mx0 - 1; xa <= mx1 + 1; xa++) P(xa, my, LP[0]); P(mx0 - 1, my + 1, LP[0]); P(mx1 + 1, my + 1, LP[0]); P(39, my + 1, SK[3]); P(40, my + 1, SK[3]); P(38, ny, SK[2]); P(41, ny, SK[2]); }
+  if (mood === 'cold') { for (var xc = mx0; xc <= mx1; xc++) { P(xc, my, LP[0]); P(xc, my - 1, SK[4]); P(xc, my + 1, SK[4]); } P(mx0 - 1, my, SK[3]); P(mx1 + 1, my, SK[3]); P(39, my + 2, SK[3]); P(40, my + 2, SK[3]); }
   P(39, my + 3, SK[3]); P(40, my + 3, SK[3]); P(39, cy - 2, SK[5]); P(40, cy - 2, SK[5]);
   // ---- age: smile lines, under-eye lines, forehead creases, sagging
   if (age >= 33) { both(37, ny + 1, SK[3]); }
@@ -446,35 +503,61 @@ G.AP.pxFace = function (K, fh) {
   var mk = a.marks, scar = mixI(SK[6], 0xe8c8c0, 0.3);
   if (a.face === 'freckles') [[-6, 3], [-4, 4], [-7, 5], [-2, 3], [3, 3], [5, 4], [2, 4], [7, 5], [-5, 6], [4, 6], [-1, 2], [1, 2], [-3, 5], [6, 3]].forEach(function (p) { P(40 + p[0] - (p[0] < 0 ? 1 : 0), ey + p[1], mixI(SK[2], 0x8a4a2a, 0.45)); });
   if (mk === 'pox') for (var i = 0; i < 18; i++) { var px = 30 + Math.floor(K.hs(i, 31) * 20), py = ey - 5 + Math.floor(K.hs(i, 32) * 17); if (K.inF(px, py) && py !== ey && py !== ey - 1 && py !== my) { P(px, py, SK[2]); P(px, py - 1, SK[5]); } }
-  if (mk === 'scar_face') for (var k = 0; k < 8; k++) { P(30 + k, ey + 1 + k, scar); P(30 + k, ey + 2 + k, SK[2]); }
-  if (mk === 'scar_brow') { for (var k2 = 0; k2 < 7; k2++) P(45, ey - 6 + k2, k2 === 3 ? SK[5] : scar); P(46, ey - 5, SK[2]); P(46, ey - 1, SK[2]); }
-  if (mk === 'scar_lip') { for (var k3 = 0; k3 < 6; k3++) P(41, my - 3 + k3, mixI(SK[6], 0xe8c8c0, 0.35)); P(42, my - 2, SK[2]); }
+  // v0.9.7: a scar is a pale raised line with a dark edge under it (and stitch marks), so it reads at any size
+  var scarL = function (pts) { pts.forEach(function (p, i) { P(p[0], p[1] + 1, SK[1]); }); pts.forEach(function (p, i) { P(p[0], p[1], i % 3 === 1 ? mixI(scar, 0xffffff, 0.2) : scar); }); };
+  if (mk === 'scar_face') { var sf = []; for (var k = 0; k < 9; k++) sf.push([30 + k, ey + 1 + k]); scarL(sf); [[32, ey + 2], [35, ey + 5]].forEach(function (p) { P(p[0] + 1, p[1] - 1, SK[1]); P(p[0] - 1, p[1] + 1, SK[1]); }); }
+  if (mk === 'scar_brow') { for (var k2 = 0; k2 < 9; k2++) { var yb = ey - 6 + k2; if (yb === ey) continue; P(45, yb, k2 === 4 ? mixI(scar, 0xffffff, 0.2) : scar); P(46, yb, SK[1]); } P(44, ey - 1, scar); P(45, ey - 3, scar); P(45, ey - 2, scar); }
+  if (mk === 'scar_lip') { for (var k3 = 0; k3 < 7; k3++) { P(41, my - 4 + k3, mixI(SK[6], 0xe8c8c0, 0.35)); P(42, my - 4 + k3, k3 === 3 ? SK[2] : SK[1]); } }
+  if (mk === 'scar_chin') { scarL([[37, cy - 3], [38, cy - 3], [39, cy - 2], [40, cy - 2], [41, cy - 2], [42, cy - 1]]); }
+  if (mk === 'claws') { [0, 2, 4].forEach(function (o) { var pts = []; for (var k5 = 0; k5 < 7; k5++) pts.push([29 + o + Math.floor(k5 * 0.6), ey + 1 + o + k5]); pts.forEach(function (p) { if (K.inF(p[0], p[1]) && K.inF(p[0], p[1] + 1)) { P(p[0], p[1], mixI(SK[1], 0x7a2a26, 0.35)); P(p[0] + 1, p[1], scar); } }); }); }
+  if (mk === 'blind' && !acc.eyepatch) { P(M(34), ey, 0xc9c8c2); P(M(35), ey, 0xb0afaa); P(M(36), ey, mixI(sc1, 0xffffff, 0.2)); P(M(33), ey, 0xa9a8a3); }
   if (mk === 'burns') for (var y6 = ey + 1; y6 <= cy - 1; y6++) for (var x6b = 42; x6b <= 53; x6b++) { if (!K.inF(x6b, y6) || Math.pow(x6b - 47, 2) + Math.pow(y6 - ey - 7, 2) * 0.6 > 22) continue; var r = K.hs(x6b * 7 + y6, 33); P(x6b, y6, r < 0.35 ? mixI(SK[2], 0x6a2a22, 0.45) : r < 0.7 ? mixI(SK[4], 0xb06a5a, 0.35) : SK[5]); }
   if (mk === 'brand') { [[0, 0], [1, 0], [2, 0], [1, -1], [1, 1], [1, 2], [0, 2], [2, 2]].forEach(function (p) { P(45 + p[0], ey + 4 + p[1], mixI(SK[1], 0x5a1a14, 0.5)); }); }
   if (mk === 'mole') P(37, my - 2, SK[0]);
-  if (mk === 'tattoo_face') { for (var k4 = 0; k4 < 5; k4++) P(34, ey + 2 + k4, k4 % 2 ? 0x2a2838 : 0x34324a); P(33, ey + 6, 0x2a2838); P(35, ey + 6, 0x2a2838); P(39, cy - 1, 0x2a2838); P(40, cy - 1, 0x2a2838); P(39, cy, 0x2a2838); P(40, cy, 0x2a2838); }
+  // tattoos: ink a little blue, set into the skin (blended, so the light still shows through)
+  var tt = a.tattoo, ink = 0x232a44, tP = function (x, y, t) { if (K.isSkin(x, y)) BL(x, y, ink, t || 0.78); };
+  if (tt === 'face') { for (var k4 = 0; k4 < 6; k4++) tP(34 - (k4 > 3 ? k4 - 3 : 0), ey + 2 + k4); [[32, ey + 2], [31, ey + 3], [31, ey + 1], [30, ey + 4], [33, ey + 8], [35, ey + 8], [39, cy - 1], [40, cy - 1], [39, cy], [40, cy], [38, cy - 2], [41, cy - 2]].forEach(function (p) { tP(p[0], p[1]); }); }
+  if (tt === 'cheek') { [ey + 4, ey + 6].forEach(function (y) { for (var x = 29; x <= 34; x++) { tP(x, y + (x < 31 ? -1 : 0)); tP(M(x), y + (x < 31 ? -1 : 0)); } }); }
+  if (tt === 'brow') { [[39, ey - 6], [40, ey - 6], [38, ey - 5], [41, ey - 5], [39, ey - 4], [40, ey - 4], [39, ey - 5, 0.4], [40, ey - 5, 0.4]].forEach(function (p) { tP(p[0], p[1], p[2] || 0.85); }); }
   // ---- paint
   if (a.paint === 'war') { var wc = 0x6a1a1e; for (var x7 = 28; x7 <= 51; x7++) { if (x7 >= 32 && x7 <= 37 || x7 >= 42 && x7 <= 47) continue; if (K.inF(x7, ey)) { BL(x7, ey, wc, 0.8); BL(x7, ey + 1, wc, 0.6); BL(x7, ey - 1, wc, 0.5); } } for (var y7 = my + 2; y7 <= cy - 1; y7++) { P(39, y7, wc); P(40, y7, wc); } BL(33, ey + 1, wc, 0.6); BL(46, ey + 1, wc, 0.6); BL(33, ey - 2, wc, 0.5); BL(46, ey - 2, wc, 0.5); }
   if (a.paint === 'ash') { for (var y8 = ty + 6; y8 <= ey + 7; y8++) if ((y8 & 1) || y8 > ey) BL(44 + (y8 > ey + 2 ? 1 : 0), y8, 0x9a968e, 0.55); [[32, ey + 4], [34, ey + 5], [31, ey + 6], [47, ey + 5], [36, ey + 7]].forEach(function (p) { BL(p[0], p[1], 0x8a867e, 0.6); }); }
-  // ---- facial hair
+  // ---- facial hair (v0.9.7): the beard grows below a cheek line that runs from the sideburn down to the corner of the mouth,
+  // so the cheeks keep their skin and no pale «mask» is left under the nose; the moustache joins it at the corners
   if (fh && fh !== 'none') {
     var hair = function (x, y, v) { P(x, y, L(HR, v + (K.hs(x, 41) - 0.5) * 1.6 - (x - 40) * 0.05, x, y)); };
-    if (fh === 'stubble') { for (var y9 = ny - 1; y9 <= cy; y9++) { var w9 = hwAt(y9); for (var x9 = 0; x9 < 80; x9++) { var d9 = x9 + 0.5 - 40; if (Math.abs(d9) >= w9) continue; var mouthZ = y9 >= my && y9 <= my + 1 && Math.abs(d9) < 3.5; if (mouthZ || (y9 < my - 2 && Math.abs(d9) < w9 - 2.5) || (y9 < my + 2 && y9 > my - 3 && Math.abs(d9) > 4.5 && Math.abs(d9) < w9 - 2.5)) continue; if (((x9 + y9) & 1) === 0) BL(x9, y9, HR[1], 0.33); } } }
-    if (fh === 'moustache' || fh === 'goatee' || fh === 'beard' || fh === 'long') { for (var x10 = 36; x10 <= 43; x10++) { hair(x10, my - 1, 3.2); if (x10 > 36 && x10 < 43) hair(x10, my - 2, 2.8); } hair(35, my, 2.4); hair(44, my, 2.4); if (fh === 'moustache') { hair(35, my + 1, 2); hair(44, my + 1, 2); hair(35, my + 2, 1.6); hair(44, my + 2, 1.6); } }
-    if (fh === 'goatee') { for (var y11 = my + 2; y11 <= cy + 3; y11++) for (var x11 = 37; x11 <= 42; x11++) { if (y11 > cy && (x11 === 37 || x11 === 42)) continue; hair(x11, y11, 3 - (y11 - my) * 0.1); } }
-    if (fh === 'beard' || fh === 'long') {
-      var bl = fh === 'long' ? (race === 'dwarf' ? 30 : 18) : race === 'dwarf' ? 9 : 4, cw = hwAt(cy);
-      for (var y12 = ey + 2; y12 <= cy + bl; y12++) {
-        var w12 = y12 <= cy ? hwAt(y12) + 0.5 : fh === 'long' ? Math.max(1.5, cw + 3 - (y12 - cy) * (race === 'dwarf' ? 0.12 : 0.2)) : Math.max(1, cw + 2.6 - (y12 - cy) * 1.1);
+    var mouthGap = function (x, y) { var ad = Math.abs(x + 0.5 - 40); return (y === my && ad < (fem ? 2.5 : 3)) || (y === my + 1 && ad < 2); };
+    var cheekTop = function (ad, w, hi, lo) { var t = G.clamp((ad - 3.5) / Math.max(1, w - 2.4 - 3.5), 0, 1); return Math.round(lo + (hi - lo) * Math.pow(t, 0.75)); };
+    var stach = function (thick, droop) { for (var x10 = 36; x10 <= 43; x10++) { hair(x10, my - 1, 3.2 - Math.abs(x10 + 0.5 - 40) * 0.08); if (x10 > 36 && x10 < 43) hair(x10, my - 2, 3.6); if (thick && x10 > 37 && x10 < 42) hair(x10, my - 3, 3.3); } hair(35, my, 2.4); hair(44, my, 2.4); P(39, my - 2, L(HR, 2.2, 39, my - 2)); P(40, my - 2, L(HR, 2.4, 40, my - 2));
+      if (droop) { for (var d = 1; d <= droop; d++) { hair(35, my + d, 2.2 - d * 0.2); hair(44, my + d, 2.2 - d * 0.2); } } };
+    if (fh === 'stubble') { // a dark dither: upper lip, chin, jaw and lower cheeks, fading at the top edge
+      for (var y9 = ny - 1; y9 <= cy + 1; y9++) { for (var x9 = 0; x9 < 80; x9++) { var d9 = x9 + 0.5 - 40, ad9 = Math.abs(d9), w9 = y9 <= cy ? hwAt(y9) : hwAt(cy) - 1.5; if (ad9 >= w9 - 0.3 || mouthGap(x9, y9)) continue;
+        var top9 = cheekTop(ad9, w9, ey + 4, my - 2), lip9 = y9 >= my - 2 && y9 < my && ad9 < 4.5; if (y9 < top9 && !lip9) continue; if (y9 < my - 2 && ad9 < 3.5) continue;
+        var edge = y9 - top9 < 2 && !lip9; if (((x9 + y9) & 1) === 0) BL(x9, y9, HR[1], edge ? 0.22 : 0.4); else if (!edge && K.hs(x9 * 3 + y9, 44) < 0.35) BL(x9, y9, HR[1], 0.22); } } }
+    if (fh === 'moustache') stach(true, 2);
+    if (fh === 'goatee') { stach(false, 1); for (var y11 = my + 2; y11 <= cy + 3; y11++) for (var x11 = 37; x11 <= 42; x11++) { if (y11 > cy && (x11 === 37 || x11 === 42)) continue; if (y11 === cy + 3 && (x11 === 38 || x11 === 41)) continue; hair(x11, y11, 3.1 - (y11 - my) * 0.1 - Math.abs(x11 + 0.5 - 40) * 0.15); } }
+    if (fh === 'sideburns') { // mutton chops: down the sides of the face to the jaw, the chin bare
+      for (var ys = ey - 3; ys <= cy - 1; ys++) { var ws = hwAt(ys), th = ys < ey + 2 ? 2 : ys < ny + 2 ? 3 : 3.8 - (ys - ny - 2) * 0.25; for (var xs2 = 0; xs2 < 80; xs2++) { var ds = Math.abs(xs2 + 0.5 - 40); if (ds >= ws + 0.4 || ds < ws - th) continue; hair(xs2, ys, 2.9 - (ws - ds) * 0.25 + (ys % 3 === 0 ? -0.6 : 0)); } } }
+    if (fh === 'short' || fh === 'beard' || fh === 'long' || fh === 'forked') {
+      var dw = race === 'dwarf', bl = fh === 'long' ? (dw ? 30 : 18) : fh === 'forked' ? (dw ? 22 : 14) : fh === 'beard' ? (dw ? 9 : 4) : 1, cw = hwAt(cy), hi = fh === 'short' ? ey + 3 : ey + 1, lo = fh === 'short' ? my - 1 : my - 2;
+      stach(fh !== 'short', 0);
+      for (var y12 = ey; y12 <= cy + bl; y12++) {
+        var w12 = y12 <= cy ? hwAt(y12) + 0.5 : fh === 'long' ? Math.max(1.5, cw + 3 - (y12 - cy) * (dw ? 0.12 : 0.2)) : fh === 'forked' ? Math.max(2, cw + 2.6 - (y12 - cy) * 0.3) : Math.max(1, cw + (fh === 'short' ? 0.6 : 2.6) - (y12 - cy) * (fh === 'short' ? 2 : 1.1));
         for (var x12 = 0; x12 < 80; x12++) {
           var d12 = x12 + 0.5 - 40, ad = Math.abs(d12); if (ad >= w12) continue;
-          if (y12 < ny + 1 && ad < w12 - 2.6) continue;
-          if (y12 >= my && y12 <= my + 1 && ad < 3) continue;
+          var top = cheekTop(ad, w12, hi, lo); if (y12 < top) continue;
+          if (y12 < my && ad < 3.5) continue; // the moustache is drawn on its own
+          if (mouthGap(x12, y12)) continue;
+          if (fh === 'forked' && y12 > cy + 4 && ad < Math.min(2.6, (y12 - cy - 4) * 0.45)) continue; // the split
           if (y12 > cy + bl - 4 && K.hs(x12, 43) < (y12 - (cy + bl - 4)) / 4) continue;
-          hair(x12, y12, 3.1 - (ad / w12) * 1.2 - (y12 > cy ? (y12 - cy) * 0.035 : 0) + ((x12 + Math.floor(y12 / 3)) % 3 === 0 ? -0.9 : 0));
+          var ed = y12 - top < 1 && y12 < cy, v12 = 3.1 - (ad / w12) * 1.2 - (y12 > cy ? (y12 - cy) * 0.035 : 0) + ((x12 + Math.floor(y12 / 3)) % 3 === 0 ? -0.9 : 0) + (y12 <= my + 2 && ad < 5 ? 0.3 : 0);
+          if (ed) { if (((x12 + y12) & 1) === 0) BL(x12, y12, L(HR, v12, x12, y12), 0.6); continue; } // a soft upper edge on the cheek
+          hair(x12, y12, v12);
         }
       }
-      if (race === 'dwarf' && fh === 'long') for (var x13 = 38; x13 <= 41; x13++) { P(x13, cy + bl - 7, K.GO[5]); P(x13, cy + bl - 6, K.GO[3]); P(x13, cy + bl - 5, K.GO[2]); }
+      if (fh !== 'short') { P(39, my + 2, L(HR, 1.4, 39, my + 2)); P(40, my + 2, L(HR, 1.4, 40, my + 2)); } // the shadow under the lower lip
+      if (dw && fh === 'long') for (var x13 = 38; x13 <= 41; x13++) { P(x13, cy + bl - 7, K.GO[5]); P(x13, cy + bl - 6, K.GO[3]); P(x13, cy + bl - 5, K.GO[2]); }
+      if (fh === 'forked') [-1, 1].forEach(function (sgn) { var xr = sgn < 0 ? 37 : 42, yr = cy + bl - 3; P(xr, yr, K.LE[3]); P(xr + sgn, yr, K.LE[2]); });
     }
     K.feat.push('beard:' + fh);
   }

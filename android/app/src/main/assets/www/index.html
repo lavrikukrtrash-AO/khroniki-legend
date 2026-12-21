@@ -165,6 +165,7 @@ svg.portrait image{image-rendering:pixelated}
 .lked .btn.red{background:var(--acc-d);color:#fff;border-color:#000;box-shadow:inset 2px 2px 0 var(--acc),inset -2px -2px 0 #14020a,0 2px 0 #000}
 .lked .btn.ghost{background:#0b090e;box-shadow:inset 2px 2px 0 #1f1a25,inset -2px -2px 0 #040305,0 2px 0 #000}
 .lked .btn:active{transform:translateY(2px);box-shadow:inset -2px -2px 0 #2e2836,inset 2px 2px 0 #09070b}
+.lked .lkth{display:inline-block;width:44px;height:44px;flex:0 0 44px;background:#050407;border:1px solid #2a2530;overflow:hidden}.lked .lkth svg{display:block}.lked .btn.red .lkth{border-color:#c9a27a}
 .lked .lksw{display:inline-block;width:12px;height:12px;border:2px solid #000;box-shadow:inset 1px 1px 0 rgba(255,255,255,.25);vertical-align:-2px;margin-right:6px}
 .lked #lkPrev{background:#0a080c!important;border:0;border-radius:0;box-shadow:0 0 0 2px #000,0 0 0 4px #2c2733,0 8px 14px #000c!important}
 .lked .lktabs .btn{font-size:.86em}
@@ -189,7 +190,7 @@ window.addEventListener('unhandledrejection',function(ev){show((ev&&ev.reason&&(
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.6';
+G.VERSION = '0.9.7';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -500,19 +501,23 @@ G.AP.FIELDS = [
   { k: 'age', grp: 'base', name: 'Возраст', num: true, opts: [[18, '18'], [22, '22'], [28, '28'], [35, '35'], [45, '45'], [60, '60']] },
   { k: 'body', grp: 'base', name: 'Телосложение', opts: [['thin', 'худощавое'], ['lean', 'стройное'], ['avg', 'обычное'], ['strong', 'крепкое'], ['muscular', 'мускулистое'], ['full', 'полное']] },
   { k: 'height', grp: 'base', name: 'Рост', opts: [['short', 'низкий'], ['mid', 'средний'], ['tall', 'высокий']] },
+  { k: 'shoulders', grp: 'base', name: 'Плечи', opts: [['narrow', 'узкие'], ['mid', 'обычные'], ['broad', 'широкие']] }, // v0.9.7
   { k: 'hairColor', grp: 'hair', name: 'Цвет волос', opts: [['black', 'чёрные'], ['dark', 'тёмно-русые'], ['brown', 'каштановые'], ['red', 'рыжие'], ['copper', 'медные'], ['blond', 'светлые'], ['ash', 'пепельные'], ['grey', 'седые'], ['white', 'белые'], ['shaved', 'нет (бритая голова)']] },
   { k: 'hairLen', grp: 'hair', name: 'Длина волос', opts: [['bald', 'наголо'], ['short', 'короткие'], ['mid', 'до плеч'], ['long', 'длинные']] },
-  { k: 'hairStyle', grp: 'hair', name: 'Причёска', opts: [['loose', 'распущенные'], ['braid', 'коса'], ['bun', 'пучок'], ['tail', 'хвост'], ['messy', 'растрёпанные'], ['shaved', 'выбритые виски']] },
+  { k: 'hairStyle', grp: 'hair', name: 'Причёска', opts: [['loose', 'распущенные'], ['side', 'на косой пробор'], ['back', 'зачёсанные назад'], ['messy', 'растрёпанные'], ['curly', 'кудри'], ['tail', 'хвост'], ['braid', 'коса'], ['twin', 'две косы'], ['bun', 'пучок'], ['shaved', 'выбритые виски'], ['mohawk', 'ирокез']] },
   { k: 'eyes', grp: 'face', name: 'Цвет глаз', opts: [['brown', 'карие'], ['hazel', 'ореховые'], ['grey', 'серые'], ['blue', 'голубые'], ['green', 'зелёные'], ['amber', 'янтарные'], ['violet', 'фиалковые'], ['black', 'чёрные'], ['odd', 'разные']] },
   { k: 'skin', grp: 'face', name: 'Кожа', opts: [['pale', 'бледная'], ['fair', 'светлая'], ['olive', 'смуглая'], ['tan', 'загорелая'], ['ruddy', 'обветренная'], ['ashen', 'землистая'], ['dark', 'тёмная']] },
-  { k: 'face', grp: 'face', name: 'Лицо', opts: [['plain', 'обычное'], ['sharp', 'острые скулы'], ['soft', 'мягкие черты'], ['gaunt', 'впалые щёки'], ['broad', 'широкое'], ['freckles', 'веснушки'], ['beard', 'борода'], ['stubble', 'щетина']] },
-  { k: 'marks', grp: 'marks', name: 'Шрамы и татуировки', opts: [['none', 'нет'], ['scar_face', 'шрам на лице'], ['scar_brow', 'шрам через бровь'], ['scar_lip', 'шрам на губе'], ['burns', 'ожоги'], ['brand', 'клеймо каторжника'], ['pox', 'оспины'], ['mole', 'родинка'], ['tattoo_arm', 'татуировка на руке'], ['tattoo_neck', 'татуировка на шее'], ['tattoo_face', 'татуировка на лице']] },
+  { k: 'face', grp: 'face', name: 'Форма лица', opts: [['plain', 'обычное'], ['oval', 'овальное'], ['round', 'круглое'], ['long', 'вытянутое'], ['sharp', 'острые скулы'], ['square', 'тяжёлая челюсть'], ['broad', 'широкое'], ['soft', 'мягкие черты'], ['gaunt', 'впалые щёки'], ['freckles', 'веснушки'], ['beard', 'борода'], ['stubble', 'щетина']] },
+  // v0.9.7: scars and tattoos are two fields (a scar and a tattoo at once); old «tattoo_*» marks move to «tattoo» in G.AP.norm
+  { k: 'marks', grp: 'marks', name: 'Шрамы и отметины', opts: [['none', 'нет'], ['scar_face', 'шрам через щёку'], ['scar_brow', 'шрам через бровь'], ['scar_lip', 'шрам на губе'], ['scar_chin', 'шрам на подбородке'], ['claws', 'следы когтей'], ['burns', 'ожоги'], ['brand', 'клеймо каторжника'], ['pox', 'оспины'], ['blind', 'бельмо на глазу'], ['mole', 'родинка']] },
+  { k: 'tattoo', grp: 'marks', name: 'Татуировка', opts: [['none', 'нет'], ['face', 'узор на лице'], ['cheek', 'полосы на скулах'], ['brow', 'знак меж бровей'], ['neck', 'на шее'], ['arm', 'на руке']] },
   // v0.6.1.2: finer face details, expression, facial hair apart from the face shape, paint, headwear and small items
+  { k: 'eyeShape', grp: 'face', name: 'Разрез глаз', opts: [['almond', 'обычный'], ['big', 'большие глаза'], ['narrow', 'узкий прищур'], ['hooded', 'тяжёлые веки'], ['tilted', 'раскосые']] },
   { k: 'brows', grp: 'face', name: 'Брови', opts: [['natural', 'обычные'], ['thick', 'густые'], ['thin', 'тонкие'], ['arched', 'дугой'], ['frown', 'сведённые']] },
   { k: 'nose', grp: 'face', name: 'Нос', opts: [['straight', 'прямой'], ['hooked', 'с горбинкой'], ['snub', 'курносый'], ['broad', 'широкий'], ['broken', 'перебитый']] },
   { k: 'lips', grp: 'face', name: 'Губы', opts: [['natural', 'обычные'], ['thin', 'тонкие'], ['full', 'полные']] },
-  { k: 'mood', grp: 'face', name: 'Выражение лица', opts: [['calm', 'спокойное'], ['smirk', 'усмешка'], ['stern', 'суровое'], ['sad', 'печальное'], ['weary', 'усталое']] },
-  { k: 'beard', grp: 'hair', name: 'Борода и усы', male: true, opts: [['none', 'нет'], ['stubble', 'щетина'], ['moustache', 'усы'], ['goatee', 'бородка'], ['beard', 'борода'], ['long', 'длинная борода']] },
+  { k: 'mood', grp: 'face', name: 'Выражение лица', opts: [['calm', 'спокойное'], ['smile', 'улыбка'], ['smirk', 'усмешка'], ['stern', 'суровое'], ['angry', 'гневное'], ['cold', 'холодное'], ['sad', 'печальное'], ['weary', 'усталое']] },
+  { k: 'beard', grp: 'hair', name: 'Борода и усы', male: true, opts: [['none', 'нет'], ['stubble', 'щетина'], ['moustache', 'усы'], ['goatee', 'бородка'], ['sideburns', 'бакенбарды'], ['short', 'короткая борода'], ['beard', 'борода'], ['forked', 'раздвоенная борода'], ['long', 'длинная борода']] },
   { k: 'paint', grp: 'marks', name: 'Раскраска', opts: [['none', 'нет'], ['kohl', 'подведённые глаза'], ['lips', 'подкрашенные губы'], ['war', 'боевая раскраска'], ['ash', 'пепельный знак на лбу']] },
   { k: 'head', grp: 'marks', name: 'Головной убор', opts: [['none', 'нет'], ['hood', 'капюшон'], ['circlet', 'обруч'], ['kerchief', 'платок'], ['headband', 'повязка на лбу']] },
   { k: 'acc', grp: 'marks', name: 'Украшения и мелочи', multi: 3, opts: [['earring', 'серьга'], ['earrings', 'серьги в обоих ушах'], ['nosering', 'кольцо в носу'], ['amulet', 'амулет на шнурке'], ['chain', 'цепочка'], ['eyepatch', 'повязка на глазу']] }
@@ -522,7 +527,7 @@ G.AP.BEARDISH = { beard: 1, stubble: 1, moustache: 1 };
 // facial hair actually drawn: the separate field wins, else the old face option (saves before v0.6.1.2, NPC data)
 G.AP.facial = function (a) { return a.beard && a.beard !== 'none' ? a.beard : G.AP.BEARDISH[a.face] ? a.face : 'none'; };
 G.AP.TONES = [['hair', 'Волосы'], ['skin', 'Кожа'], ['eye', 'Глаза']];
-G.AP.DEF = { age: 28, body: 'avg', height: 'mid', hairColor: 'dark', hairLen: 'mid', hairStyle: 'loose', eyes: 'grey', skin: 'fair', face: 'plain', marks: 'none', brows: 'natural', nose: 'straight', lips: 'natural', mood: 'calm', beard: 'none', paint: 'none', head: 'none', acc: [], tone: { hair: 0, skin: 0, eye: 0 }, custom: '' };
+G.AP.DEF = { age: 28, body: 'avg', height: 'mid', shoulders: 'mid', eyeShape: 'almond', tattoo: 'none', hairColor: 'dark', hairLen: 'mid', hairStyle: 'loose', eyes: 'grey', skin: 'fair', face: 'plain', marks: 'none', brows: 'natural', nose: 'straight', lips: 'natural', mood: 'calm', beard: 'none', paint: 'none', head: 'none', acc: [], tone: { hair: 0, skin: 0, eye: 0 }, custom: '' };
 G.AP.field = function (k) { return G.AP.FIELDS.filter(function (f) { return f.k === k; })[0]; };
 G.AP.label = function (k, v) { var f = G.AP.field(k); if (!f) return String(v); if (f.num) return String(v); if (f.multi) return (Array.isArray(v) ? v : [v]).map(function (x) { var o = f.opts.filter(function (y) { return y[0] === x; })[0]; return o ? o[1] : ''; }).filter(Boolean).join(', '); var o = f.opts.filter(function (x) { return x[0] === v; })[0]; return o ? o[1] : ''; };
 // v0.6.2.2: a man's untouched hair is short (the shared shoulder-length default with a fringe read as a woman in pixel art)
@@ -536,6 +541,7 @@ G.AP.age = function (v) { v = parseInt(v, 10); if (!isFinite(v)) v = G.AP.DEF_AG
 G.AP.cleanCustom = function (s) { return String(s == null ? '' : s).replace(/[\[\]<>{}]/g, '').replace(/\s+/g, ' ').trim().slice(0, G.AP.MARKS_MAX); };
 G.AP.norm = function (a, gender) {
   var o = Object.assign({}, G.AP.DEF, gender === 'm' ? G.AP.DEF_HAIR.m : null, a || {});
+  if (typeof o.marks === 'string' && /^tattoo_(face|neck|arm)$/.test(o.marks)) { if (!o.tattoo || o.tattoo === 'none') o.tattoo = o.marks.slice(7); o.marks = 'none'; } // v0.9.7
   G.AP.FIELDS.forEach(function (f) {
     if (f.num) { o[f.k] = G.AP.age(o[f.k]); return; }
     if (f.multi) { var v = o[f.k], arr = Array.isArray(v) ? v : typeof v === 'string' && v ? [v] : [], seen = {};
@@ -557,7 +563,10 @@ G.AP.PHRASE = {
   brows: { thick: 'густые брови', thin: 'тонкие брови', arched: 'брови дугой', frown: 'брови сведены к переносице' },
   nose: { hooked: 'нос с горбинкой', snub: 'курносый нос', broad: 'широкий нос', broken: 'перебитый нос' },
   lips: { thin: 'тонкие губы', full: 'полные губы' },
-  mood: { smirk: 'кривая усмешка', stern: 'суровое выражение лица', sad: 'печальный взгляд', weary: 'усталый вид, тени под глазами' },
+  mood: { smile: 'лёгкая улыбка', smirk: 'кривая усмешка', stern: 'суровое выражение лица', angry: 'гневный, тяжёлый взгляд', cold: 'холодный, оценивающий взгляд', sad: 'печальный взгляд', weary: 'усталый вид, тени под глазами' },
+  eyeShape: { big: 'большие глаза', narrow: 'узкий прищур', hooded: 'тяжёлые веки', tilted: 'раскосые глаза' },
+  shoulders: { narrow: 'узкие плечи', broad: 'широкие плечи' },
+  face: { oval: 'овальное лицо', round: 'круглое лицо', long: 'вытянутое лицо', square: 'тяжёлая челюсть', broad: 'широкое лицо', sharp: 'острые скулы', soft: 'мягкие черты', gaunt: 'впалые щёки', freckles: 'веснушки' },
   head: { hood: 'носит капюшон', circlet: 'тонкий обруч на голове', kerchief: 'платок на голове', headband: 'повязка на лбу' },
   eyes: { odd: 'разные глаза (один карий, другой голубой)' }
 };
@@ -565,16 +574,17 @@ G.AP.describe = function (c) {
   var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE;
   p.push(a.age + ' ' + G.AP.years(a.age));
   p.push(G.AP.label('height', a.height) + ' рост');
-  p.push(G.AP.label('body', a.body) + ' телосложение');
+  p.push(G.AP.label('body', a.body) + ' телосложение'); if (PH.shoulders[a.shoulders]) p.push(PH.shoulders[a.shoulders]);
   var fgs = G.AP.FIGSAY ? G.AP.FIGSAY(a, G.GN.of(c)) : ''; if (fgs) p.push(fgs);
   if (a.hairLen === 'bald') p.push('бритая голова');
   else p.push(G.AP.label('hairColor', a.hairColor) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
   p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
   p.push(G.AP.label('skin', a.skin) + ' кожа');
-  if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(G.AP.label('face', a.face));
+  if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(PH.face[a.face] || G.AP.label('face', a.face));
   if (a.beard !== 'none') p.push(G.AP.label('beard', a.beard));
-  ['brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
+  ['eyeShape', 'brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
   if (a.marks !== 'none') p.push(G.AP.label('marks', a.marks));
+  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo]);
   if (a.paint !== 'none') p.push(G.AP.label('paint', a.paint));
   if (a.head !== 'none') p.push(PH.head[a.head]);
   if (a.acc.length) p.push(G.AP.label('acc', a.acc));
@@ -817,6 +827,7 @@ G.AP.svg = function (c, opts) {
   opts = opts || {}; var a = G.AP.norm(c.look, G.GN.of(c));
   var key = JSON.stringify([a, G.GN.of(c), c.race || 'human', c.ancestry || '', c.cls || '', G.AP.armorKind(c), c.outfit || 0, G.DR && !c.outfit ? [G.DR.armorDraw(c), G.DR.cur(c, a)] : 0, c.hx || 0, c.xs || 0, opts.plain ? 1 : 0, G.GP && !c.outfit ? G.GP.sig(c) : 0]);
   var r = G.PX.cached(key, function () { var p = G.AP.paint(c, opts); return { uri: G.PX.png(p.buf, G.PX.W, G.PX.H), feat: p.feat.join(' ') }; });
+  if (opts.head) { var sz = opts.size || 36, vb = opts.head === 'face' ? '62 60 76 76' : '38 4 124 124'; return '<svg class="pxhead" viewBox="' + vb + '" width="' + sz + '" height="' + sz + '" xmlns="http://www.w3.org/2000/svg" aria-hidden="true"' + (r.feat ? ' data-px="' + G.AP.esc(r.feat) + '"' : '') + '><image width="200" height="260" preserveAspectRatio="none" style="image-rendering:pixelated" href="' + r.uri + '"/></svg>'; } // v0.9.7: a head close-up for the editor's option buttons
   return G.PX.wrap(r.uri, opts.size || 120, 'portrait', c.name || 'портрет', r.feat);
 };
 G.AP.paint = function (c, opts) {
@@ -856,10 +867,12 @@ G.AP.paint = function (c, opts) {
   var dy = ({ short: 3, tall: -3 })[a.height] || 0; if (race === 'halfling' || race === 'gnome') dy += 3; if (race === 'dwarf') dy += 2;
   var ty = 11 + dy, ey = ty + 19, ny = ey + (fem ? 7 : 8), my = ey + (fem ? 11 : 12), cy = ey + (fem ? 17 : 18); if (drag) { ny = ey + 7; my = ey + 13; cy = ey + 19; }
   var shp = G.AP.BEARDISH && G.AP.BEARDISH[a.face] ? 'plain' : a.face;
-  var fw = ({ sharp: 12.4, gaunt: 12.2, broad: 14.6, soft: 13.6 })[shp] || 13.2; if (fem) fw -= 1.1; else if (neu) fw -= 0.5;
+  // v0.9.7: seven face shapes that read apart — a long face is two pixels longer, a round one a pixel shorter
+  if (!drag) { if (shp === 'long') { ny += 1; my += 1; cy += 2; } else if (shp === 'oval') cy += 1; else if (shp === 'round') cy -= 1; }
+  var fw = ({ sharp: 12.6, gaunt: 12.1, broad: 14.8, soft: 13.6, round: 14.2, long: 12.4, square: 14.2, oval: 12.8 })[shp] || 13.2; if (fem) fw -= 1.1; else if (neu) fw -= 0.5;
   fw += ({ dwarf: 1.4, halforc: 1.2, gnome: 1, halfling: 0.7, elf: -0.6, dragonborn: 1.8 })[race] || 0; fw += ({ full: 0.9, thin: -0.5, muscular: 0.4 })[a.body] || 0;
-  var chW = fem ? (({ sharp: 2.6, broad: 4.5, soft: 4, gaunt: 2.8 })[shp] || 3.3) : (({ sharp: 3.6, broad: 7, soft: 5.4, gaunt: 4.2 })[shp] || 5.2);
-  var jawP = fem ? (({ sharp: 1.25, broad: 2.4, soft: 1.6 })[shp] || 1.7) : (({ sharp: 1.4, broad: 3.4, soft: 1.8, gaunt: 2 })[shp] || 2.5);
+  var chW = fem ? (({ sharp: 2.3, broad: 4.6, soft: 4, gaunt: 2.8, round: 4.8, long: 3, square: 5.2, oval: 2.8 })[shp] || 3.3) : (({ sharp: 3.2, broad: 7, soft: 5.4, gaunt: 4.2, round: 6.6, long: 4.4, square: 8, oval: 4 })[shp] || 5.2);
+  var jawP = fem ? (({ sharp: 1.15, broad: 2.4, soft: 1.6, round: 1.3, long: 1.7, square: 3, oval: 1.45 })[shp] || 1.7) : (({ sharp: 1.3, broad: 3.4, soft: 1.8, gaunt: 2, round: 1.45, long: 2.3, square: 4.4, oval: 1.7 })[shp] || 2.5);
   if (race === 'halforc') { chW += 1.4; jawP += 0.6; } if (race === 'dwarf') chW += 1; if (race === 'elf') { chW -= 0.7; jawP -= 0.2; } if (drag) { chW = fw - 4; jawP = 3; }
   if (age < 24) { chW += 0.7; jawP -= 0.25; fw += 0.25; } if (age >= 65) jawP += 0.4;
   var crW = fw + 0.3;
@@ -872,6 +885,7 @@ G.AP.paint = function (c, opts) {
   var inF = function (x, y) { var w = hwAt(y); return w > 0 && Math.abs(x + 0.5 - 40) < w; };
   var nw = (fem ? 5 : 6) + (({ strong: 0.8, muscular: 1.7, full: 1.2, thin: -0.8, lean: -0.4 })[a.body] || 0) + (race === 'dwarf' || race === 'halforc' ? 1 : drag ? 1.5 : 0);
   var sw = (({ thin: 25, lean: 27.5, avg: 30, strong: 33, muscular: 36, full: 35.5 })[a.body] || 30) * (fem ? 0.88 : neu ? 0.94 : 1) + (({ dwarf: 3, halforc: 2, dragonborn: 2, halfling: -2.5, gnome: -3.5 })[race] || 0);
+  sw += (({ narrow: -3, broad: 3.2 })[a.shoulders] || 0) * (fem ? 0.85 : 1); // v0.9.7: shoulders apart from the build
   if (GX && GX.body) sw += GX.body.sw || 0; else if (arm === 'plate') sw += 2;
   var sy = cy + 11, y0 = cy + 6;
   // sloping trapezius, then a rounded deltoid, then arms hanging slightly outward
@@ -891,11 +905,13 @@ G.AP.paint = function (c, opts) {
 
   // ======== 2. hair model (shared by the back and front layers)
   var noHair = a.hairLen === 'bald' || a.hairColor === 'shaved' || drag, hl = noHair ? 'bald' : a.hairLen, hst = a.hairStyle;
-  var pulled = !noHair && (hst === 'braid' || hst === 'bun' || hst === 'tail'), under = !noHair && hst === 'shaved', curly = hst === 'curly' && !noHair, messy = hst === 'messy' && !noHair;
+  var pulled = !noHair && (hst === 'braid' || hst === 'bun' || hst === 'tail' || hst === 'twin'), under = !noHair && (hst === 'shaved' || hst === 'mohawk'), curly = hst === 'curly' && !noHair, messy = hst === 'messy' && !noHair;
+  var mohawk = under && hst === 'mohawk', slick = !noHair && hst === 'back', sidep = !noHair && hst === 'side'; // v0.9.7
   var vol = noHair || under ? 0 : curly ? 4.2 : messy ? 3.3 : pulled ? 1 : hl === 'short' ? 1.5 : 2.7;
   var endS = hl === 'short' ? ey + 3 : hl === 'mid' ? cy + 7 - (curly ? 2 : 0) : hl === 'long' ? cy + 36 : ey;
   if (pulled) endS = ey - 1;
-  var flare = curly ? 0.32 : hl === 'long' ? 0.13 : messy ? 0.3 : 0.27, partX = 44, oy = ty - 18;
+  var flare = curly ? 0.32 : hl === 'long' ? 0.13 : messy ? 0.3 : 0.27, partX = sidep ? 33 : 44, oy = ty - 18;
+  if (slick) vol = Math.min(vol, 1.2);
   var capW = function (y) {
     if (y < ty - vol) return 0; var e1 = ey - 2;
     if (y <= e1) { var d = (e1 - y + 0.5) / (e1 - ty + 1 + vol); return (crW + vol) * Math.pow(Math.max(0, 1 - Math.pow(d, 2.4)), 1 / 2.4); }
@@ -917,11 +933,13 @@ G.AP.paint = function (c, opts) {
   var fringeEnd = function (x) {
     var dx = x + 0.5 - 40, r = hs(x, 3), r2 = hs(x, 4);
     if (noHair) return -99;
-    if (under) return Math.abs(dx) < 5 ? ty + 6 : -99;
+    if (mohawk) return Math.abs(dx) < 2.6 ? ty + 3 : -99;
+    if (under) { if (Math.abs(dx) >= crW * 0.68) return -99; var ul = hl === 'short' ? 4 : hl === 'mid' ? 7 : 9; return Math.round(ty + 3 + (dx > 0 ? Math.min(ul, dx * 0.55 + 2) : 1 + r * 1.5)); }
+    if (slick) return Math.round(ty + 3 + Math.pow(Math.abs(dx) / crW, 2) * 3 + (r < 0.2 ? -1 : 0));
     if (pulled) return Math.round(ty + 5 + Math.pow(Math.abs(dx) / crW, 2) * 6);
     if (hl === 'short') return Math.round(ty + 7 + (x < partX ? Math.min(3, (partX - x) * 0.25) : 0) + (r < 0.3 ? -1 : r > 0.85 ? 1 : 0));
     if (curly) return Math.round(ey - 7 + Math.sin(x * 1.7) * 1.5 + r * 1.5);
-    var sweep = x < partX ? Math.min(6.5, (partX - x) * 0.4) : -(x - partX) * 0.3;
+    var sweep = sidep ? (x >= partX ? Math.min(7.5, (x - partX) * 0.6) - 2.5 : -(partX - x) * 0.7 - 2.5) : x < partX ? Math.min(6.5, (partX - x) * 0.4) : -(x - partX) * 0.3;
     // strands gather in pointed clumps (3-5 px): the longest hair in the middle of each clump
     var cw = 5, ci = Math.floor((x + 1) / cw), cc = ci * cw - 1 + cw / 2, cl = hs(ci, 13), tipD = Math.abs(x + 0.5 - cc);
     var e = ey - 5 + sweep + cl * 3 - tipD * (messy ? 1.9 : 1.6) + (messy ? Math.round(r * 3 - 1) : 0);
@@ -998,8 +1016,13 @@ G.AP.paint = function (c, opts) {
   if (GX) { G.GP.cloak(GX, K); if (GX.neck) acc.chain = 0; }
   if (acc.amulet || acc.chain) G.AP.pxNeck(K);
   if (GX) G.GP.neck(GX, K);
-  if (a.marks === 'tattoo_neck') { var tx = 40 + Math.round(nw) - 2; [[0, 0], [1, 1], [0, 2], [-1, 3], [0, 4], [1, 2]].forEach(function (p) { P(tx + p[0], cy + 0 + p[1], 0x2a2838); }); }
-  if (a.marks === 'tattoo_arm' && !(GX && GX.armsCovered)) { var ax = 40 - Math.round(sw) + 2; for (var ya = sy + 1; ya < sy + 14; ya++) for (var xa = ax; xa < 40 - crease; xa++) { if (Math.abs(xa + 0.5 - 40) >= twAt(ya)) continue; P(xa, ya, L(SK, 3 - (xa - ax) * -0.15 - (ya - sy) * 0.04, xa, ya)); if ((xa + ya) % 3 === 0 && ya > sy + 3 && ya < sy + 12) P(xa, ya, 0x262434); } feat.push('tattoo'); }
+  // v0.9.7: tattoos — a vine around the side of the neck; on the arm a rolled-up sleeve shows the inked forearm skin
+  if (a.tattoo === 'neck') { [[0, 0], [1, 1], [1, 2], [0, 3], [-1, 4], [0, 5], [1, 6], [-1, 2], [-2, 3], [2, 4], [-1, 6], [-2, 7], [-3, 1], [-3, 0]].forEach(function (p) { var x = 40 + Math.round(nw) - 3 + p[0], y = cy + 1 + p[1]; if (K.isSkin(x, y)) BL(x, y, 0x232a44, 0.75); }); feat.push('tattoo'); }
+  if (a.tattoo === 'arm' && !(GX && GX.armsCovered)) { var ax = 40 - Math.round(sw) + 1, ax1 = 40 - crease - 1, yt0 = sy + 5;
+    for (var ya = yt0; ya < sy + 17; ya++) for (var xa = ax; xa <= ax1; xa++) { if (Math.abs(xa + 0.5 - 40) >= twAt(ya) - 0.5) continue; var u = (xa - ax) / Math.max(1, ax1 - ax), vv = 2.7 - Math.pow(u * 2 - 0.7, 2) * 1.5 - (ya - yt0) * 0.04;
+      if (ya < yt0 + 2) { P(xa, ya, cloth(xa, ya, xa + 0.5 - 40, twAt(ya))); K.shift(xa, ya, ya === yt0 ? 1 : -1); continue; } // the rolled cuff
+      P(xa, ya, L(SK, vv, xa, ya)); var yy = ya - yt0 - 2; if (u > 0.1 && u < 0.95 && (yy === 2 || yy === 4 || (yy === 7 && (xa - ax) % 2 === 0) || (yy >= 5 && yy <= 6 && Math.abs(u - 0.5) < 0.2))) BL(xa, ya, 0x232a44, 0.62); }
+    feat.push('tattoo'); }
 
   // ======== 5. head: ears, face, features
   var earPt = ({ elf: 6, halfelf: 3, halfling: 1, gnome: 2, halforc: 1, tiefling: 1 })[race] || 0;
@@ -1020,10 +1043,15 @@ G.AP.paint = function (c, opts) {
       var w5 = hwAt(y5);
       for (var x5 = 0; x5 < W; x5++) {
         var dx5 = x5 + 0.5 - 40; if (Math.abs(dx5) >= w5) continue; var nd5 = dx5 / w5, ad5 = Math.abs(nd5);
-        var v5 = 4.3 - nd5 * 0.9 - Math.max(0, ad5 - 0.62) / 0.38 * (shp === 'soft' ? 1.1 : 1.7) + (y5 < ey - 3 ? 0.25 : 0);
-        v5 += 0.7 * Math.exp(-(Math.pow(x5 - 33, 2) + Math.pow(y5 - ey - 4, 2)) / 6); // left cheekbone light
+        var v5 = 4.3 - nd5 * 0.9 - Math.max(0, ad5 - 0.62) / 0.38 * (shp === 'soft' || shp === 'round' ? 1.1 : 1.7) + (y5 < ey - 3 ? 0.25 : 0);
+        v5 += (shp === 'sharp' ? 1.05 : 0.7) * Math.exp(-(Math.pow(x5 - (shp === 'sharp' ? 32 : 33), 2) + Math.pow(y5 - ey - (shp === 'sharp' ? 3 : 4), 2)) / 6); // left cheekbone light
         if (y5 >= cy - 1) v5 -= 0.7;
         if (shp === 'gaunt' || age >= 68) v5 -= 1.2 * Math.exp(-(Math.pow(Math.abs(dx5) - 8.5, 2) + Math.pow(y5 - ey - 8, 2) * 0.5) / 3.5);
+        // v0.9.7: the shape in the light — a hollow under sharp cheekbones, the corner of a heavy jaw, full cheeks catching light
+        if (shp === 'sharp') v5 -= 0.95 * Math.exp(-(Math.pow(Math.abs(dx5) - 8, 2) + Math.pow(y5 - ey - 8, 2) * 0.55) / 3);
+        if ((shp === 'square' || shp === 'broad') && y5 >= cy - 4 && ad5 > 0.62) v5 -= y5 >= cy - 1 ? 0.5 : 0.35 + (ad5 > 0.85 ? 0.4 : 0);
+        if (shp === 'round' || a.body === 'full') v5 += 0.45 * Math.exp(-(Math.pow(Math.abs(dx5) - 7, 2) + Math.pow(y5 - ey - 6, 2)) / 7);
+        if (shp === 'long' && y5 > ey + 3 && y5 < cy - 3 && ad5 > 0.6) v5 -= 0.35;
         if (y5 >= ey - 1 && y5 <= ey + 1 && Math.abs(Math.abs(dx5) - 5.5) < 3) v5 -= 0.5;
         var fd = y5 - fe[x5]; if (fd >= 1 && fd <= 2) v5 -= fd === 1 ? 1.4 : 0.7;
         P(x5, y5, L(SK, v5, x5, y5, 0.35));
@@ -1035,32 +1063,48 @@ G.AP.paint = function (c, opts) {
   // ======== 6. front hair: fringe, side locks, braid / bun / undercut, flyaways
   var drawFront = function () {
     if (noHair) { if (a.hairColor === 'shaved' && !drag) { for (var y = ty; y < ty + 9; y++) { var w = hwAt(y); for (var x = 0; x < W; x++) { var dx = x + 0.5 - 40; if (Math.abs(dx) >= w || y > ty + 4 + Math.pow(dx / crW, 2) * 5) continue; if (((x + y) & 1) === 0) BL(x, y, HR[1], 0.55); } } } return; }
-    if (under) {
-      for (var yu = ty - 1; yu < ey + 2; yu++) { var wu = hwAt(yu) + 0.6; for (var xu = 0; xu < W; xu++) { var du = xu + 0.5 - 40; if (Math.abs(du) >= wu) continue; if (Math.abs(du) < 4.5 && yu <= ty + 5) P(xu, yu, L(HR, 3.6 + (hs(xu, 5) - 0.5) * 2 - (yu - ty) * 0.2, xu, yu)); else if (yu < ey - 2 && ((xu + yu) & 1) === 0 && yu < ty + 4 + Math.pow(du / crW, 2) * 6) BL(xu, yu, HR[1], 0.5); } }
-      for (var xv = 36; xv < 44; xv++) P(xv, ty - 2, L(HR, 4 + (hs(xv, 6) - 0.5) * 2, xv, ty - 2)); return;
+    if (under) { // v0.9.7: the sides shaved to stubble; an undercut keeps a long top swept to the side, a mohawk a tall crest
+      for (var yu = ty - 1; yu < ey + 2; yu++) { var wu = hwAt(yu) + 0.6; for (var xu = 0; xu < W; xu++) { var du = xu + 0.5 - 40; if (Math.abs(du) >= wu) continue; if (yu < ey - 2 && yu < ty + 4 + Math.pow(du / crW, 2) * 6 && ((xu + yu) & 1) === 0) BL(xu, yu, HR[1], 0.5); else if (yu < ey && Math.abs(du) > wu - 2.2 && ((xu + yu) & 1) === 0) BL(xu, yu, HR[1], 0.35); } }
+      if (mohawk) {
+        var mh = hl === 'short' ? 4 : hl === 'mid' ? 7 : 9;
+        for (var ym = ty - mh; ym <= ty + 3; ym++) for (var xm = 36; xm <= 43; xm++) { var dm = Math.abs(xm + 0.5 - 40), wm = ym < ty ? 2.6 - (ty - ym) * 0.12 : 2.6; if (dm >= wm) continue; var sp = Math.floor((xm + 1) / 2), tipY = ty - mh + Math.round(hs(sp, 15) * 2.5) + (dm > 1.5 ? 1 : 0); if (ym < tipY) continue;
+          P(xm, ym, L(HR, 3.4 + (xm < 40 ? 0.7 : -0.5) + (hs(xm, 5) - 0.5) * 1.6 - (ym - tipY < 1 ? -0.6 : 0) + ((xm + ym) % 3 === 0 ? -0.6 : 0), xm, ym)); }
+        feat.push('mohawk'); return;
+      }
+      for (var yt = Math.floor(ty - 1.5); yt <= ey; yt++) { var wt = hwAt(Math.max(ty, yt)) * 0.68 + (yt < ty ? -1.5 : 0); for (var xt0 = 0; xt0 < W; xt0++) { var dt = xt0 + 0.5 - 40; if (Math.abs(dt) >= wt + (yt > ty + 3 && dt > 0 ? 2 : 0) || yt > fe[xt0] + (dt > 2 ? 0 : -1)) continue; var idt = sid(xt0, yt);
+        P(xt0, yt, L(HR, hairShade(xt0, yt, idt, false) + 0.3 + (yt < ty + 1 ? 0.6 : 0) - (yt >= fe[xt0] - 1 ? 0.7 : 0), xt0, yt)); } }
+      feat.push('undercut'); return;
     }
     var lockIn = function (y) { var w = y <= cy ? hwAt(y) : Math.max(nw + 1, fw - 2.5); if (y > cy && hl === 'mid') w = Math.max(nw + 0.5, chW + 1); return w - (y < cy ? (y > ey + 4 ? 1.2 : 1.8) : 0); };
     for (var y = Math.floor(ty - vol); y <= endS + 7; y++) {
       var w = capW(y); if (w <= 0) continue;
       for (var x = 0; x < W; x++) {
         var dx = x + 0.5 - 40, ad = Math.abs(dx); if (ad >= w) continue;
-        var inFr = y < fe[x], inLock = !pulled && hl !== 'short' && y >= ey - 4 && ad > lockIn(y) && y <= endS, inSide = hl === 'short' && y >= ey - 6 && y <= ey + 2 && ad > hwAt(y) - 1.2, inCap = y < ey - 3 && ad >= hwAt(y) - 0.5;
+        var inFr = y < fe[x], inLock = !pulled && !slick && hl !== 'short' && y >= ey - 4 && ad > lockIn(y) && y <= endS, inSide = hl === 'short' && y >= ey - 6 && y <= ey + 2 && ad > hwAt(y) - 1.2, inCap = y < ey - 3 && ad >= hwAt(y) - 0.5;
         if (!(inFr || inLock || inSide || inCap || (y < ty + 3 && ad < w))) continue;
         var id = sid(x, y);
         if (inLock && !inFr && y > endS + Math.min(0, jit(id))) continue;
         if (!inFr && ad > w - 1.6 && y > ty + 2 && hs(id, 9) < 0.45) continue; // wispy outline: the void shows between strands
         var v = hairShade(x, y, id, false); if (inLock && ad < lockIn(y) + 1.2) v -= 0.9; if (inFr && y >= fe[x] - 1) v -= 0.7; if (pulled && y > ty + 1) v += ((x + y) % 3 === 0 ? -0.6 : 0.2);
+        if (slick) v += (Math.floor(x + 0.6 * (y - ty)) % 3 === 0 ? -0.8 : 0.25) + (Math.abs(y - ty - 2) < 1.5 && ad < 6 ? 0.7 : 0); // combed back: lines run over the crown, an oiled sheen
         P(x, y, L(HR, v, x, y));
       }
     }
     // lock tips: jagged, uneven lengths (strand by strand)
-    if (!pulled && hl !== 'short') for (var x2 = 0; x2 < W; x2++) { var d2 = x2 + 0.5 - 40, yb = endS; if (Math.abs(d2) >= capW(yb) || Math.abs(d2) <= lockIn(yb)) continue; var ci2 = Math.floor(x2 / 4), td = Math.abs(x2 + 0.5 - ci2 * 4 - 2), ex2 = Math.round(hs(ci2, 17) * (messy ? 7 : 5) + 1 - td * 1.4) + (hs(x2, 18) < 0.15 ? 2 : 0); for (var k = 1; k <= ex2; k++) P(x2, yb + k, L(HR, 3.2 + (hs(x2, 7) - 0.5) * 2.4 - k * 0.35, x2, yb + k)); }
-    if (pulled && hst === 'braid') {
+    if (!pulled && !slick && hl !== 'short') for (var x2 = 0; x2 < W; x2++) { var d2 = x2 + 0.5 - 40, yb = endS; if (Math.abs(d2) >= capW(yb) || Math.abs(d2) <= lockIn(yb)) continue; var ci2 = Math.floor(x2 / 4), td = Math.abs(x2 + 0.5 - ci2 * 4 - 2), ex2 = Math.round(hs(ci2, 17) * (messy ? 7 : 5) + 1 - td * 1.4) + (hs(x2, 18) < 0.15 ? 2 : 0); for (var k = 1; k <= ex2; k++) P(x2, yb + k, L(HR, 3.2 + (hs(x2, 7) - 0.5) * 2.4 - k * 0.35, x2, yb + k)); }
+    if (pulled && (hst === 'braid' || hst === 'twin')) {
       var bEnd = hl === 'short' ? cy + 3 : hl === 'mid' ? cy + 16 : cy + 31, bx = 40 - crW + 1;
-      for (var yb2 = ey + 1; yb2 <= bEnd; yb2++) { var t = (yb2 - ey - 1) / (bEnd - ey - 1), xc = bx - 1 + t * 3 + Math.sin(t * 3) * 1.5; for (var xb = Math.round(xc - 2); xb <= Math.round(xc + 1); xb++) { var ph = (xb - Math.round(xc - 2) + yb2) % 3; P(xb, yb2, L(HR, ph === 0 ? 1.6 : ph === 1 ? 4.2 : 3.2, xb, yb2, 0)); } }
-      for (var xt = Math.round(bx); xt < Math.round(bx + 4); xt++) P(xt - 1, bEnd + 1, LE[3]);
-      for (var k2 = 0; k2 < 3; k2++) P(Math.round(bx + k2 - 1), bEnd + 2 + (k2 & 1), HR[3]);
-      feat.push('braid');
+      (hst === 'twin' ? [0, 1] : [0]).forEach(function (sd) { var Q = function (x) { return sd ? M(x) : x; }, end = bEnd - (hst === 'twin' ? 3 : 0);
+        for (var yb2 = ey + 1; yb2 <= end; yb2++) { var t = (yb2 - ey - 1) / (end - ey - 1), xc = bx - 1 + t * 3 + Math.sin(t * 3) * 1.5; for (var xb = Math.round(xc - 2); xb <= Math.round(xc + 1); xb++) { var ph = (xb - Math.round(xc - 2) + yb2) % 3; P(Q(xb), yb2, L(HR, (ph === 0 ? 1.6 : ph === 1 ? 4.2 : 3.2) - (sd ? 0.5 : 0), Q(xb), yb2, 0)); } }
+        for (var xt = Math.round(bx); xt < Math.round(bx + 4); xt++) P(Q(xt - 1), end + 1, LE[3]);
+        for (var k2 = 0; k2 < 3; k2++) P(Q(Math.round(bx + k2 - 1)), end + 2 + (k2 & 1), HR[3]); });
+      feat.push(hst === 'twin' ? 'twin' : 'braid');
+    }
+    if (pulled && hst === 'tail' && hl !== 'short') { // v0.9.7: the tail comes over the right shoulder, tied under the ear
+      var tEnd2 = hl === 'mid' ? cy + 14 : cy + 30, t0 = ey + 2;
+      for (var yt3 = t0; yt3 <= tEnd2; yt3++) { var tt3 = (yt3 - t0) / (tEnd2 - t0), xc3 = 40 + crW + 0.5 + Math.sin(Math.min(1, tt3 * 2.2) * 1.4) * 2.6 - Math.max(0, tt3 - 0.45) * 3, tw3 = 2.4 - tt3 * 1.3;
+        for (var xt3 = Math.floor(xc3 - tw3); xt3 <= Math.ceil(xc3 + tw3); xt3++) { var o3 = xt3 + 0.5 - xc3; if (Math.abs(o3) > tw3) continue; if (tt3 > 0.85 && hs(xt3, yt3) < (tt3 - 0.85) * 5) continue; P(xt3, yt3, L(HR, 3.3 - o3 * 0.5 - tt3 * 0.8 + ((xt3 + yt3) % 3 === 0 ? -0.7 : 0), xt3, yt3)); } }
+      for (var xt4 = -1; xt4 <= 1; xt4++) { P(Math.round(40 + crW + 0.5) + xt4, t0 + 1, LE[3]); P(Math.round(40 + crW + 0.5) + xt4, t0 + 2, LE[2]); }
     }
     if (pulled && hst === 'bun') {
       var br = hl === 'short' ? 3 : hl === 'mid' ? 4 : 5, bcy = ty - br + 1;
@@ -1108,20 +1152,37 @@ G.AP.pxFace = function (K, fh) {
   var both = function (x, y, col) { P(x, y, col); P(M(x), y, col); };
   var mood = a.mood, gnome = race === 'gnome', tief = race === 'tiefling';
   var lash = 0x100b0e, scl = mixI(SK[3], 0x9a9898, 0.25), scl2 = mixI(SK[2], 0x6a6868, 0.2);
-  // ---- eyes: dark almond lid line, a dim white, a two-pixel iris (left eye x=33..36, right eye mirrored 43..46)
+  // ---- eyes: dark almond lid line, a light white, a two-pixel iris (left eye x=33..36, right eye mirrored 43..46)
+  // v0.9.7: the white is lighter than the skin (it read as a dark slit), five eye shapes, and the mood moves the lids
+  var es = a.eyeShape || 'almond', narrowE = es === 'narrow' || mood === 'cold', bigE = es === 'big' && !narrowE && mood !== 'weary', tilt = es === 'tilted', hood = es === 'hooded';
+  var sc1 = mixI(SK[5], 0xe9e5df, 0.4), sc2 = mixI(SK[4], 0xbdb9b4, 0.3);
   [0, 1].forEach(function (side) {
     var X = function (x) { return side ? M(x) : x; }, R = side ? K.ER2 : K.ER;
     if (side && acc.eyepatch) return;
     var lid = ey - 1;
-    P(X(33), lid, lash); P(X(34), lid, lash); P(X(35), lid, lash); P(X(36), lid, mixI(lash, SK[2], 0.55)); P(X(37), ey, SK[2]);
-    if (race === 'elf' || race === 'halfelf' || fem) P(X(32), lid - 1, fem ? mixI(lash, SK[2], 0.25) : lash);
-    if (fem || a.paint === 'kohl') P(X(32), lid, lash);
+    P(X(33), lid - (tilt ? 1 : 0), lash); P(X(34), lid, lash); P(X(35), lid, lash); P(X(36), lid, mixI(lash, SK[2], 0.55)); P(X(37), ey, SK[2]);
+    if (tilt) { P(X(32), lid - 1, lash); P(X(33), lid, mixI(lash, SK[2], 0.4)); }
+    else if (race === 'elf' || race === 'halfelf' || fem) P(X(32), lid - 1, fem ? mixI(lash, SK[2], 0.25) : lash);
+    if ((fem || a.paint === 'kohl') && !tilt) P(X(32), lid, lash);
+    if (bigE) { P(X(32), lid, mixI(lash, SK[2], fem ? 0 : 0.35)); P(X(36), lid, lash); }
+    if (hood || mood === 'weary') for (var hk = 33; hk <= 36; hk++) P(X(hk), lid - 1, SK[2]); // the fold of a heavy lid
+    if (mood === 'sad') P(X(32), ey, mixI(lash, SK[2], 0.35));
     if (a.paint === 'kohl') { P(X(31), lid - 1, lash); P(X(33), lid - 1, lash); P(X(34), lid - 1, mixI(lash, SK[2], 0.4)); P(X(33), ey + 1, lash); P(X(34), ey + 1, lash); P(X(35), ey + 1, mixI(lash, SK[2], 0.5)); }
     if (tief) { P(X(33), ey, R[4]); P(X(34), ey, R[6]); P(X(35), ey, R[6]); P(X(36), ey, R[4]); }
     else if (mood === 'weary') { P(X(33), ey, SK[2]); P(X(34), ey, R[1]); P(X(35), ey, R[0]); P(X(36), ey, SK[2]); for (var k = 33; k <= 36; k++) P(X(k), ey + 2, SK[2]); }
-    else { P(X(33), ey, scl2); P(X(34), ey, R[side ? 3 : 4]); P(X(35), ey, R[1]); P(X(36), ey, scl); if (mood === 'stern') { P(X(33), ey, SK[2]); P(X(36), ey, SK[3]); } }
+    else if (narrowE) { P(X(33), ey, SK[2]); P(X(34), ey, mixI(R[1], lash, 0.3)); P(X(35), ey, mixI(R[0], lash, 0.45)); P(X(36), ey, mixI(SK[2], sc2, 0.4)); }
+    else {
+      P(X(33), ey, sc2); P(X(34), ey, R[bigE ? 5 : side ? 3 : 4]); P(X(35), ey, R[1]); P(X(36), ey, sc1);
+      if (mood === 'stern' || mood === 'angry') { P(X(33), ey, SK[2]); P(X(36), ey, mood === 'angry' ? SK[2] : SK[3]); }
+      if (mood === 'smile' || mood === 'sad') P(X(33), ey, SK[3]);
+      if (hood) P(X(36), ey, sc2);
+    }
+    if (bigE && !tief) { P(X(33), ey + 1, sc2); P(X(34), ey + 1, R[2]); P(X(35), ey + 1, R[0]); P(X(36), ey + 1, sc2); }
     if (gnome) { P(X(33), ey + 1, scl2); P(X(34), ey + 1, R[2]); P(X(35), ey + 1, R[0]); P(X(36), ey + 1, scl2); }
-    if (mood !== 'weary' && !tief && a.paint !== 'kohl') { P(X(34), ey + 1 + (gnome ? 1 : 0), SK[3]); P(X(35), ey + 1 + (gnome ? 1 : 0), SK[3]); }
+    var low = ey + 1 + (gnome ? 1 : 0) + (bigE ? 1 : 0);
+    if (mood !== 'weary' && !tief && a.paint !== 'kohl') { P(X(34), low, SK[3]); P(X(35), low, SK[3]); if (bigE) { P(X(33), low, SK[3]); P(X(36), low, SK[3]); } }
+    if (mood === 'smile') { P(X(33), ey + 1, SK[3]); P(X(33), ey + 2, SK[5]); P(X(34), ey + 2, SK[5]); } // the cheek lifts
+    if (narrowE) { P(X(34), ey + 1, SK[2]); P(X(35), ey + 1, SK[2]); }
   });
   // ---- brows (five pixels, ey-3; the outer end drops)
   var bcol = a.hairLen === 'bald' || a.hairColor === 'shaved' ? SK[1] : /white|blond|grey|ash/.test(a.hairColor) ? HR[2] : HR[1];
@@ -1129,9 +1190,11 @@ G.AP.pxFace = function (K, fh) {
   var offs = bt === 'arched' ? [1, 0, -1, -1, 0] : bt === 'frown' ? [1, 1, 0, 0, -1] : bt === 'thin' ? [0, 0, 0, 1, 9] : [0, 0, 0, 0, 1];
   [0, 1].forEach(function (side) {
     var o = offs.slice(); if (mood === 'stern' && bt !== 'frown') { o[0] += 1; o[1] += 1; } if (mood === 'sad') { o[0] -= 1; o[4] += 1; } if (mood === 'smirk' && side) o = o.map(function (v) { return v - 1; });
+    if (mood === 'angry') { o[0] += 2; o[1] += 1; o[4] -= 1; } if (mood === 'smile') { o[2] -= 1; o[3] -= 1; } if (mood === 'cold' && o[4] < 5) o[4] = Math.min(o[4], 0);
     var col = bt === 'thin' ? mixI(bcol, SK[3], 0.45) : bcol;
-    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i) : 36 - i, y = ey - 3 + o[i]; P(x, y, col); if (thick && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
+    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i) : 36 - i, y = ey - 3 + o[i]; P(x, y, col); if ((thick || mood === 'angry') && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
   });
+  if (mood === 'angry' || bt === 'frown') { P(38, ey - 3, SK[2]); P(41, ey - 3, SK[2]); if (mood === 'angry') { P(38, ey - 4, SK[3]); P(41, ey - 4, SK[3]); } } // the crease between the brows
   // ---- nose
   var nt = a.nose;
   if (gnome) { for (var y = ny - 4; y <= ny; y++) for (var x = 37; x <= 42; x++) { if ((x === 37 || x === 42) && (y === ny - 4 || y === ny)) continue; P(x, y, L(SK, 4.8 - (x - 37) * 0.5 - (y === ny ? 1.2 : 0), x, y, 0)); } P(38, ny - 3, SK[6]); P(36, ny, SK[2]); P(43, ny, SK[2]); }
@@ -1158,6 +1221,10 @@ G.AP.pxFace = function (K, fh) {
   if (mood === 'smirk') { P(mx1, my, SK[4]); P(mx1, my - 1, l0); P(mx1 + 1, my - 1, l0); P(mx1 + 1, my - 2, SK[3]); }
   if (mood === 'sad') { P(mx0, my, SK[3]); P(mx1, my, SK[3]); P(mx0, my + 1, l0); P(mx1, my + 1, l0); P(mx0 - 1, my + 2, SK[2]); P(mx1 + 1, my + 2, SK[2]); }
   if (mood === 'weary') { P(mx0, my, LP[2]); P(mx1, my, LP[2]); P(mx1, my + 1, SK[3]); }
+  // v0.9.7: a smile lifts both corners and the cheeks, anger sets the mouth hard with the corners down, cold presses it thin
+  if (mood === 'smile') { P(mx0, my, SK[3]); P(mx1, my, SK[3]); P(mx0 - 1, my - 1, l0); P(mx1 + 1, my - 1, l0); P(mx0 - 2, my - 2, SK[3]); P(mx1 + 2, my - 2, SK[3]); P(mx0, my - 1, mixI(l0, SK[4], 0.5)); P(mx1, my - 1, mixI(l0, SK[4], 0.5)); for (var xs = 38; xs <= 41; xs++) P(xs, my + 1, LP[4]); both(34, my - 3, SK[5]); }
+  if (mood === 'angry') { for (var xa = mx0 - 1; xa <= mx1 + 1; xa++) P(xa, my, LP[0]); P(mx0 - 1, my + 1, LP[0]); P(mx1 + 1, my + 1, LP[0]); P(39, my + 1, SK[3]); P(40, my + 1, SK[3]); P(38, ny, SK[2]); P(41, ny, SK[2]); }
+  if (mood === 'cold') { for (var xc = mx0; xc <= mx1; xc++) { P(xc, my, LP[0]); P(xc, my - 1, SK[4]); P(xc, my + 1, SK[4]); } P(mx0 - 1, my, SK[3]); P(mx1 + 1, my, SK[3]); P(39, my + 2, SK[3]); P(40, my + 2, SK[3]); }
   P(39, my + 3, SK[3]); P(40, my + 3, SK[3]); P(39, cy - 2, SK[5]); P(40, cy - 2, SK[5]);
   // ---- age: smile lines, under-eye lines, forehead creases, sagging
   if (age >= 33) { both(37, ny + 1, SK[3]); }
@@ -1169,35 +1236,61 @@ G.AP.pxFace = function (K, fh) {
   var mk = a.marks, scar = mixI(SK[6], 0xe8c8c0, 0.3);
   if (a.face === 'freckles') [[-6, 3], [-4, 4], [-7, 5], [-2, 3], [3, 3], [5, 4], [2, 4], [7, 5], [-5, 6], [4, 6], [-1, 2], [1, 2], [-3, 5], [6, 3]].forEach(function (p) { P(40 + p[0] - (p[0] < 0 ? 1 : 0), ey + p[1], mixI(SK[2], 0x8a4a2a, 0.45)); });
   if (mk === 'pox') for (var i = 0; i < 18; i++) { var px = 30 + Math.floor(K.hs(i, 31) * 20), py = ey - 5 + Math.floor(K.hs(i, 32) * 17); if (K.inF(px, py) && py !== ey && py !== ey - 1 && py !== my) { P(px, py, SK[2]); P(px, py - 1, SK[5]); } }
-  if (mk === 'scar_face') for (var k = 0; k < 8; k++) { P(30 + k, ey + 1 + k, scar); P(30 + k, ey + 2 + k, SK[2]); }
-  if (mk === 'scar_brow') { for (var k2 = 0; k2 < 7; k2++) P(45, ey - 6 + k2, k2 === 3 ? SK[5] : scar); P(46, ey - 5, SK[2]); P(46, ey - 1, SK[2]); }
-  if (mk === 'scar_lip') { for (var k3 = 0; k3 < 6; k3++) P(41, my - 3 + k3, mixI(SK[6], 0xe8c8c0, 0.35)); P(42, my - 2, SK[2]); }
+  // v0.9.7: a scar is a pale raised line with a dark edge under it (and stitch marks), so it reads at any size
+  var scarL = function (pts) { pts.forEach(function (p, i) { P(p[0], p[1] + 1, SK[1]); }); pts.forEach(function (p, i) { P(p[0], p[1], i % 3 === 1 ? mixI(scar, 0xffffff, 0.2) : scar); }); };
+  if (mk === 'scar_face') { var sf = []; for (var k = 0; k < 9; k++) sf.push([30 + k, ey + 1 + k]); scarL(sf); [[32, ey + 2], [35, ey + 5]].forEach(function (p) { P(p[0] + 1, p[1] - 1, SK[1]); P(p[0] - 1, p[1] + 1, SK[1]); }); }
+  if (mk === 'scar_brow') { for (var k2 = 0; k2 < 9; k2++) { var yb = ey - 6 + k2; if (yb === ey) continue; P(45, yb, k2 === 4 ? mixI(scar, 0xffffff, 0.2) : scar); P(46, yb, SK[1]); } P(44, ey - 1, scar); P(45, ey - 3, scar); P(45, ey - 2, scar); }
+  if (mk === 'scar_lip') { for (var k3 = 0; k3 < 7; k3++) { P(41, my - 4 + k3, mixI(SK[6], 0xe8c8c0, 0.35)); P(42, my - 4 + k3, k3 === 3 ? SK[2] : SK[1]); } }
+  if (mk === 'scar_chin') { scarL([[37, cy - 3], [38, cy - 3], [39, cy - 2], [40, cy - 2], [41, cy - 2], [42, cy - 1]]); }
+  if (mk === 'claws') { [0, 2, 4].forEach(function (o) { var pts = []; for (var k5 = 0; k5 < 7; k5++) pts.push([29 + o + Math.floor(k5 * 0.6), ey + 1 + o + k5]); pts.forEach(function (p) { if (K.inF(p[0], p[1]) && K.inF(p[0], p[1] + 1)) { P(p[0], p[1], mixI(SK[1], 0x7a2a26, 0.35)); P(p[0] + 1, p[1], scar); } }); }); }
+  if (mk === 'blind' && !acc.eyepatch) { P(M(34), ey, 0xc9c8c2); P(M(35), ey, 0xb0afaa); P(M(36), ey, mixI(sc1, 0xffffff, 0.2)); P(M(33), ey, 0xa9a8a3); }
   if (mk === 'burns') for (var y6 = ey + 1; y6 <= cy - 1; y6++) for (var x6b = 42; x6b <= 53; x6b++) { if (!K.inF(x6b, y6) || Math.pow(x6b - 47, 2) + Math.pow(y6 - ey - 7, 2) * 0.6 > 22) continue; var r = K.hs(x6b * 7 + y6, 33); P(x6b, y6, r < 0.35 ? mixI(SK[2], 0x6a2a22, 0.45) : r < 0.7 ? mixI(SK[4], 0xb06a5a, 0.35) : SK[5]); }
   if (mk === 'brand') { [[0, 0], [1, 0], [2, 0], [1, -1], [1, 1], [1, 2], [0, 2], [2, 2]].forEach(function (p) { P(45 + p[0], ey + 4 + p[1], mixI(SK[1], 0x5a1a14, 0.5)); }); }
   if (mk === 'mole') P(37, my - 2, SK[0]);
-  if (mk === 'tattoo_face') { for (var k4 = 0; k4 < 5; k4++) P(34, ey + 2 + k4, k4 % 2 ? 0x2a2838 : 0x34324a); P(33, ey + 6, 0x2a2838); P(35, ey + 6, 0x2a2838); P(39, cy - 1, 0x2a2838); P(40, cy - 1, 0x2a2838); P(39, cy, 0x2a2838); P(40, cy, 0x2a2838); }
+  // tattoos: ink a little blue, set into the skin (blended, so the light still shows through)
+  var tt = a.tattoo, ink = 0x232a44, tP = function (x, y, t) { if (K.isSkin(x, y)) BL(x, y, ink, t || 0.78); };
+  if (tt === 'face') { for (var k4 = 0; k4 < 6; k4++) tP(34 - (k4 > 3 ? k4 - 3 : 0), ey + 2 + k4); [[32, ey + 2], [31, ey + 3], [31, ey + 1], [30, ey + 4], [33, ey + 8], [35, ey + 8], [39, cy - 1], [40, cy - 1], [39, cy], [40, cy], [38, cy - 2], [41, cy - 2]].forEach(function (p) { tP(p[0], p[1]); }); }
+  if (tt === 'cheek') { [ey + 4, ey + 6].forEach(function (y) { for (var x = 29; x <= 34; x++) { tP(x, y + (x < 31 ? -1 : 0)); tP(M(x), y + (x < 31 ? -1 : 0)); } }); }
+  if (tt === 'brow') { [[39, ey - 6], [40, ey - 6], [38, ey - 5], [41, ey - 5], [39, ey - 4], [40, ey - 4], [39, ey - 5, 0.4], [40, ey - 5, 0.4]].forEach(function (p) { tP(p[0], p[1], p[2] || 0.85); }); }
   // ---- paint
   if (a.paint === 'war') { var wc = 0x6a1a1e; for (var x7 = 28; x7 <= 51; x7++) { if (x7 >= 32 && x7 <= 37 || x7 >= 42 && x7 <= 47) continue; if (K.inF(x7, ey)) { BL(x7, ey, wc, 0.8); BL(x7, ey + 1, wc, 0.6); BL(x7, ey - 1, wc, 0.5); } } for (var y7 = my + 2; y7 <= cy - 1; y7++) { P(39, y7, wc); P(40, y7, wc); } BL(33, ey + 1, wc, 0.6); BL(46, ey + 1, wc, 0.6); BL(33, ey - 2, wc, 0.5); BL(46, ey - 2, wc, 0.5); }
   if (a.paint === 'ash') { for (var y8 = ty + 6; y8 <= ey + 7; y8++) if ((y8 & 1) || y8 > ey) BL(44 + (y8 > ey + 2 ? 1 : 0), y8, 0x9a968e, 0.55); [[32, ey + 4], [34, ey + 5], [31, ey + 6], [47, ey + 5], [36, ey + 7]].forEach(function (p) { BL(p[0], p[1], 0x8a867e, 0.6); }); }
-  // ---- facial hair
+  // ---- facial hair (v0.9.7): the beard grows below a cheek line that runs from the sideburn down to the corner of the mouth,
+  // so the cheeks keep their skin and no pale «mask» is left under the nose; the moustache joins it at the corners
   if (fh && fh !== 'none') {
     var hair = function (x, y, v) { P(x, y, L(HR, v + (K.hs(x, 41) - 0.5) * 1.6 - (x - 40) * 0.05, x, y)); };
-    if (fh === 'stubble') { for (var y9 = ny - 1; y9 <= cy; y9++) { var w9 = hwAt(y9); for (var x9 = 0; x9 < 80; x9++) { var d9 = x9 + 0.5 - 40; if (Math.abs(d9) >= w9) continue; var mouthZ = y9 >= my && y9 <= my + 1 && Math.abs(d9) < 3.5; if (mouthZ || (y9 < my - 2 && Math.abs(d9) < w9 - 2.5) || (y9 < my + 2 && y9 > my - 3 && Math.abs(d9) > 4.5 && Math.abs(d9) < w9 - 2.5)) continue; if (((x9 + y9) & 1) === 0) BL(x9, y9, HR[1], 0.33); } } }
-    if (fh === 'moustache' || fh === 'goatee' || fh === 'beard' || fh === 'long') { for (var x10 = 36; x10 <= 43; x10++) { hair(x10, my - 1, 3.2); if (x10 > 36 && x10 < 43) hair(x10, my - 2, 2.8); } hair(35, my, 2.4); hair(44, my, 2.4); if (fh === 'moustache') { hair(35, my + 1, 2); hair(44, my + 1, 2); hair(35, my + 2, 1.6); hair(44, my + 2, 1.6); } }
-    if (fh === 'goatee') { for (var y11 = my + 2; y11 <= cy + 3; y11++) for (var x11 = 37; x11 <= 42; x11++) { if (y11 > cy && (x11 === 37 || x11 === 42)) continue; hair(x11, y11, 3 - (y11 - my) * 0.1); } }
-    if (fh === 'beard' || fh === 'long') {
-      var bl = fh === 'long' ? (race === 'dwarf' ? 30 : 18) : race === 'dwarf' ? 9 : 4, cw = hwAt(cy);
-      for (var y12 = ey + 2; y12 <= cy + bl; y12++) {
-        var w12 = y12 <= cy ? hwAt(y12) + 0.5 : fh === 'long' ? Math.max(1.5, cw + 3 - (y12 - cy) * (race === 'dwarf' ? 0.12 : 0.2)) : Math.max(1, cw + 2.6 - (y12 - cy) * 1.1);
+    var mouthGap = function (x, y) { var ad = Math.abs(x + 0.5 - 40); return (y === my && ad < (fem ? 2.5 : 3)) || (y === my + 1 && ad < 2); };
+    var cheekTop = function (ad, w, hi, lo) { var t = G.clamp((ad - 3.5) / Math.max(1, w - 2.4 - 3.5), 0, 1); return Math.round(lo + (hi - lo) * Math.pow(t, 0.75)); };
+    var stach = function (thick, droop) { for (var x10 = 36; x10 <= 43; x10++) { hair(x10, my - 1, 3.2 - Math.abs(x10 + 0.5 - 40) * 0.08); if (x10 > 36 && x10 < 43) hair(x10, my - 2, 3.6); if (thick && x10 > 37 && x10 < 42) hair(x10, my - 3, 3.3); } hair(35, my, 2.4); hair(44, my, 2.4); P(39, my - 2, L(HR, 2.2, 39, my - 2)); P(40, my - 2, L(HR, 2.4, 40, my - 2));
+      if (droop) { for (var d = 1; d <= droop; d++) { hair(35, my + d, 2.2 - d * 0.2); hair(44, my + d, 2.2 - d * 0.2); } } };
+    if (fh === 'stubble') { // a dark dither: upper lip, chin, jaw and lower cheeks, fading at the top edge
+      for (var y9 = ny - 1; y9 <= cy + 1; y9++) { for (var x9 = 0; x9 < 80; x9++) { var d9 = x9 + 0.5 - 40, ad9 = Math.abs(d9), w9 = y9 <= cy ? hwAt(y9) : hwAt(cy) - 1.5; if (ad9 >= w9 - 0.3 || mouthGap(x9, y9)) continue;
+        var top9 = cheekTop(ad9, w9, ey + 4, my - 2), lip9 = y9 >= my - 2 && y9 < my && ad9 < 4.5; if (y9 < top9 && !lip9) continue; if (y9 < my - 2 && ad9 < 3.5) continue;
+        var edge = y9 - top9 < 2 && !lip9; if (((x9 + y9) & 1) === 0) BL(x9, y9, HR[1], edge ? 0.22 : 0.4); else if (!edge && K.hs(x9 * 3 + y9, 44) < 0.35) BL(x9, y9, HR[1], 0.22); } } }
+    if (fh === 'moustache') stach(true, 2);
+    if (fh === 'goatee') { stach(false, 1); for (var y11 = my + 2; y11 <= cy + 3; y11++) for (var x11 = 37; x11 <= 42; x11++) { if (y11 > cy && (x11 === 37 || x11 === 42)) continue; if (y11 === cy + 3 && (x11 === 38 || x11 === 41)) continue; hair(x11, y11, 3.1 - (y11 - my) * 0.1 - Math.abs(x11 + 0.5 - 40) * 0.15); } }
+    if (fh === 'sideburns') { // mutton chops: down the sides of the face to the jaw, the chin bare
+      for (var ys = ey - 3; ys <= cy - 1; ys++) { var ws = hwAt(ys), th = ys < ey + 2 ? 2 : ys < ny + 2 ? 3 : 3.8 - (ys - ny - 2) * 0.25; for (var xs2 = 0; xs2 < 80; xs2++) { var ds = Math.abs(xs2 + 0.5 - 40); if (ds >= ws + 0.4 || ds < ws - th) continue; hair(xs2, ys, 2.9 - (ws - ds) * 0.25 + (ys % 3 === 0 ? -0.6 : 0)); } } }
+    if (fh === 'short' || fh === 'beard' || fh === 'long' || fh === 'forked') {
+      var dw = race === 'dwarf', bl = fh === 'long' ? (dw ? 30 : 18) : fh === 'forked' ? (dw ? 22 : 14) : fh === 'beard' ? (dw ? 9 : 4) : 1, cw = hwAt(cy), hi = fh === 'short' ? ey + 3 : ey + 1, lo = fh === 'short' ? my - 1 : my - 2;
+      stach(fh !== 'short', 0);
+      for (var y12 = ey; y12 <= cy + bl; y12++) {
+        var w12 = y12 <= cy ? hwAt(y12) + 0.5 : fh === 'long' ? Math.max(1.5, cw + 3 - (y12 - cy) * (dw ? 0.12 : 0.2)) : fh === 'forked' ? Math.max(2, cw + 2.6 - (y12 - cy) * 0.3) : Math.max(1, cw + (fh === 'short' ? 0.6 : 2.6) - (y12 - cy) * (fh === 'short' ? 2 : 1.1));
         for (var x12 = 0; x12 < 80; x12++) {
           var d12 = x12 + 0.5 - 40, ad = Math.abs(d12); if (ad >= w12) continue;
-          if (y12 < ny + 1 && ad < w12 - 2.6) continue;
-          if (y12 >= my && y12 <= my + 1 && ad < 3) continue;
+          var top = cheekTop(ad, w12, hi, lo); if (y12 < top) continue;
+          if (y12 < my && ad < 3.5) continue; // the moustache is drawn on its own
+          if (mouthGap(x12, y12)) continue;
+          if (fh === 'forked' && y12 > cy + 4 && ad < Math.min(2.6, (y12 - cy - 4) * 0.45)) continue; // the split
           if (y12 > cy + bl - 4 && K.hs(x12, 43) < (y12 - (cy + bl - 4)) / 4) continue;
-          hair(x12, y12, 3.1 - (ad / w12) * 1.2 - (y12 > cy ? (y12 - cy) * 0.035 : 0) + ((x12 + Math.floor(y12 / 3)) % 3 === 0 ? -0.9 : 0));
+          var ed = y12 - top < 1 && y12 < cy, v12 = 3.1 - (ad / w12) * 1.2 - (y12 > cy ? (y12 - cy) * 0.035 : 0) + ((x12 + Math.floor(y12 / 3)) % 3 === 0 ? -0.9 : 0) + (y12 <= my + 2 && ad < 5 ? 0.3 : 0);
+          if (ed) { if (((x12 + y12) & 1) === 0) BL(x12, y12, L(HR, v12, x12, y12), 0.6); continue; } // a soft upper edge on the cheek
+          hair(x12, y12, v12);
         }
       }
-      if (race === 'dwarf' && fh === 'long') for (var x13 = 38; x13 <= 41; x13++) { P(x13, cy + bl - 7, K.GO[5]); P(x13, cy + bl - 6, K.GO[3]); P(x13, cy + bl - 5, K.GO[2]); }
+      if (fh !== 'short') { P(39, my + 2, L(HR, 1.4, 39, my + 2)); P(40, my + 2, L(HR, 1.4, 40, my + 2)); } // the shadow under the lower lip
+      if (dw && fh === 'long') for (var x13 = 38; x13 <= 41; x13++) { P(x13, cy + bl - 7, K.GO[5]); P(x13, cy + bl - 6, K.GO[3]); P(x13, cy + bl - 5, K.GO[2]); }
+      if (fh === 'forked') [-1, 1].forEach(function (sgn) { var xr = sgn < 0 ? 37 : 42, yr = cy + bl - 3; P(xr, yr, K.LE[3]); P(xr + sgn, yr, K.LE[2]); });
     }
     K.feat.push('beard:' + fh);
   }
@@ -4650,11 +4743,12 @@ G.W.slice = function (st) {
   out.push('ЦЕЛЬ ИГРОКА: ' + (st.ambition ? '«' + st.ambition + '» — веди сцены, слухи и варианты действий к ней.' : 'не заявлена — мир открыт: семь легенд «Хроник» (ни одна не главная), власть, деньги, вера, месть. Не тяни героя ни к одной из них; пусть выбирает сам.'));
   out.push('МИРОВОЗЗРЕНИЕ ГЕРОЯ: ' + G.AL.name(c.al) + ' (закон/хаос ' + G.sgn(c.al.lc) + ', добро/зло ' + G.sgn(c.al.ge) + '; выбрано: ' + G.AL.LIST[c.al.start] + '). Отношение фракций: ' + Object.keys(G.W.factions).map(function (f) { return G.W.factions[f].name + ' — ' + G.AL.reaction(st, f); }).join('; ') + '.' + (c.oath ? ' Клятва «' + c.oath.name + '»: ' + (G.AL.oathKept(c) ? 'держится' : 'нарушена') + '.' : '') + (c.cls === 'cleric' && !G.AL.faithOk(c) ? ' Вера жреца пошатнулась: божество молчит (нет Божественного канала).' : ''));
   var pw = [];
-  if (p.titles.length) pw.push('титулы: ' + p.titles.map(function (t) { return t.name || t; }).join(', ') + ' (ранг ' + p.rank + ' — ' + G.PW.RANK[p.rank] + ')');
-  if (p.territory.length) pw.push('земли: ' + p.territory.join(', '));
+  if (G.PW.ctx) out.push(G.PW.ctx(st)); // v0.9.7: one standing — titles, the court, a led sect, bowed factions
+  else if (p.titles.length) pw.push('титулы: ' + p.titles.map(function (t) { return t.name || t; }).join(', ') + ' (ранг ' + p.rank + ' — ' + G.PW.RANK[p.rank] + ')');
+  if (!G.PW.ctx) { if (p.territory.length) pw.push('земли: ' + p.territory.join(', '));
   if (p.org) pw.push(G.PW.ORG[p.org.kind] + ' «' + p.org.name + '»');
   pw.push('сторонники ' + p.followers + ', казна ' + p.treasury + ', влияние ' + p.influence + '/100');
-  out.push('ВЛАСТЬ И ВЛАДЕНИЯ: ' + pw.join('; ') + '. Следующий ранг титула требует: ' + (p.rank < 5 ? (G.PW.need(st, p.rank + 1).join(', ') || 'всё есть') : '—') + '.');
+  out.push('ВЛАСТЬ И ВЛАДЕНИЯ: ' + pw.join('; ') + '. Следующий ранг титула требует: ' + (p.rank < 5 ? (G.PW.need(st, p.rank + 1).join(', ') || 'всё есть') : '—') + '.'); }
   if (c.lvl >= 17 || d.rank || d.worshippers) out.push('БОЖЕСТВЕННЫЙ ПУТЬ: ' + G.DV.RANKS[d.rank] + (d.name ? ' «' + d.name + '»' : '') + ', верующих ' + d.worshippers + (d.domains.length ? ', домены: ' + d.domains.join(', ') : '') + ', эпических даров ' + (c.epic || []).length + '. До следующего ранга: ' + (d.rank < 4 ? (G.DV.need(st, d.rank + 1).join(', ') || 'всё есть — можно [ASCEND]') : '—') + '.');
   return out.join('\n');
 };
@@ -5166,7 +5260,8 @@ G.NP.hintsOf = function (text) {
   if (/(лыс|бритоголов|безволос)/.test(t)) { h.hl = 'bald'; h.hc = 'shaved'; } else if (/(длинн[а-я]* ([а-я]+ )?волос|длинноволос|длинная коса|длинные косы)/.test(t)) h.hl = 'long'; else if (/(коротк[а-я]* ([а-я]+ )?(волос|стриж)|стрижен|ёжик|ежик)/.test(t)) h.hl = 'short';
   if (/(коса|косу|косой|косы)/.test(t)) h.hs = 'braid'; else if (/(пучок|пучке)/.test(t)) h.hs = 'bun'; else if (/(хвост)/.test(t)) h.hs = 'tail'; else if (/(растрёпан|растрепан|лохмат|всклокоч)/.test(t)) h.hs = 'messy'; else if (/(кудр|курчав)/.test(t)) h.hs = 'curly';
   if (/(бород|усат[а-я]* и бород)/.test(t)) h.face = 'beard'; else if (/(щетин|небрит)/.test(t)) h.face = 'stubble'; else if (/(усы|усат)/.test(t)) h.face = 'moustache'; else if (/(веснушк)/.test(t)) h.face = 'freckles'; else if (/(худое лицо|впалые|измождён|изможден|костлявый|осунув)/.test(t)) h.face = 'gaunt'; else if (/(скулы|острые черты|резкие черты)/.test(t)) h.face = 'sharp'; else if (/(круглолиц|широкое лицо|скуласт)/.test(t)) h.face = 'broad'; else if (/(мягкие черты|добродушн|пухлощёк|пухлощек)/.test(t)) h.face = 'soft';
-  if (/(шрам)/.test(t)) h.marks = /(бров)/.test(t) ? 'scar_brow' : 'scar_face'; else if (/(ожог|обожжён|обожжен)/.test(t)) h.marks = 'burns'; else if (/(клеймо)/.test(t)) h.marks = 'brand'; else if (/(татуировк|наколк)/.test(t)) h.marks = /(шее|шея)/.test(t) ? 'tattoo_neck' : /(лиц|щек|щёк)/.test(t) ? 'tattoo_face' : 'tattoo_arm';
+  if (/(бакенбард)/.test(t)) h.beard = 'sideburns'; if (/(ирокез)/.test(t)) h.hs = 'mohawk'; if (/(улыб|весел|весёл|приветлив)/.test(t)) h.mood = 'smile'; if (/(раскос)/.test(t)) h.eyeShape = 'tilted'; if (/(плечист|широкоплеч)/.test(t)) h.shoulders = 'broad';
+  if (/(шрам)/.test(t)) h.marks = /(бров)/.test(t) ? 'scar_brow' : /(губ)/.test(t) ? 'scar_lip' : /(подбород)/.test(t) ? 'scar_chin' : 'scar_face'; else if (/(когт)/.test(t)) h.marks = 'claws'; else if (/(бельм|слеп[а-я]* на (один|левый|правый) глаз)/.test(t)) h.marks = 'blind'; else if (/(ожог|обожжён|обожжен)/.test(t)) h.marks = 'burns'; else if (/(клеймо)/.test(t)) h.marks = 'brand'; else if (/(татуировк|наколк)/.test(t)) h.marks = /(шее|шея)/.test(t) ? 'tattoo_neck' : /(лиц|щек|щёк)/.test(t) ? 'tattoo_face' : 'tattoo_arm';
   if (/(зелён[а-я]* глаз|зелены[а-я]* глаз)/.test(t)) h.eyes = 'green'; else if (/(голуб|синие глаз|синих глаз)/.test(t)) h.eyes = 'blue'; else if (/(карие|карих|тёмные глаза|темные глаза)/.test(t)) h.eyes = 'brown'; else if (/(серые глаза|серых глаз|стальн)/.test(t)) h.eyes = 'grey'; else if (/(янтар|жёлтые глаза|желтые глаза)/.test(t)) h.eyes = 'amber'; else if (/(чёрные глаза|черные глаза)/.test(t)) h.eyes = 'black';
   if (/(бледн|мертвенн|белокож)/.test(t)) h.skin = 'pale'; else if (/(смугл|оливков)/.test(t)) h.skin = 'olive'; else if (/(загорел|обветрен|дублён|дублен)/.test(t)) h.skin = 'tan'; else if (/(тёмная кожа|темная кожа|тёмнокож|темнокож|чернокож)/.test(t)) h.skin = 'dark';
   if (/(толст|полн[а-я]+ |грузн|пузат|дородн)/.test(t)) h.body = 'full'; else if (/(худ[а-я]+|тощ|костлявый|щупл|хилый)/.test(t)) h.body = 'thin'; else if (/(здоровяк|мускулист|громил|могуч|богатыр)/.test(t)) h.body = 'muscular'; else if (/(крепк|коренаст|плечист|широкоплеч)/.test(t)) h.body = 'strong';
@@ -5211,6 +5306,15 @@ G.NP.build = function (who) {
   L.brows = pk(['natural', 'natural', 'natural', 'thick', 'thin', 'arched', 'frown'], 0); L.nose = hint.nose || pk(['straight', 'straight', 'straight', 'hooked', 'snub', 'broad', 'broken'], 1);
   L.lips = pk(['natural', 'natural', 'thin', 'full'], 2); L.mood = hint.mood || pk(['calm', 'calm', 'calm', 'stern', 'weary', 'smirk', 'sad'], 3);
   if (hint.acc) L.acc = hint.acc; else if (xr[4] < (g === 'f' ? 0.3 : 0.1)) L.acc = [xr[5] < 0.5 ? 'earrings' : 'earring'];
+  // v0.9.7: the new editor features for townsfolk too (from a third seed, so the draws above keep every known face as it was)
+  var ry = G.NP.rng(G.NP.hash(al + '|y|' + name)), yr = [ry(), ry(), ry(), ry()], pk2 = function (arr, i) { return G.NP.pickOpt(arr, function () { return yr[i]; }); };
+  L.eyeShape = hint.eyeShape || pk2(['almond', 'almond', 'almond', 'hooded', 'narrow', 'big', 'tilted'], 0); L.shoulders = hint.shoulders || pk2(['mid', 'mid', 'mid', 'narrow', 'broad'], 1);
+  if (!hint.mood && yr[2] < 0.22) L.mood = pk2(['smile', 'smile', 'cold', 'angry'], 3);
+  if (L.hairStyle === 'loose' && !cn && !hint.hs && yr[2] > 0.8) L.hairStyle = g === 'f' ? 'side' : 'back';
+  if (!cn && g !== 'f' && !hint.face && (L.face === 'beard' || L.face === 'stubble') && yr[3] < 0.5) { L.beard = yr[3] < 0.2 ? 'short' : yr[3] < 0.35 ? 'sideburns' : 'goatee'; L.face = 'plain'; }
+  if (!cn && !hint.face && L.face === 'plain' && yr[1] > 0.7) L.face = pk2(['oval', 'round', 'long', 'square'], 2);
+  if (hint.beard && g !== 'f') { L.beard = hint.beard; if (G.AP.BEARDISH[L.face]) L.face = 'plain'; }
+  if (L.marks === 'tattoo_arm' || L.marks === 'tattoo_neck' || L.marks === 'tattoo_face') { L.tattoo = L.marks.slice(7); L.marks = 'none'; }
   P.look = G.AP.norm(L, g);
   // clothing from the role
   var kind = cn ? cn.kind : '', rt = G.NP.lc((who.role || '') + ' ' + name + ' ' + (who.venueKind || ''));
@@ -12293,7 +12397,7 @@ G.PR.liteFit = function (st, tail, sys, digest) {
   if (tail && hist.length) hist[hist.length - 1].content += '\n\n' + tail;
   var hs = hist.reduce(function (a, m) { return a + m.content.length + 20; }, 0), room = G.PR.LITE_MAX - hs - digest.length - 60;
   var shorten = function (text, re, cap) { return text.replace(re, function (line) { return line.length > cap ? G.PR.cut(line, cap) : line; }); };
-  var steps = [[/^ЛЕТОПИСЬ:[^\n]*/m, 900], [/^СОСТОЯНИЕ:[^\n]*/m, 1100], [/^- [a-z_]+: [^\n]*/gm, 200], [/^•[^\n]*/gm, 380], [/^ЗАМЕТКИ МАСТЕРА:[^\n]*/m, 200], [/^ЛЕТОПИСЬ:[^\n]*/m, 600], [/^СОСТОЯНИЕ:[^\n]*/m, 800], [/^- [a-z_]+: [^\n]*/gm, 130]];
+  var steps = [[/^ЛЕТОПИСЬ:[^\n]*/m, 900], [/^СОСТОЯНИЕ:[^\n]*/m, 1100], [/^- [a-z_]+: [^\n]*/gm, 200], [/^•[^\n]*/gm, 380], [/^ЗАМЕТКИ МАСТЕРА:[^\n]*/m, 200], [/^ПОЛОЖЕНИЕ ГЕРОЯ[^\n]*/m, 300], [/^МИРОВОЗЗРЕНИЕ ГЕРОЯ:[^\n]*/m, 300], [/^ЛЕТОПИСЬ:[^\n]*/m, 600], [/^СОСТОЯНИЕ:[^\n]*/m, 800], [/^- [a-z_]+: [^\n]*/gm, 130]];
   for (var i = 0; i < steps.length && sys.length > room; i++) sys = shorten(sys, steps[i][0], steps[i][1]);
   while (sys.length > room && hist.length > 2) { var gone = hist.shift(); hs -= gone.content.length + 20; room += gone.content.length + 20; while (hist.length && hist[0].role === 'assistant') { var g2 = hist.shift(); room += g2.content.length + 20; } }
   if (sys.length > room) sys = sys.slice(0, Math.max(4000, room));
@@ -14271,6 +14375,119 @@ var _mig = G.DM.migrate; G.DM.migrate = function (s) { var r = _mig.apply(this, 
 if (G.CX && G.CX.RULES) G.CX.RULES.push(['turnin', 'Сдать квест', ['Под каждым активным заданием (вкладки «Задания», «Хроники», «Сюжет» в журнале) есть кнопка «Сдать квест». Нажми её, когда считаешь дело сделанным.', 'Игра сама решает, засчитать ли квест: движок собирает всё, что было в истории с того дня, как задание взято (записи о ходе дела, предметы задания, судьба заказчика, что случилось), и мастер в отдельном ходе разыгрывает сдачу и выносит решение. Верят только тому, что было, а не словам героя.', 'Итог один из двух: засчитан ✔ (награда заказчика или «Хроник») или не засчитан ✗ — задание закрывается провалом. Сюжетную линию «Хроник» засчитывают только с последнего этапа.', 'Сдать нельзя во время боя, сцены или броска.']]);
 })();
 
+// a8zzzzzzzzzzzzzzzzzzzzzzz_stand: v0.9.7 one standing for the hero — the rank and the court are the same thing now.
+//  - Before: the rank counted titles only, so a hero who founded an order, led a sect or bowed a whole faction was still «никто».
+//  - G.PW.nums(st): followers, influence, lands and treasury summed over everything the hero holds — the power numbers, the people
+//    and treasury of the court («Двор»), a led sect, bowed factions (each is land and people).
+//  - G.PW.standing(st): the rank = max(the title rank, the ladder of G.PW.NEED over those numbers, at least 1 for leading anything,
+//    2 for a bowed faction, 3 for three of them). Without a title the ladder stops at 3: a king and an emperor need a crown (a title).
+//    Names are gendered; a rank held without a title reads «хозяин округи», not «лорд». The headline is the role: a title, else
+//    «Глава ордена «…»», «Глава секты «…»», «Сюзерен «…»».
+//  - The standing rising or falling is a chip and a journal line (on any applied turn and on founding the court from the screen).
+//  - G.PW.need uses the summed numbers, so a court's people count for a title too; the endings «Пророк» and «Теневой князь» see a led
+//    sect and a court of the right kind as their organisation.
+(function () {
+var PW = G.PW; if (!PW) return;
+var lc = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[«»"']/g, '').trim(); };
+var gf = function (st, m, f) { return st && st.pc && G.GN && G.GN.of(st.pc) === 'f' ? f : m; };
+PW.TNAME = { 1: ['местный вожак', 'местная предводительница'], 2: ['лорд', 'леди'], 3: ['граф/герцог', 'графиня/герцогиня'], 4: ['король', 'королева'], 5: ['император', 'императрица'] };
+PW.DNAME = { 1: ['местный вожак', 'местная предводительница'], 2: ['хозяин округи', 'хозяйка округи'], 3: ['властитель края', 'властительница края'] };
+PW.CAP = 3; // without a title the rank stops here
+PW.GEN = { cult: 'культа', guild: 'гильдии', gang: 'банды', trade: 'торгового дома', order: 'ордена', army: 'войска', church: 'церкви', court: 'двора' };
+PW.RGEN = { order: 'ордена', guild: 'гильдии', company: 'наёмной роты', brotherhood: 'тайного братства', community: 'вольной общины' };
+PW.RKIND = { order: 'order', guild: 'guild', company: 'army', brotherhood: 'gang', community: 'court' }; // the court kind as an organisation
+PW.rankName = function (st, r, titled) { var T = (titled || r > PW.CAP) ? PW.TNAME : PW.DNAME, p = T[r]; return p ? gf(st, p[0], p[1]) : 'никто'; };
+PW.p = function (st) { var p = st && st.power; return p && typeof p === 'object' ? p : PW.make(); };
+// what the hero leads: the court, the led sects, the bowed factions, the organisation from [ORG]
+PW.holds = function (st) {
+  var p = PW.p(st), o = { realm: null, sects: [], vas: [], org: null, home: null };
+  try { if (G.RL) o.realm = G.RL.get(st); } catch (e) { if (G.DEBUG) throw e; }
+  try { if (G.DK && st.dk && st.dk.sects) G.DK.IDS.forEach(function (k) { var s = st.dk.sects[k]; if (s && s.st === 'led') o.sects.push({ id: k, name: G.DK.SECTS[k].name }); }); } catch (e) { if (G.DEBUG) throw e; }
+  try { if (G.FW && st.fw) G.FW.IDS.forEach(function (f) { if (G.FW.status(st, f) === 'vassal') o.vas.push({ id: f, name: G.FW.name(f), max: (G.FW.F[f] || {}).max || 3 }); }); } catch (e) { if (G.DEBUG) throw e; }
+  try { if (G.HO) o.home = G.HO.get(st); } catch (e) { if (G.DEBUG) throw e; }
+  if (p.org && p.org.name) { var n = lc(p.org.name), dup = (o.realm && lc(o.realm.name) === n) || o.sects.some(function (s) { return lc(s.name) === n; }); if (!dup) o.org = p.org; }
+  return o;
+};
+PW.nums = function (st) {
+  var p = PW.p(st), h = PW.holds(st), R = h.realm, n = { fol: p.followers || 0, inf: p.influence || 0, ter: (p.territory || []).length, gold: p.treasury || 0, lvl: (st.pc && st.pc.lvl) || 1 };
+  if (R) { n.fol += R.members || 0; n.inf = Math.max(n.inf, R.infl || 0); n.gold += R.gold || 0; }
+  n.fol += 25 * h.sects.length; n.inf += 5 * h.sects.length;
+  h.vas.forEach(function (v) { n.fol += 10 * v.max; n.ter += 1; n.inf += 5; });
+  n.inf = Math.min(100, n.inf); return n;
+};
+PW.ladder = function (st, n) { n = n || PW.nums(st); var r = 0; for (var i = 1; i <= PW.CAP; i++) { var q = PW.NEED[i]; if (n.inf >= q.inf && n.fol >= q.fol && n.ter >= q.ter && n.lvl >= q.lvl) r = i; else break; } return r; };
+PW.head = function (st, h) {
+  var p = PW.p(st), top = (p.titles || []).slice().sort(function (a, b) { return (b.rank || 1) - (a.rank || 1); })[0];
+  if (top) return typeof top === 'string' ? top : top.name;
+  if (h.realm) return 'Глава ' + (PW.RGEN[h.realm.kind] || 'ордена') + ' «' + h.realm.name + '»';
+  if (h.sects.length) return 'Глава секты «' + h.sects[0].name + '»';
+  if (h.org) return 'Глава ' + (PW.GEN[h.org.kind] || 'гильдии') + ' «' + h.org.name + '»';
+  if (h.vas.length) return gf(st, 'Сюзерен', 'Сюзеренка') + ' «' + h.vas[0].name + '»';
+  if ((p.territory || []).length) return gf(st, 'Хозяин земли', 'Хозяйка земли') + ' «' + p.territory[0] + '»';
+  return '';
+};
+PW.standing = function (st) {
+  var p = PW.p(st), h = PW.holds(st), n = PW.nums(st), trank = G.clamp(Math.floor(+p.rank || 0), 0, 5), lad = PW.ladder(st, n);
+  var lead = h.vas.length >= 3 ? 3 : h.vas.length ? 2 : (h.realm || h.sects.length || h.org) ? 1 : 0;
+  var rank = Math.max(trank, Math.min(PW.CAP, Math.max(lad, lead))), titled = trank >= rank && trank > 0;
+  var why = []; if (trank) why.push('титул'); if (lead && lead >= lad && lead > trank) why.push(h.vas.length ? 'подчинённые фракции' : 'своё дело'); if (lad > trank && lad >= lead) why.push('люди и влияние');
+  var list = [];
+  (p.titles || []).forEach(function (t) { list.push('титул «' + (t.name || t) + '»'); });
+  if (h.realm) list.push((G.RL.KINDS[h.realm.kind] || {}).ru + ' «' + h.realm.name + '» (людей ' + h.realm.members + ')');
+  h.sects.forEach(function (s) { list.push('секта «' + s.name + '» (ты во главе)'); });
+  if (h.org) list.push(PW.ORG[h.org.kind] + ' «' + h.org.name + '»');
+  h.vas.forEach(function (v) { list.push('подчинена фракция «' + v.name + '»'); });
+  if ((p.territory || []).length) list.push('земли: ' + p.territory.join(', '));
+  if (h.home) list.push('убежище «' + h.home.name + '»');
+  var nx = null; if (rank < 5) { var r1 = rank + 1, miss = PW.need(st, r1); if (r1 > PW.CAP) miss = miss.concat(['титул «' + PW.rankName(st, r1, true) + '» — его даёт сюжет (коронация, присяга знати, завоевание)']); nx = { rank: r1, name: PW.rankName(st, r1, r1 > PW.CAP), miss: miss }; }
+  return { rank: rank, trank: trank, ladder: lad, lead: lead, titled: titled, name: PW.rankName(st, rank, titled), head: PW.head(st, h), holds: h, list: list, n: n, why: why, next: nx };
+};
+PW.short = function (st) { var s = PW.standing(st); return s.rank ? '♛' + s.rank + ' ' + s.name + (s.head ? ' — ' + s.head : '') : 'никто'; };
+// numbers for a title: summed over everything (the court's people count)
+PW.need = function (st, r) {
+  var q = PW.NEED[r], miss = []; if (!q) return ['нет такого ранга']; var n = PW.nums(st);
+  if (n.inf < q.inf) miss.push('влияние ' + n.inf + '/' + q.inf); if (n.fol < q.fol) miss.push('сторонники ' + n.fol + '/' + q.fol); if (n.ter < q.ter) miss.push('земли ' + n.ter + '/' + q.ter); if (n.lvl < q.lvl) miss.push('уровень ' + n.lvl + '/' + q.lvl);
+  return miss;
+};
+// the standing rose or fell: one chip, one journal line; remembered in st.power.srank
+PW.track = function (st, ch, quiet) {
+  if (!st || !st.pc || !st.power || typeof st.power !== 'object') return null; var s = PW.standing(st), was = G.clamp(Math.floor(+st.power.srank || 0), 0, 5);
+  if (s.rank === was) return s; st.power.srank = s.rank; if (quiet) return s;
+  var line = s.rank > was ? 'положение: ' + s.name + (s.head ? ' — ' + s.head : '') : s.rank ? 'положение пошатнулось: теперь ' + s.name : 'положение утрачено: больше ни во главе чего';
+  if (ch) ch.push('♛ ' + line); if (Array.isArray(st.journal)) st.journal.push({ t: 'ms', s: 'Положение героя: ' + (s.rank ? s.name + (s.head ? ' (' + s.head + ')' : '') : 'никто') + '.' });
+  return s;
+};
+var _new = G.DM.newState; G.DM.newState = function () { var st = _new.apply(this, arguments); try { if (st && st.power && typeof st.power === 'object') st.power.srank = 0; } catch (e) { if (G.DEBUG) throw e; } return st; };
+// an old save: remember the standing it already has, silently (no «rose» chip on load)
+var _mig = G.DM.migrate; G.DM.migrate = function (s0) { var r = _mig.apply(this, arguments); try { var x = r || s0; if (x && x.pc && x.power && typeof x.power === 'object' && x.power.srank === undefined) x.power.srank = PW.standing(x).rank; } catch (e) { if (G.DEBUG) throw e; } return r; };
+var _apply = G.P.apply; G.P.apply = function (st, v) { var ch = _apply.apply(this, arguments); try { if (st && st.pc) PW.track(st, Array.isArray(ch) ? ch : null); } catch (e) { if (G.DEBUG) throw e; } return ch; };
+if (G.RL) { var _found = G.RL.found; G.RL.found = function (st) { var r = _found.apply(this, arguments); try { if (r && r.ok) { r.ch = r.ch || []; PW.track(st, r.ch); } } catch (e) { if (G.DEBUG) throw e; } return r; };
+  var _dis = G.RL.disband; G.RL.disband = function (st) { var r = _dis.apply(this, arguments); try { if (r && r.ok) { r.ch = r.ch || []; PW.track(st, r.ch); } } catch (e) { if (G.DEBUG) throw e; } return r; }; }
+// the endings: a led sect is a cult; a court of the right kind is a guild or a gang; the court's people and treasury count
+var _need = G.W.endingNeed; G.W.endingNeed = function (st, e) {
+  var miss = _need.apply(this, arguments); try {
+    var h = PW.holds(st), n = PW.nums(st), d = st.div || G.DV.make(), kinds = [];
+    if (h.org) kinds.push(h.org.kind); if (st.power && st.power.org) kinds.push(st.power.org.kind); if (h.sects.length) kinds.push('cult'); if (h.realm) kinds.push(PW.RKIND[h.realm.kind]);
+    var has = function (a) { return kinds.some(function (k) { return a.indexOf(k) >= 0; }); };
+    if (e === 'prophet') { miss = miss.filter(function (m) { if (/культ или церковь/.test(m)) return !has(['cult', 'church']); if (/200 последователей/.test(m)) return n.fol < 200 && d.worshippers < 200; return true; }); }
+    if (e === 'shadow') { miss = miss.filter(function (m) { if (/гильдия, банда/.test(m)) return !has(['guild', 'gang', 'trade']); if (/казна 5000/.test(m)) return n.gold < 5000; if (/100 людей/.test(m)) return n.fol < 100; return true; }); }
+  } catch (x) { if (G.DEBUG) throw x; } return miss;
+};
+// the master's context: one line for the standing, the summed numbers, what the next rank needs
+PW.ctx = function (st) {
+  var s = PW.standing(st), p = PW.p(st), n = s.n, a = [];
+  // a nobody: one short line (the backup prompt is tight); the rules below matter once the hero leads something
+  if (!s.rank && !s.list.length) { a.push('ПОЛОЖЕНИЕ ГЕРОЯ: никто (ни титула, ни своего дела). Сторонников ' + n.fol + ', влияние ' + n.inf + '/100, казна ' + n.gold + '. Ранг 1 требует: ' + (s.next.miss.join(', ') || 'всё есть') + '.'); return a.join(' '); }
+  // the essentials first: the backup prompt may cut this line short
+  a.push('ПОЛОЖЕНИЕ ГЕРОЯ: ' + (s.rank ? 'ранг ' + s.rank + ' — ' + s.name + (s.head ? ', ' + s.head : '') + (s.titled ? '' : ' (без титула — так зовут люди)') : 'никто — пока ни во главе чего') + '. Не называй героя «никем», если тот во главе чего-то.');
+  if (s.list.length) a.push('Владеет и ведёт: ' + s.list.join('; ') + '.');
+  a.push('Всего: сторонников ' + n.fol + (n.fol !== (p.followers || 0) ? ' (своих ' + (p.followers || 0) + ', остальные — люди двора, секты, подчинённых)' : '') + ', влияние ' + n.inf + '/100, земель ' + n.ter + ', казна ' + n.gold + (s.holds.realm ? ' (из них казна двора ' + s.holds.realm.gold + ')' : '') + '.');
+  if (s.next) a.push('Следующий ранг (' + s.next.rank + ' — ' + s.next.name + ') требует: ' + (s.next.miss.join(', ') || 'всё есть — титул [TITLE] можно дать по сюжету') + '. Без титула ранг выше ' + PW.CAP + ' не поднимается.');
+  a.push('Обращайся к герою по положению: люди уже знают, кто перед ними. Ранг — истина движка и считает всё сразу: титулы, своё дело при «Дворе», секту во главе, подчинённые фракции, земли.');
+  return a.join(' ');
+};
+})();
+
 // a9_mock: deterministic mock DM for tests (never used in production unless G.LLM.mock is set by a test).
 G.MOCK = {};
 G.MOCK.calls = 0; G.MOCK.malformed = true; G.MOCK.log = [];
@@ -14823,7 +15040,7 @@ G.UI.game = function () {
   G.UI.lastRegion = null; G.UI.renderGame(true);
   if (st.combat) { if (G.UI.busy || G.UI.combatDone) { if (!st.combat.over) G.UI.renderCombat(); } else G.UI.resumeFight(); } // v0.9.3: reopened mid-fight
 };
-G.UI.renderTop = function () { var st = G.UI.st, c = st.pc; if (G.UI.renderAvatar) G.UI.renderAvatar(); $('#tNm').textContent = c.name + ' · ' + G.GN.cls(c) + ' ' + c.lvl + (c.al ? ' · ' + G.AL.SHORT[G.AL.key(c.al)] : '') + (st.div && st.div.rank ? ' · ✦' + st.div.rank : st.power && st.power.rank ? ' · ♛' + st.power.rank : ''); $('#tHp').style.width = Math.max(0, 100 * c.hp / c.hpMax) + '%'; $('#tStat').innerHTML = '♥ ' + Math.max(0, c.hp) + '/' + c.hpMax + (c.temp ? '+' + c.temp : '') + '<br>КД ' + G.E.ac(c) + ' · ' + c.gold + ' зол.'; };
+G.UI.renderTop = function () { var st = G.UI.st, c = st.pc; if (G.UI.renderAvatar) G.UI.renderAvatar(); $('#tNm').textContent = c.name + ' · ' + G.GN.cls(c) + ' ' + c.lvl + (c.al ? ' · ' + G.AL.SHORT[G.AL.key(c.al)] : '') + (st.div && st.div.rank ? ' · ✦' + st.div.rank : G.PW.standing && st.power ? (G.PW.standing(st).rank ? ' · ♛' + G.PW.standing(st).rank : '') : st.power && st.power.rank ? ' · ♛' + st.power.rank : ''); $('#tHp').style.width = Math.max(0, 100 * c.hp / c.hpMax) + '%'; $('#tStat').innerHTML = '♥ ' + Math.max(0, c.hp) + '/' + c.hpMax + (c.temp ? '+' + c.temp : '') + '<br>КД ' + G.E.ac(c) + ' · ' + c.gold + ' зол.'; };
 G.UI.renderGame = function (scroll) {
   var st = G.UI.st; if (!st || !$('#story')) return; G.UI.renderTop();
   if (G.UI.lastRegion !== st.region) { G.UI.lastRegion = st.region; var cv = $('#vig'); G.ART.scene(cv, G.W.regions[st.region].kind, st.region.length + 1); $('#regName').textContent = G.W.regions[st.region].name + (st.place ? ' · ' + st.place : ''); }
@@ -15061,7 +15278,7 @@ G.UI.journal = function (tab) {
   if (tab === 'story') body = G.UI.chronicles(st); // v0.6.2d: all seven «Хроники» lines side by side; the plague is one of them
   if (tab === 'power') { var pw = st.power || G.PW.make(), dv = st.div || G.DV.make(), c = st.pc;
     body = '<div class="card"><b>Цель:</b> ' + esc(st.ambition || 'не заявлена — делай что хочешь: любая из семи легенд «Хроник», власть, золото, вера, месть') + '</div>' +
-      '<h3>Власть</h3><p>' + G.UI.powerLine(st) + '</p>' + (pw.rank < 5 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.PW.RANK[pw.rank + 1] + '»: ' + esc(G.PW.need(st, pw.rank + 1).join(', ') || 'всё готово') + '</p>' : '') +
+      (G.UI.standHtml ? G.UI.standHtml(st, true) : '<h3>Власть</h3><p>' + G.UI.powerLine(st) + '</p>' + (pw.rank < 5 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.PW.RANK[pw.rank + 1] + '»: ' + esc(G.PW.need(st, pw.rank + 1).join(', ') || 'всё готово') + '</p>' : '')) +
       '<h3>Мировоззрение</h3><p>' + G.AL.name(c.al) + '</p><p class="muted" style="font-size:.85em">' + Object.keys(G.W.factions).map(function (f) { return esc(G.W.factions[f].name) + ': ' + G.AL.reaction(st, f); }).join('<br>') + '</p>' +
       '<h3>Божественный путь</h3><p>' + G.DV.RANKS[dv.rank] + (dv.name ? ' «' + esc(dv.name) + '»' : '') + ' · верующих ' + dv.worshippers + (dv.domains.length ? ' · домены: ' + esc(dv.domains.join(', ')) : '') + ' · эпических даров ' + (c.epic || []).length + '</p>' + (dv.rank < 4 ? '<p class="muted" style="font-size:.85em">До ранга «' + G.DV.RANKS[dv.rank + 1] + '»: ' + esc(G.DV.need(st, dv.rank + 1).join(', ') || 'всё готово — вознесение возможно') + '</p>' : ''); }
   if (tab === 'quests') body = G.UI.questTab(st);
@@ -15070,6 +15287,7 @@ G.UI.journal = function (tab) {
   if (tab === 'log') body = st.log.map(G.UI.entry).join('');
   G.UI.closeModals(); var m = G.UI.modal('Журнал', '<div class="tabs" style="padding:0 0 8px">' + tabs.map(function (t) { return '<button data-tab="' + t[0] + '" class="' + (t[0] === tab ? 'on' : '') + '">' + t[1] + '</button>'; }).join('') + '</div>' + body);
   m.querySelectorAll('[data-tab]').forEach(function (b) { b.onclick = function () { G.UI.journal(b.dataset.tab); }; }); G.UI.npcBind(m);
+  var bc = m.querySelector('#bStandCourt'); if (bc) bc.onclick = function () { if (G.UI.court) G.UI.court(); };
 };
 G.UI.menu = function () {
   var m = G.UI.modal('Меню', '<button class="btn" id="mSave">Сохранения</button><button class="btn" id="mAI">Мастер (ИИ)</button><button class="btn" id="mSet">Настройки</button><button class="btn" id="mSnd">' + (G.AUD.on ? '🔊 Звук включён' : '🔇 Звук выключен') + '</button><button class="btn ghost" id="mCred">Титры</button><button class="btn red" id="mExit">В главное меню</button>');
@@ -15083,13 +15301,15 @@ G.LK = {};
 G.LK.CHIP = 'display:inline-block;width:auto;flex:0 0 auto;min-height:44px;padding:9px 14px;margin:3px;font-size:.95em';
 // v0.6.1.2: sectioned editor — sticky preview, ready-made looks, undo, per-section dice, tone sliders, several small items at once
 G.LK.PRESETS = [
-  ['veteran', 'Ветеран', { age: 45, body: 'strong', hairLen: 'short', hairStyle: 'messy', face: 'broad', brows: 'thick', nose: 'broken', mood: 'stern', beard: 'stubble', marks: 'scar_face', paint: 'none', head: 'none', acc: [] }],
+  ['veteran', 'Ветеран', { age: 45, body: 'strong', shoulders: 'broad', hairLen: 'short', hairStyle: 'messy', face: 'square', brows: 'thick', nose: 'broken', mood: 'stern', beard: 'short', marks: 'scar_face', tattoo: 'none', paint: 'none', head: 'none', acc: [] }],
   ['pilgrim', 'Паломник', { age: 35, body: 'thin', hairLen: 'mid', hairStyle: 'loose', face: 'gaunt', mood: 'weary', paint: 'ash', head: 'hood', acc: ['amulet'], marks: 'none' }],
-  ['noble', 'Опальный аристократ', { age: 28, body: 'lean', hairLen: 'long', hairStyle: 'tail', face: 'sharp', brows: 'arched', nose: 'straight', mood: 'smirk', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none' }],
+  ['noble', 'Опальный аристократ', { age: 28, body: 'lean', shoulders: 'mid', hairLen: 'long', hairStyle: 'back', face: 'oval', eyeShape: 'hooded', brows: 'arched', nose: 'straight', mood: 'cold', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none', tattoo: 'none' }],
   ['tramp', 'Бродяга', { age: 30, body: 'lean', hairLen: 'mid', hairStyle: 'messy', face: 'gaunt', skin: 'ruddy', mood: 'calm', beard: 'stubble', head: 'kerchief', acc: [], paint: 'none' }],
   ['healer', 'Знахарь', { age: 40, hairLen: 'long', hairStyle: 'braid', eyes: 'odd', paint: 'kohl', head: 'headband', acc: ['amulet', 'earrings'], mood: 'calm', beard: 'goatee' }],
-  ['raider', 'Речной головорез', { age: 32, body: 'muscular', hairLen: 'short', hairStyle: 'shaved', paint: 'war', marks: 'tattoo_face', acc: ['nosering'], beard: 'beard', mood: 'smirk', head: 'none' }],
-  ['plague', 'Переживший мор', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', head: 'hood', paint: 'none', acc: [] }]
+  ['raider', 'Речной головорез', { age: 32, body: 'muscular', shoulders: 'broad', hairLen: 'mid', hairStyle: 'mohawk', paint: 'war', marks: 'claws', tattoo: 'face', acc: ['nosering'], beard: 'forked', mood: 'angry', head: 'none' }],
+  ['plague', 'Переживший мор', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', eyeShape: 'hooded', head: 'hood', paint: 'none', acc: [] }],
+  ['wanderer', 'Душа компании', { age: 26, body: 'lean', hairLen: 'mid', hairStyle: 'side', face: 'round', eyeShape: 'big', mood: 'smile', brows: 'arched', beard: 'none', marks: 'mole', tattoo: 'none', head: 'none', paint: 'none', acc: ['earring'] }],
+  ['steppe', 'Из степей', { age: 30, body: 'strong', hairLen: 'long', hairStyle: 'twin', face: 'sharp', eyeShape: 'tilted', skin: 'tan', mood: 'calm', tattoo: 'cheek', marks: 'none', head: 'headband', paint: 'none', acc: ['amulet'] }]
 ];
 // v0.6.2.2: pixel editor — square pixel swatches, pixel buttons and font, a framed pixel preview with a zoom, ready looks shown as tiny portraits
 G.LK.swatch = function (k, v) { var C = G.AP.COLORS[k]; if (!C) return ''; var col = k === 'eyes' && v === 'odd' ? 'linear-gradient(90deg,' + C.brown + ' 50%,' + C.blue + ' 50%)' : C[v]; if (!col) return ''; return '<span style="background:' + col + '" class="lksw"></span>'; };
@@ -15097,6 +15317,18 @@ G.LK.swatch = function (k, v) { var C = G.AP.COLORS[k]; if (!C) return ''; var c
 G.LK.KIT = { bard: 'leather', druid: 'leather', fighter: 'chain_mail', paladin: 'chain_mail', ranger: 'scale_mail', rogue: 'leather', warlock: 'leather' };
 G.LK.pc = function (d, look) { var cls = d.cls || 'fighter'; return { gender: G.GN.of(d), look: look || G.AP.norm(d.look, d.gender), cls: cls, race: d.race || 'human', ancestry: d.ancestry, inv: d.inv || (G.LK.KIT[cls] ? [{ id: G.LK.KIT[cls], eq: true }] : []) }; };
 G.LK.PV = 112; // preview width, px
+// v0.9.7: option buttons with a head close-up of the hero as that option would make them (drawn a few at a time after the editor opens)
+G.LK.THUMB = { face: 'head', eyeShape: 'face', mood: 'face', hairStyle: 'head', beard: 'head' };
+G.LK.TH = 44;
+G.LK.thumbs = function (root, d) {
+  var list = Array.prototype.slice.call(root.querySelectorAll('.lkth[data-th]')), gen = (G.LK._thGen = (G.LK._thGen || 0) + 1), base = Object.assign(G.LK.pc(d), { inv: [] }); // no gear on the close-ups: a helmet or a hilt would hide the hair
+  var step = function () { if (gen !== G.LK._thGen) return; var t0 = Date.now();
+    while (list.length && Date.now() - t0 < 24) { var el = list.shift(); if (!el.isConnected && root.isConnected === false) return; var p = el.dataset.th.split('|'), lk = Object.assign({}, base.look); lk[p[0]] = p[1];
+      if (p[0] === 'beard' && G.AP.BEARDISH[lk.face]) lk.face = 'plain'; if (p[0] === 'face' && G.AP.BEARDISH[base.look.face]) lk.beard = base.look.face;
+      try { el.innerHTML = G.AP.svg(Object.assign({}, base, { look: G.AP.norm(lk, base.gender) }), { head: G.LK.THUMB[p[0]], size: G.LK.TH }); } catch (e) { if (G.DEBUG) throw e; } el.removeAttribute('data-th'); }
+    if (list.length) setTimeout(step, 0); };
+  setTimeout(step, 0);
+};
 G.LK.fieldHtml = function (f, look, g, d) {
   if (f.male && g === 'f') return '';
   if (f.k === 'clothes' || f.k === 'armorVis' || f.k === 'clothCol') return G.LK.dressHtml(f, look, g, d || {});
@@ -15105,9 +15337,10 @@ G.LK.fieldHtml = function (f, look, g, d) {
   if (f.num) h += '<button class="btn" data-lk-age="-1" style="' + CH + '">−</button><input type="number" id="lkAge" min="18" max="90" inputmode="numeric" value="' + look.age + '" style="width:76px;min-height:44px;text-align:center;font-size:1.05em;margin:3px"><button class="btn" data-lk-age="1" style="' + CH + '">+</button><span class="muted" style="font-size:.8em;margin-left:6px">лет (18–90)</span></div><div class="lkrow" style="display:flex;flex-wrap:wrap">';
   var fhv = G.AP.facial(look), opts = f.opts.filter(function (o) { return !(f.k === 'face' && G.AP.BEARDISH[o[0]]); });
   if (f.multi) { h += '<button class="btn' + (look[f.k].length ? '' : ' red') + '" data-lk-mnone="' + f.k + '" style="' + CH + '">нет</button>'; }
+  var th = G.LK.THUMB[f.k] && !(f.k === 'hairStyle' && look.hairLen === 'bald');
   h += opts.map(function (o) {
     var on = f.num ? look.age === o[0] : f.multi ? look[f.k].indexOf(o[0]) >= 0 : f.k === 'beard' ? fhv === o[0] : f.k === 'face' && G.AP.BEARDISH[look.face] ? o[0] === 'plain' : look[f.k] === o[0];
-    return '<button class="btn' + (on ? ' red' : '') + '" ' + (f.multi ? 'data-lk-m="' + f.k + '"' : 'data-lk-f="' + f.k + '"') + ' data-lk-v="' + o[0] + '" style="' + CH + '">' + G.LK.swatch(f.k, o[0]) + o[1] + '</button>';
+    return '<button class="btn' + (on ? ' red' : '') + '" ' + (f.multi ? 'data-lk-m="' + f.k + '"' : 'data-lk-f="' + f.k + '"') + ' data-lk-v="' + o[0] + '" style="' + CH + (th ? ';padding:4px 10px 4px 4px;display:inline-flex;align-items:center;gap:6px' : '') + '">' + (th ? '<span class="lkth" data-th="' + f.k + '|' + o[0] + '"></span>' : '') + G.LK.swatch(f.k, o[0]) + o[1] + '</button>';
   }).join('');
   if (f.multi) h += '<span class="muted" style="font-size:.78em;margin-left:4px">до ' + f.multi + '</span>';
   return h + '</div></div>';
@@ -15171,7 +15404,7 @@ G.LK.randField = function (f, g) {
   if (f.multi) { var pool = f.opts.map(function (o) { return o[0]; }), out = [], k = Math.random() < 0.45 ? 0 : Math.random() < 0.7 ? 1 : 2; while (out.length < k && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0]); return out; }
   var opts = f.opts.filter(function (o) { return !(f.k === 'face' && G.AP.BEARDISH[o[0]]); });
   // keep the rarer looks rare: plain options weigh more
-  if (['brows', 'nose', 'lips', 'mood', 'paint', 'head', 'marks'].indexOf(f.k) >= 0 && Math.random() < 0.45) return opts[0][0];
+  if (['brows', 'nose', 'lips', 'mood', 'paint', 'head', 'marks', 'tattoo', 'eyeShape', 'shoulders'].indexOf(f.k) >= 0 && Math.random() < 0.45) return f.k === 'shoulders' ? 'mid' : opts[0][0];
   if (f.k === 'beard' && g === 'f') return 'none';
   return opts[Math.floor(Math.random() * opts.length)][0];
 };
@@ -15206,6 +15439,7 @@ G.LK.bind = function (root, d, redraw) {
     G.AP.FIELDS.forEach(function (f) { if ((f.grp || 'base') === grp) d.look[f.k] = G.LK.randField(f, g); }); if (grp === 'hair' && G.AP.BEARDISH[d.look.face]) d.look.face = 'plain'; }); }; });
   var rb = root.querySelector('[data-lk-rand]'); if (rb) rb.onclick = function () { var g = G.GN.of(d); change(function () { var o = {}; G.AP.FIELDS.forEach(function (f) { o[f.k] = G.LK.randField(f, g); }); o.tone = { hair: 0, skin: 0, eye: 0 }; o.custom = d.look.custom; d.look = o; }); };
   var rs = root.querySelector('[data-lk-reset]'); if (rs) rs.onclick = function () { change(function () { d.look = Object.assign(JSON.parse(JSON.stringify(G.AP.DEF)), { custom: d.look.custom }); }); };
+  G.LK.thumbs(root, d);
   var zb = root.querySelector('[data-lk-zoom]'), zs = root.querySelector('#lkSvg'), zf = function () { G.LK.zoom(G.LK.pc(d)); }; if (zb) zb.onclick = zf; if (zs) { zs.style.cursor = 'zoom-in'; zs.onclick = zf; }
   var ub = root.querySelector('[data-lk-undo]'); if (ub) ub.onclick = function () { var hs = d._lkHist || []; if (!hs.length) return; var prev = JSON.parse(hs.pop()); d._lkHist = hs; d.gender = prev.g; d.look = prev.l; refresh(); };
 };
@@ -17335,6 +17569,45 @@ document.addEventListener('click', function (e) {
   var b = e.target && e.target.closest && e.target.closest('[data-turnin]'); if (!b) return;
   e.preventDefault(); e.stopPropagation(); G.UI.turnIn(b.getAttribute('data-turnin'));
 }, true);
+})();
+
+// c0zzzzzzzzzzzzzzzzzzzzzz_stand: v0.9.7 the standing card — the rank and the court in one place.
+//  - G.UI.standHtml(st, compact): the rank badge and name, the role, five pips (gold for a title, silver without one), the summed
+//    numbers, what the hero holds and what the next rank needs. compact = the journal's «Путь» tab, with «🏛 Власть и двор».
+//  - «Власть и двор» (the court screen): the full card on the first tab, a one-line standing strip on the others.
+//  - G.UI.powerLine (the old one-liner) reads the same standing.
+(function () {
+var esc = G.esc, PW = G.PW; if (!PW || !PW.standing) return;
+var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+G.UI.standCss = function () { if (document.getElementById('standCss')) return; var c = document.createElement('style'); c.id = 'standCss';
+  c.textContent = '.stand{padding:10px 12px}.stand .sbadge{flex:0 0 46px;height:46px;border-radius:50%;display:flex;align-items:center;justify-content:center;flex-direction:column;border:2px solid #6b5a44;background:radial-gradient(circle at 40% 35%,#3a2f24,#1c1714);color:#e8cfa0;font-family:\'DQHead\',serif;line-height:1}' +
+    '.stand .sbadge.t{border-color:#c9a27a;box-shadow:0 0 8px rgba(201,162,122,.35)}.stand .sbadge b{font-size:1.25em}.stand .sbadge i{font-style:normal;font-size:.62em;opacity:.8}' +
+    '.stand .pips{display:flex;gap:4px;margin:8px 0 2px}.stand .pips span{flex:1;height:6px;border-radius:3px;background:#2a2530}.stand .pips span.d{background:#9aa3b5}.stand .pips span.t{background:#c9a27a}' +
+    '.stand .snum{display:grid;grid-template-columns:1fr 1fr;gap:2px 10px;font-size:.84em;margin-top:6px}.stand .shold{font-size:.82em;margin-top:6px;line-height:1.45}.stand .snext{font-size:.8em;margin-top:6px;color:#a99c8a}' +
+    '.standline{font-size:.84em;padding:5px 8px;margin:0 0 6px;border-left:3px solid #c9a27a;background:rgba(201,162,122,.07)}';
+  document.head.appendChild(c); };
+G.UI.standHtml = function (st, compact) {
+  G.UI.standCss(); var s = PW.standing(st), n = s.n, out = '<h3' + (compact ? '' : ' style="margin:8px 0 4px"') + '>Положение</h3><div class="card stand" data-stand="' + s.rank + '">';
+  out += '<div style="display:flex;gap:10px;align-items:center"><div class="sbadge' + (s.titled ? ' t' : '') + '" title="ранг ' + s.rank + '"><b>' + (s.rank ? s.rank : '—') + '</b><i>ранг</i></div><div style="flex:1;min-width:0">' +
+    '<b style="font-size:1.04em" data-standname>' + esc(cap(s.rank ? s.name : 'никто')) + '</b>' + (s.titled ? ' <span class="chip good" style="font-size:.72em">по титулу</span>' : s.rank ? ' <span class="chip" style="font-size:.72em">без титула</span>' : '') +
+    '<div class="muted" style="font-size:.84em" data-standhead>' + esc(s.head || 'пока ни во главе чего') + '</div></div></div>';
+  out += '<div class="pips">' + [1, 2, 3, 4, 5].map(function (i) { return '<span class="' + (i <= s.rank ? (i <= s.trank ? 't' : 'd') : '') + '" title="' + esc(PW.rankName(st, i, i <= s.trank || i > PW.CAP)) + '"></span>'; }).join('') + '</div>';
+  out += '<div class="snum" data-standnums><span>👥 Сторонников ' + n.fol + '</span><span>📜 Влияние ' + n.inf + '/100</span><span>🗺 Земель ' + n.ter + '</span><span>💰 Казна ' + n.gold + '</span></div>';
+  if (s.list.length) out += '<div class="shold" data-standholds><b>Держит:</b> ' + esc(s.list.join(' · ')) + '</div>';
+  else out += '<div class="shold muted">Основай своё дело при дворе, возглавь секту, подчини фракцию или получи титул — и люди узнают, кто ты.</div>';
+  if (s.next) out += '<div class="snext" data-standnext>До ранга «' + esc(s.next.name) + '»: ' + esc(s.next.miss.join(', ') || 'всё готово — титул даёт сюжет') + '</div>';
+  if (compact) out += '<div><button class="btn small" id="bStandCourt" style="margin-top:8px;min-height:0;padding:5px 11px">🏛 Власть и двор</button></div>';
+  return out + '</div>';
+};
+G.UI.standLine = function (st) { var s = PW.standing(st); return '<div class="standline" data-standline>♛ ' + (s.rank ? '<b>' + esc(cap(s.name)) + '</b>' + (s.head ? ' — ' + esc(s.head) : '') : '<b>Никто</b> — пока ни во главе чего') + '</div>'; };
+G.UI.powerLine = function (st) { var s = PW.standing(st), dv = st.div || G.DV.make(), a = ['Ранг: ' + (s.rank ? s.rank + ' — ' + esc(s.name) + (s.head ? ' (' + esc(s.head) + ')' : '') : 'никто')];
+  if (s.list.length) a.push(esc(s.list.join(', '))); a.push('Сторонники ' + s.n.fol + ' · казна ' + s.n.gold + ' · влияние ' + s.n.inf + '/100'); if (dv.rank) a.push('Божественный ранг: ' + G.DV.RANKS[dv.rank]); return a.join('<br>'); };
+// the court screen: the strip on every tab, the card on the first one
+if (G.UI.courtHtml) { var _ch = G.UI.courtHtml; G.UI.courtHtml = function () {
+  var s = _ch.apply(this, arguments), st = G.UI.st; try { if (!st || !st.pc) return s; G.UI.standCss(); var tab = G.UI._rlTab || 'realm';
+    if (tab === 'realm') { var i = s.indexOf('<div class="tabs"'), j = i >= 0 ? s.indexOf('</div>', i) : -1; if (j >= 0) return s.slice(0, j + 6) + G.UI.standHtml(st, false) + s.slice(j + 6); }
+    return G.UI.standLine(st) + s; } catch (e) { if (G.DEBUG) throw e; return s; } }; }
+if (G.UI.court) { var _court = G.UI.court; G.UI.court = function () { var m = _court.apply(this, arguments); try { var h = m && m.querySelector('h2'); if (h && h.textContent === 'Двор') h.textContent = 'Власть и двор'; } catch (e) { if (G.DEBUG) throw e; } return m; }; }
 })();
 
 // c1_create: character creation wizard
