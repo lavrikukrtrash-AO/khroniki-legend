@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.3';
+G.VERSION = '0.9.4';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };

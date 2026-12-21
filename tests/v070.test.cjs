@@ -70,7 +70,7 @@ G.setJSON('dq_mem', 'big'); G.setJSON('dq_memcap', {});
   let v = G.P.validate(st, G.P.parse('Текст хода.\n[CHAPTER title="Пепел у ворот" Лиэль пришла к Воротам Скорби, торговалась с капитаном Гретой и узнала, что тела пропадают по ночам.]').tags);
   ok(v.chapter && v.chapter.title === 'Пепел у ворот' && /тела пропадают/.test(v.chapter.s), 'the [CHAPTER] tag is read ' + deep(v.chapter));
   const ch = MEM.chapterAt(st, v, [], true); ok(ch && ch.n === 1 && ch.by === 'master' && st.mem.chT === 12, 'the master closes chapter 1');
-  ok(st.journal.some(j => /Глава 1 хроники закрыта: «Пепел у ворот»/.test(j.s)), 'the journal notes it');
+  ok(!st.journal.some(j => /хроники закрыта/.test(j.s)), 'v0.9.4: no journal line for a closed chapter (the chapters are the master\'s memory)');
   ok(G.P.parse('Проза.\n[CHAPTER title="Речной долг"]\nГерой нашёл лодку и договорился с паромщицей о переправе ночью без лишних глаз.\n[NOTES x]').tags.some(t => t.tag === 'CHAPTER' && /паромщицей/.test(t.body)), 'an opening tag with the text after it');
   ok(G.P.parse('П.\n[ГЛАВА название="Тьма"]Героиня спустилась в склеп и вынесла оттуда книгу в чёрном переплёте.[/ГЛАВА]').tags.some(t => t.tag === 'CHAPTER'), 'the block form in Russian');
   const p = G.P.parse('Текст хода, видимый игроку.\n[CHAPTER title="X" Довольно длинный текст главы для проверки, что он не попадёт в прозу.]');

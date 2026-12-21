@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.3';
+G.VERSION = '0.9.4';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -11306,6 +11306,7 @@ MEM.ensure = function (st) {
   var m = st.mem; if (!m || typeof m !== 'object' || Array.isArray(m)) m = st.mem = {};
   if (!Array.isArray(m.arch)) m.arch = []; if (!Array.isArray(m.ch)) m.ch = []; if (typeof m.chT !== 'number' || !isFinite(m.chT)) m.chT = 0;
   m.arch = m.arch.filter(function (e) { return e && typeof e === 'object'; }); m.ch = m.ch.filter(function (c) { return c && typeof c === 'object' && typeof c.s === 'string'; });
+  if (!m.v094) { m.v094 = 1; m.ch.forEach(function (c) { c.s = MEM.cleanText(c.s); }); if (Array.isArray(st.journal)) st.journal = st.journal.filter(function (j) { return !(j && j.t === 'ms' && MEM.CH_LINE_RE.test(String(j.s || ''))); }); } // v0.9.4: old saves
   return m;
 };
 // ---- the window: G.PR.K follows the level (a test or a caller may still pin it with G.PR.K = n)
@@ -11376,10 +11377,22 @@ MEM.chapterAt = function (st, v, gone, summaryTurn) {
   var title = MEM.autoTitle(st, js, arch), prev = m.ch[m.ch.length - 1]; if (prev && lc(prev.title).indexOf(lc(title)) === 0) title = title + ': день ' + (st.day || 1);
   return MEM.addChapter(st, title, MEM.autoText(st, js, arch), 'engine');
 };
+// v0.9.4: the master sometimes wraps the chapter's text as text="…" (or текст=«…»): keep the words only
+MEM.CH_KEY_RE = /^\s*(?:text|текст|body|s|summary|content|содержание)\s*[=:]\s*/i;
+MEM.cleanText = function (s) {
+  var t = String(s == null ? '' : s).replace(/[“”„]/g, '"').trim();
+  for (var i = 0; i < 3 && MEM.CH_KEY_RE.test(t); i++) t = t.replace(MEM.CH_KEY_RE, '').trim();
+  var q = t.match(/^"([\s\S]*)"$/) || t.match(/^«([\s\S]*)»$/) || t.match(/^'([\s\S]*)'$/); if (q) t = q[1].trim();
+  else if (/^["«']/.test(t) && !/["»']/.test(t.slice(1))) t = t.slice(1).trim(); // an opening quote left without its pair
+  else if (/["»']$/.test(t) && !/["«']/.test(t.slice(0, -1))) t = t.slice(0, -1).trim();
+  return t;
+};
+MEM.CH_LINE_RE = /^Глава \d+ хроники закрыта: /;
 MEM.addChapter = function (st, title, s, by) {
+  s = MEM.cleanText(s);
   var m = MEM.ensure(st), last = m.ch[m.ch.length - 1], d0 = last ? last.d1 : 1, ch = { n: (last ? last.n : 0) + 1, title: title || ('Глава ' + ((last ? last.n : 0) + 1)), s: s, t0: m.chT + 1, t1: st.turn || 0, d0: d0 || 1, d1: st.day || 1, r: G.W.regions[st.region] ? G.W.regions[st.region].name : '', by: by };
   m.ch.push(ch); m.chT = st.turn || 0; if (m.ch.length > MEM.CH_MAX) m.ch = m.ch.slice(-MEM.CH_MAX);
-  if (st.journal) st.journal.push({ t: 'ms', s: 'Глава ' + ch.n + ' хроники закрыта: «' + ch.title + '»', tn: st.turn || 0, d: st.day || 1 });
+  // v0.9.4: no «Глава N хроники закрыта» line in the journal — the chapters are the master's memory, not shown to the player
   return ch;
 };
 MEM.bookBlock = function (st) {
@@ -11432,7 +11445,7 @@ G.PR.SUMMARY_ASK = MEM.summaryAsk({ mem: { ch: [] } });
 // the DM loop reads G.PR.SUMMARY_ASK as a constant: keep it current before every turn
 // ---- the [CHAPTER] tag
 G.P.TAGS.CHAPTER = 'CHAPTER'; G.P.TAGS['ГЛАВА'] = 'CHAPTER'; G.P._tn = null;
-var _val = G.P.validate; G.P.validate = function (st, tags) { var out = _val.apply(this, arguments); try { (tags || []).forEach(function (t) { if (t.tag !== 'CHAPTER' || !out) return; var a = t.args || { _pos: [] }; var body = String(t.body || '').replace(/[“”„]/g, '"').replace(/(title|название|name)\s*=\s*("[^"]*"|«[^»]*»|'[^']*'|\S+)/i, '').replace(/^[\s:—-]+/, '').trim(); out.chapter = { title: a.title || a.название || a.name || '', s: body }; }); } catch (e) { if (G.DEBUG) throw e; } return out; };
+var _val = G.P.validate; G.P.validate = function (st, tags) { var out = _val.apply(this, arguments); try { (tags || []).forEach(function (t) { if (t.tag !== 'CHAPTER' || !out) return; var a = t.args || { _pos: [] }; var body = String(t.body || '').replace(/[“”„]/g, '"').replace(/(title|название|name)\s*=\s*("[^"]*"|«[^»]*»|'[^']*'|\S+)/i, '').replace(/^[\s:—-]+/, '').trim(); out.chapter = { title: a.title || a.название || a.name || '', s: MEM.cleanText(body) }; }); } catch (e) { if (G.DEBUG) throw e; } return out; };
 // block forms: [CHAPTER title=".."]текст[/CHAPTER], or an opening tag with only the title followed by the text before [NOTES]/[SUMMARY]/the end
 MEM.prep = function (raw) {
   var t = String(raw || '');

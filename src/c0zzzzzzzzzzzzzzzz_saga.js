@@ -1,6 +1,6 @@
 // c0zzzzzzzzzzzzzzzz_saga: v0.7.0 the story on screen.
 //  - Journal tab «Сюжет» (opens first): the focus and its next step, the open threads (pin one with 📌), active quests to pin,
-//    the «Книга хроники» chapters, the tempo, what the master's memory holds.
+//    the tempo. (v0.9.4: the «Книга хроники» chapters and the memory line are hidden — they are the master's memory.)
 //  - A thin «📌 цель · следующий шаг» line under the top bar (tap → «Сюжет»); can be hidden in the settings.
 //  - «🗣 собеседник» over the input while a conversation goes on (tap → the person's card).
 //  - «О чём говорили» and the threads with a person in the «Знакомые» cards.
@@ -37,9 +37,8 @@ G.UI.sagaTab = function (st) {
   if (closed.length) h += '<details class="sgch"><summary class="muted">Закрытые нити (' + closed.length + ')</summary>' + closed.map(function (t) { var K = SG.KINDS[t.kind] || SG.KINDS.hook; return '<div class="p-sys">' + (t.st === 'done' ? '✔ ' : t.st === 'fail' ? '✗ ' : '… ') + esc(K.ru) + ': ' + esc(G.N.fixText(t.s)) + (t.how ? ' — ' + esc(t.how) : t.st === 'lost' ? ' — забыто' : '') + '</div>'; }).join('') + '</details>';
   var act = Object.keys(st.quests || {}).filter(function (k) { return st.quests[k] && st.quests[k].state === 'active'; });
   if (act.length) h += '<h3>Задания</h3>' + act.map(function (k) { var q = SG.questStep(st, k); return '<div class="card sgth"><span class="sg-i">' + (q.line ? '✠' : '📜') + '</span><div class="sg-b"><b>' + esc(G.N.fixText(q.title)) + '</b>' + (q.step ? '<br><span class="muted" style="font-size:.84em">' + esc(G.N.fixText(q.step)) + '</span>' : '') + '</div>' + (pinned('q', k) ? '<span class="chip good" style="flex:none">📌</span>' : '<button class="btn small ghost sgpin" data-sgpin="q:' + esc(k) + '" title="Сделать главным">📌</button>') + '</div>'; }).join('');
-  var ch = MEM.ensure(st).ch;
-  h += '<h3>Книга хроники</h3>' + (ch.length ? ch.map(function (c, i) { return '<details class="sgch"' + (i === ch.length - 1 ? ' open' : '') + '><summary><b>Глава ' + c.n + '. ' + esc(c.title) + '</b> <span class="muted" style="font-size:.8em">' + (c.d0 === c.d1 ? 'день ' + c.d1 : 'дни ' + c.d0 + '–' + c.d1) + '</span></summary><p>' + esc(G.GN.fix(st.pc, G.N.fixText(c.s))) + '</p></details>'; }).join('') + '<p class="muted" style="font-size:.82em">Глава ' + (ch[ch.length - 1].n + 1) + ' пишется сейчас…</p>' : '<p class="muted">Первая глава закроется через несколько ходов: мастер сам запишет, что произошло.</p>');
-  var L = MEM.L(); h += '<p class="muted" style="font-size:.78em;margin-top:14px">🧠 Память мастера: ' + esc(L.ru.toLowerCase()) + (MEM.capped() && MEM.capped() !== MEM.pick() ? ' (урезана: модель не вместила больше)' : '') + ' · в архиве ' + MEM.ensure(st).arch.length + ' ' + G.CX.plural(MEM.ensure(st).arch.length, 'эпизод', 'эпизода', 'эпизодов') + ' · глав ' + ch.length + '. Изменить — в настройках.</p>';
+  // v0.9.4: «Книга хроники» (the chapters), «Глава N пишется сейчас…» and the «🧠 Память мастера» line are no longer shown: the
+  // chapters stay the master's memory (G.MEM), the player reads the story itself
   return h;
 };
 G.UI.sagaBind = function (m) {

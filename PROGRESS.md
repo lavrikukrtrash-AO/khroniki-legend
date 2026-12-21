@@ -189,6 +189,26 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.4 — «Книга хроники» hidden from the screen (versionCode 41)
+- Request (with two screenshots of «Журнал → Сюжет»: the chapter list and chapter 18 showing `text="Жрица Ирис вернулась…"`):
+  «Это лучше скрыть с интерфейса».
+- Screen (`src/c0zzzzzzzzzzzzzzzz_saga.js`): «Сюжет» no longer lists «Книга хроники», «Глава N пишется сейчас…» or the «🧠 Память
+  мастера: … · в архиве N эпизодов · глав N» line. The focus, the tempo, the threads and the quests stay. The «Память мастера»
+  setting stays in the settings.
+- Engine (`src/a8zzzzzzzzzzzzz_memory.js`):
+  - The chapters stay the master's memory (`G.MEM`; «КНИГА ХРОНИКИ» in his context).
+  - No «Глава N хроники закрыта» line goes to the journal any more.
+  - `MEM.cleanText` keeps a chapter's words only. The master sometimes wrote `[CHAPTER title=".." text=".."]` (or
+    `текст=«..»`), and `text="…"` leaked into the chapter and the master's context.
+  - Old saves are cleaned once, on load (`mem.v094`): chapter texts are cleaned and the «хроники закрыта» journal lines are
+    removed.
+- Tests:
+  - `tests/v094.test.cjs` (28 checks): the clean text in every form of the tag and the exact case from the screenshot; no journal
+    line; the chapter is still in the master's context without `text=`; old saves cleaned once, other lines kept.
+  - `tests/v094.browser.mjs` (9 checks): «Сюжет» and every journal tab without the book, the chapters, the memory line or
+    `text=`; an old save opens clean; the memory setting is still there; 360 px; no page errors.
+  - `v070` tests now expect the book hidden and no journal line.
+
 ## v0.9.3 — a fight is never left hanging (versionCode 40)
 - Report: «Бой завершился, но игра этого не засчитала и теперь я не могу перемещаться».
 - Cause:

@@ -1,6 +1,6 @@
 // v0.7.0 browser checks: the goal line under the top bar (inferred, pinned, hidden by the setting, opens «Сюжет»), the
 // interlocutor chip above the input (appears in a conversation, opens the person's card, goes away when the hero walks off),
-// the journal opening on «Сюжет» (focus card, tempo, threads with 📌, closed threads, quests, «Книга хроники», the memory line),
+// the journal opening on «Сюжет» (focus card, tempo, threads with 📌, closed threads, quests; v0.9.4: no «Книга хроники», no memory line),
 // pin / unpin from the journal, the thread chip under a turn, «О чём говорили» on a person's card, the memory setting
 // (three levels, remembered in dq_mem), the roll card with the reasons of a changed DC, hostile markup in threads and chapters
 // shown as text, master-only hints and NPC secrets never shown, 360 px, no page errors.
@@ -66,7 +66,7 @@ await page.evaluate(() => document.querySelector('#bJour').click()); await sleep
 const tabs = await page.evaluate(() => [...document.querySelectorAll('.modal .tabs button')].map(b => b.textContent + (b.classList.contains('on') ? '*' : '')));
 ok(tabs[0] === 'Сюжет*', 'the journal opens on «Сюжет», first tab: ' + tabs.join(','));
 const body = await txt('[data-sgbody]');
-ok(body && /Сейчас главное/.test(body) && /Темп истории/.test(body) && /Нити/.test(body) && /Книга хроники/.test(body) && /Память мастера: большая/.test(body), 'focus card, tempo, threads, the book, the memory line');
+ok(body && /Сейчас главное/.test(body) && /Темп истории/.test(body) && /Нити/.test(body) && !/Книга хроники/.test(body) && !/Память мастера/.test(body), 'focus card, tempo, threads; v0.9.4: no book, no memory line');
 ok(/Грета ждёт тридцать серебром/.test(body) && /Найти Ласточку/.test(body), 'the debt and the personal thread are listed');
 ok(!/только для мастера|живым товаром|20 лет/.test(body), 'master-only hints of the personal thread are not shown');
 ok(await page.evaluate(() => !document.querySelector('[data-sgbody] img')), 'no markup from threads');
@@ -91,8 +91,8 @@ ok(await fits(), 'the journal fits 360 px');
 // ---------------------------------------------------------------- chapters in the book
 await page.evaluate(() => { G.UI.closeModals(); const st = G.UI.st; G.MEM.addChapter(st, 'Пепел у ворот', 'Лиэль пришла к Воротам Скорби и долго торговалась с капитаном Гретой Вдовьей. Та потребовала тридцать серебром за пропуск и не уступила ни медяка. Лиэль отошла к кострам беженцев думать, где взять деньги.', 'master'); G.UI.journal('saga');
   const d = [...document.querySelectorAll('[data-sgbody] details')].pop(); if (d) d.scrollIntoView(); }); await sleep(300);
-ok(await page.evaluate(() => /Глава 1\. Пепел у ворот/.test(document.querySelector('[data-sgbody]').textContent) && /тридцать серебром за пропуск/.test(document.querySelector('[data-sgbody]').textContent)), 'the chapter is in the book');
-ok(/Глава 2 пишется сейчас/.test(await txt('[data-sgbody]') || ''), 'the next chapter is in progress');
+ok(await page.evaluate(() => G.UI.st.mem.ch.some(c => c.title === 'Пепел у ворот') && !/Глава 1\. Пепел у ворот/.test(document.querySelector('[data-sgbody]').textContent) && !/не уступила ни медяка/.test(document.querySelector('[data-sgbody]').textContent)), 'v0.9.4: the chapter is kept for the master, not shown');
+ok(!/пишется сейчас/.test(await txt('[data-sgbody]') || ''), 'v0.9.4: no «пишется сейчас»');
 await shot('4_book');
 
 // ---------------------------------------------------------------- the goal line setting, the memory setting
