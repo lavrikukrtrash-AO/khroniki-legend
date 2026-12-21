@@ -146,7 +146,7 @@ Object.keys(G.QL.NPCS).forEach(function (k) { var s = G.QL.NPCS[k]; if (G.W.npcs
     gold_prince: { name: 'Князь Ярополк Злотоградский', ac: 16, hp: '12d8+36', atk: [['меч-кладенец', 6, '2d8+3', 'рубящий'], ['золотой взгляд', 6, '2d6', 'некротика']], n: 1, xp: 1100, cr: 4, undead: true, dex: 1, morale: 0, talk: true, boss: true, summon: 'gold_guard', look: 'wight' },
     vodyanoy: { name: 'Водяной', ac: 14, hp: '10d10+30', atk: [['хватка утопленника', 6, '2d8+4', 'дробящий', 'prone'], ['ил в глотку', 6, '2d6', 'яд']], n: 1, xp: 1100, cr: 4, dex: 1, morale: 0, talk: true, summon: 'zombie', look: 'ogre' }
   };
-  Object.keys(M).forEach(function (k) { if (!G.R.MONSTERS[k]) G.R.MONSTERS[k] = M[k]; });
+  G.QL.MON = {}; Object.keys(M).forEach(function (k) { G.QL.MON[k] = 1; if (!G.R.MONSTERS[k]) G.R.MONSTERS[k] = M[k]; }); // v0.9.6: G.QL.MON — creatures that belong to a line
 })();
 G.QL.get = function (id) { return G.QL.BY[id] || null; };
 G.QL.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); };
@@ -288,14 +288,14 @@ G.QL.plagueFacts = function (st, ch) {
 // [QUEST step=ql_plague] → the current milestone is reached; [QUEST upd=ql_plague stage=N] → the hero is now at stage N, so the
 // milestones before it are reached (stage N of the line = milestone N is the one being worked on). Returns the milestone id or ''
 G.QL.plStepTo = function (st, out, to) {
-  var all = G.QL.plIds(), n = G.QL.plReached(st, out), i = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? n + 1 : Math.floor(+to) - 2;
+  var all = G.QL.plIds(), n = G.QL.plReached(st, out), sn = G.QL.stageNum(to), i = sn == null ? n + 1 : sn - 2;
   i = Math.min(i, all.length - 1); return i >= 0 && i > n ? all[i] : '';
 };
 // [QUEST step=<id>] (next stage) or [QUEST upd=<id> stage=N] (stage N, counted from 1); never backwards; the finale is [QUEST done]
 G.QL.advance = function (st, k, to, note, ch) {
   var q = st.quests[k], L = q && G.QL.get(q.line); if (!L || q.state !== 'active') return false;
   if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves by milestones (v0.9.5: [QUEST step/upd] become [MILESTONE] in validate)
-  var last = L.stages.length - 1, cur = q.stage || 0, n = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? cur + 1 : Math.floor(+to) - 1;
+  var last = L.stages.length - 1, cur = q.stage || 0, sn = G.QL.stageNum(to), n = sn == null ? cur + 1 : sn - 1; // v0.9.6: «3 из 4», «этап 4» used to read as «next»
   n = Math.min(n, last); if (n <= cur) { if (note) G.QL.note(q, st, note); return false; }
   q.stage = n; if (note) G.QL.note(q, st, note);
   st.journal.push({ t: 'quest', s: L.title + ': ' + L.stages[n].goal });
@@ -346,3 +346,68 @@ G.QL.stageText = function (q) { var L = G.QL.get(q.line); if (!L) return ''; var
     return res;
   };
 })();
+
+// ---- v0.9.6: the other «Хроники» lines follow the story too
+// the stage number a tag gives: «3», «3 из 4», «этап 4», «4/4»; null = the next stage
+G.QL.stageNum = function (to) { if (to == null || to === '' || to === 'next') return null; var m = String(to).match(/\d+/); return m ? Math.max(1, +m[0]) : null; };
+// a line's id works wherever its quest key is asked for: [QUEST step=ql_salt] or [QUEST done=salt] reach the line even when the master
+// opened it under another id ([QUEST add=salt_job title="Песня девятого горизонта"])
+(function () {
+  var _key = G.QI.key;
+  G.QI.key = function (st, id) {
+    var k = _key.apply(this, arguments); if (k || !id || !st || !st.quests) return k; var L = G.QL.match(String(id).trim().toLowerCase(), ''); if (L) return G.QL.owner(st, L.id);
+    return G.QL.byTitle(st, id); // [QUEST done="Найти кота вдовы"]: the title instead of the id
+  };
+})();
+// a line's own creature (the Соляная дева, the волколак, the dead prince, the Водяной…) met where its stage is played: {k, L, n, solo}
+G.QL.OWN = {};
+G.QL.LINES.forEach(function (L) { if (L.plague) return; L.stages.forEach(function (S, i) { (String(S.dm).match(/\(([a-z_]+)\)/g) || []).forEach(function (m) { var k = m.slice(1, -1); if (G.QL.MON[k] && !G.QL.OWN[k]) G.QL.OWN[k] = { line: L.id, n: i }; }); }); });
+G.QL.keeper = function (st, key) {
+  var o = G.QL.OWN[key]; if (!o || !st) return null; var k = G.QL.owner(st, o.line), q = k && st.quests[k]; if (!q || q.state !== 'active') return null;
+  var L = G.QL.get(o.line); if (G.QL.node(st.region) !== G.QL.node(L.stages[o.n].where || L.region)) return null;
+  var m = G.R.MONSTERS[key] || {}; return { k: k, L: L, n: o.n, solo: (m.n || 1) === 1 };
+};
+// a fight with a line's creature: the line is at least at that creature's stage; a solo one is tuned to the hero like a boss (it used to be
+// swapped for a ghoul when it was «too strong for the level», and the story's Соляная дева became a ghoul on the screen)
+(function () {
+  var _start = G.C.start;
+  G.C.start = function (st, keys, opts) {
+    var cb = _start.apply(this, arguments); if (!cb) return cb;
+    try {
+      var ch = [];
+      cb.enemies.forEach(function (e) {
+        var kp = G.QL.keeper(st, e.key); if (!kp) return; e.ql = kp.L.id;
+        if (kp.solo && !G.R.MONSTERS[e.key].boss) { var cap = 12 + 9 * st.pc.lvl + G.d(8); if (e.hp > cap) e.hp = e.max = cap; }
+        if ((st.quests[kp.k].stage || 0) < kp.n) G.QL.advance(st, kp.k, kp.n + 1, null, ch);
+      });
+      ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+    } catch (x) { if (G.DEBUG) throw x; }
+    return cb;
+  };
+  // beaten or talked down, a solo creature of the line closes its stage
+  var _fin = G.C.finish;
+  G.C.finish = function (st) {
+    var cb = st && st.combat, done = [];
+    try { if (cb && cb.result !== 'dead' && cb.result !== 'fled' && cb.result !== 'defeat') cb.enemies.forEach(function (e) { var kp = e.ql && G.QL.keeper(st, e.key); if (kp && kp.solo && (e.dead || cb.result === 'talked')) done.push(kp); }); } catch (x) { if (G.DEBUG) throw x; }
+    var res = _fin.apply(this, arguments);
+    try {
+      var ch = []; done.forEach(function (kp) { st.flags[kp.L.id + '_beat'] = 1; if ((st.quests[kp.k].stage || 0) < kp.n + 1) G.QL.advance(st, kp.k, Math.min(kp.n + 2, kp.L.stages.length), null, ch); });
+      ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+    } catch (x) { if (G.DEBUG) throw x; }
+    return res;
+  };
+})();
+// a quest named by its title: the active one first; the exact title, or the start of a long one
+G.QL.byTitle = function (st, s) {
+  var t = G.QL.norm(s); if (t.length < 4) return ''; var ks = Object.keys(st.quests || {}), hit = '', part = '';
+  ks.forEach(function (k) { var q = st.quests[k]; if (!q || typeof q !== 'object') return; var qt = G.QL.norm(q.title); var better = function (cur) { return !cur || (q.state === 'active' && st.quests[cur].state !== 'active'); };
+    if (qt === t) { if (better(hit)) hit = k; } else if (t.length >= 8 && qt.length >= 8 && (qt.indexOf(t) === 0 || t.indexOf(qt) === 0) && better(part)) part = k; });
+  return hit || part;
+};
+// a quest already in the journal is not opened a second time: a line under another id (active or finished), a plain quest by its title (active)
+G.QL.dupe = function (st, id, title) {
+  var L = G.QL.match(id, title); if (L) { var k = G.QL.owner(st, L.id); return k && k !== id ? k : ''; }
+  if (st.quests[id]) return ''; var t = G.QL.norm(title || (G.N && G.N.isId && G.N.isId(id) ? G.N.humanize(id) : id)); if (t.length < 4) return '';
+  var ks = Object.keys(st.quests || {}); for (var i = 0; i < ks.length; i++) { var q = st.quests[ks[i]]; if (q && q.state === 'active' && G.QL.norm(q.title) === t) return ks[i]; }
+  return '';
+};

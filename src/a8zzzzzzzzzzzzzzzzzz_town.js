@@ -259,11 +259,12 @@ TW.applyOne = function (st, e, ch, rej) {
 };
 var _val = G.P.validate; G.P.validate = function (st, tags) { var out = _val.apply(this, arguments); try { if (st && st.pc && out) TW.validate(st, tags || [], out); } catch (e) { if (G.DEBUG) throw e; } return out; };
 var _apply = G.P.apply; G.P.apply = function (st, v) {
+  var was = {}; try { ((v && v.apply) || []).forEach(function (e) { if (e && e.k === 'quest+' && st && st.quests && !st.quests[e.id]) was[e.id] = 'active'; if (e && e.k === 'questdone' && st && st.quests) { var k0 = G.QI ? G.QI.key(st, e.id) : e.id; if (k0 && st.quests[k0]) was[k0] = st.quests[k0].state; } }); } catch (x) { if (G.DEBUG) throw x; }
   var ch = _apply.apply(this, arguments);
   try { if (st && st.pc) { var rej = (v && v.rejected) || [], list = (v && v.apply) || [], node = G.MAP.here(st), tagTheft = list.some(function (e) { return e && e.k === 'crime' && e.kind === 'theft'; });
     list.forEach(function (e) { if (!e) return;
       if (e.k === 'fame' || e.k === 'crime' || e.k === 'law') TW.applyOne(st, e, ch, rej);
-      else if (e.k === 'questdone' && TW.settled(node)) { var q = st.quests && st.quests[G.QI ? G.QI.key(st, e.id) : e.id]; TW.addFame(st, node, 2, 'выполнено задание' + (q && q.title ? ' «' + cut(q.title, 50) + '»' : ''), { ch: ch }); }
+      else if (e.k === 'questdone' && TW.settled(node)) { var qk = G.QI ? G.QI.key(st, e.id) : e.id, q = st.quests && st.quests[qk]; if (!q || was[qk] !== 'active' || q.state !== 'done') return; was[qk] = 'done'; /* v0.9.6: fame only for a quest this tag really closed */ TW.addFame(st, node, 2, 'выполнено задание' + (q && q.title ? ' «' + cut(q.title, 50) + '»' : ''), { ch: ch }); }
       else if (e.k === 'item+' && e.stolen && !tagTheft && TW.lawOf(node)) { var it = G.R.ITEMS[e.id]; TW.crime(st, 'theft', { node: node, seen: false, v: it ? cut(G.N.itemName({ id: e.id }), 30) : 'вещь', by: 'engine' }); } });
     if (list.some(function (e) { return e && e.k === 'law'; })) { if (G.RL && st.realm) G.RL.sync(st, ch); }
     TW.sync(st, ch); } } catch (x) { if (G.DEBUG) throw x; }

@@ -45,7 +45,7 @@ G.MOCK.reply = function (msgs) {
   // v0.6.3.3: killing a named NPC outside a fight — Марта with the tag, Грета without it (the engine reads the death from the text)
   if (/(убиваю|прикончу|казню|зарежу)[^.]*март/.test(p)) return prose('Нож входит под рёбра. Марта Беззубая хватается за стойку, оседает на пол «Висельного гуся» и испускает дух.') + '\n[DEATH name="Марта Беззубая" how="зарезана героем в трактире"]\n' + notes('смерть Марты');
   if (/(убиваю|прикончу|казню|зарежу)[^.]*грет/.test(p)) return prose('Клинок находит щель в кольчуге. Грета оседает в пепел у ворот и испускает дух.') + '\n' + notes('смерть Греты');
-  if (/атак|бью|напад|убить|драк|меч|стреля|сражен/.test(p)) return prose('Сталь покидает ножны.') + '\n[COMBAT enemies=' + (turn % 3 === 0 ? 'bandit*2' : 'zombie,rat') + ' why="герой атаковал"]\n' + notes('бой');
+  if (/атак|бью|напад|убить|драк|меч|стреля|сражен/.test(p)) return prose('Сталь покидает ножны.') + '\n[COMBAT enemies=' + (turn % 3 === 0 ? 'bandit*2' : 'zombie') + ' why="герой атаковал"]\n' + notes('бой');
   if (/отдых|сплю|лагер|привал/.test(p)) return prose('Ты находишь угол, где не дует.') + '\n[REST ' + (turn % 4 === 0 ? 'long' : 'short') + ']\n' + acts(A) + '\n' + notes('отдых');
   if (/вернуться|снова|опять|ещё раз/.test(p)) return prose('Знакомое лицо узнаёт тебя.') + '\n[NPC id=greta rel=+1 note="вспомнила героя"]\n' + acts(A) + '\n' + notes('возврат');
   if (h === 4) return prose('Ты осматриваешься.') + '\n[ITEM +"Ржавый ключ с гербом"]\n[ITEM +plus1_sword]\n[GOLD +9999]\n[XP +5000]\n' + acts(A) + '\n' + notes('проверка клампа');

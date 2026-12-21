@@ -18,7 +18,7 @@ const g0 = st.pc.gold, x0 = st.pc.xp;
 r = G.P.parse('[GOLD +9999][XP +5000][ITEM +plus1_sword][ITEM +"Меч всевластия +1000"][ITEM +greater_healing]'); v = G.P.validate(st, r.tags); G.P.apply(st, v);
 ok(st.pc.gold - g0 <= 50, 'gold clamp ' + (st.pc.gold - g0)); ok(st.pc.xp - x0 <= 50, 'xp clamp ' + (st.pc.xp - x0));
 ok(!st.pc.inv.some(i => i.id === 'plus1_sword'), 'no +1 sword at lvl1'); const t = st.pc.inv.find(i => /Меч всевластия/.test(i.name)); ok(t && t.kind === 'trinket' && !/1000/.test(t.name), 'custom item is trinket w/o bonus');
-r = G.P.parse('[COMBAT enemies=boss_silvestr]'); v = G.P.validate(st, r.tags); ok(v.block.enemies[0] !== 'boss_silvestr', 'boss locked early');
+r = G.P.parse('[COMBAT enemies=boss_silvestr]'); v = G.P.validate(st, r.tags); ok(!v.block || v.block.enemies[0] !== 'boss_silvestr', 'boss locked early (v0.9.6: no fight at all, not a «bandit»)');
 r = G.P.parse('[COMBAT enemies=ogre*4,veteran*3]'); v = G.P.validate(st, r.tags); ok(v.block.enemies.length === 1, 'budget clamp ' + v.block.enemies);
 r = G.P.parse('[COMBAT enemies=зомби x2, крысы]'); v = G.P.validate(st, r.tags); ok(v.block.enemies.join() === 'zombie,zombie' || v.block.enemies.length >= 1, 'ru monsters ' + v.block.enemies);
 r = G.P.parse('[MILESTONE m3_threads]'); v = G.P.validate(st, r.tags); ok(!v.apply.length, 'milestone out of order rejected');

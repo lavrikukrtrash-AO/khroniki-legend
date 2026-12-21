@@ -97,7 +97,8 @@ const reachAll = (st) => { st.flags.thread_olkhovka = 1; st.flags.thread_monaste
 
   // ---- line bosses are not locked behind the plague
   st = G.DM.newState(mk(), 3, { scenario: 'zlotograd' }); st.pc.lvl = 4;
-  r = run(st, '[COMBAT enemies=gold_prince]'); ok(!(r.v.block && r.v.block.enemies.indexOf('gold_prince') >= 0) && /босс/.test(r.v.rejected.join()), 'line boss locked before its stage');
+  const far = G.clone(st); far.region = 'brodishche'; r = run(far, '[COMBAT enemies=gold_prince]'); ok(!(r.v.block && r.v.block.enemies.indexOf('gold_prince') >= 0) && /босс/.test(r.v.rejected.join()), 'line boss locked away from its place');
+  r = run(G.clone(st), '[COMBAT enemies=gold_prince]'); ok(r.v.block && r.v.block.enemies.indexOf('gold_prince') >= 0, 'v0.9.6: in Zlotograd the prince can be fought before his stage (the story leads)');
   run(st, '[QUEST step=ql_gold]'); run(st, '[QUEST step=ql_gold]'); ok(st.quests.ql_gold.stage === 2, 'Zlotograd line at the prince stage');
   r = run(st, '[COMBAT enemies=gold_prince]'); ok(!/босс/.test(r.v.rejected.join()) && r.v.block && r.v.block.enemies.indexOf('gold_prince') >= 0, 'line boss open at its stage, no plague progress needed: ' + r.v.rejected);
   st = G.DM.newState(mk(), 3, { scenario: 'zlotograd' }); r = run(st, '[COMBAT enemies=boss_silvestr]'); ok(/босс/.test(r.v.rejected.join()), 'the plague boss stays locked off the plague line');

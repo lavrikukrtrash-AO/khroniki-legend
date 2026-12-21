@@ -189,6 +189,31 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.6 — the other quests checked and fixed (versionCode 43)
+- Request: «Проверь остальные квесты на баги и при их наличии исправь их».
+- Method: every other «Хроники» line (Сольвыч, Кривоборье, Злотоград, Заводье, Курья Слобода, Аурель) and plain quests played
+  with an imperfect master: other ids, skipped stage tags, fights before the stage, closing by title, «Сдать квест».
+- Bugs found and fixed:
+  - A line opened under another id (`[QUEST add=salt_job title="Песня девятого горизонта"]`) ignored `[QUEST step/upd/done/fail=
+    ql_salt]` and `=salt`: the line never moved or closed. Now a line's id (full or short) reaches the quest (`G.QI.key`).
+  - `stage="3 из 4"`, `stage="этап 4"`, `4/4` read as «the next stage». Now the number is taken (`G.QL.stageNum`), the plague too.
+  - The dead prince (a boss) was refused before his stage, and the fight went on against a «Бандит». A refused boss now starts no
+    fight (the master is told to play the scene without it). A line's boss can be fought where his stage is played.
+  - The Соляная дева, the волколак and the Водяной were «too strong for the level» and were swapped for a ghoul. A line's solo
+    creature now stays itself and is tuned to the hero like a boss.
+  - A fight with a line's creature did not move the line. Now meeting it puts the line at its stage, and beating or talking it down
+    moves to the next stage (`flags.<line>_beat`).
+  - «Сдать квест» failed a line whose story was done when the stages lagged behind. Now the engine also reads the story (the creature
+    beaten, the work done); the master may count a line one stage short or one the story finished.
+  - `[COMBAT enemies=zombie*2,bandit]` (the documented form) lost everything after the comma. All the enemies are kept now.
+  - Plain quests: `[QUEST done="Найти кота вдовы"]` (the title, not the id) was ignored — and the town still gave +2 fame. A title
+    (or its start) now reaches the quest, and fame comes only for a quest the tag really closed (once).
+  - The same quest could be opened twice: a line under another id (even after it was finished), a plain quest by the same title.
+    The second `[QUEST add]` is refused with a note naming the id in the journal.
+- Tests:
+  - `tests/v096.test.cjs` (82 checks), `tests/v096.browser.mjs` (15 checks).
+  - `unit` and `v062d` now expect a refused boss to start no fight, and the prince to be open in Zlotograd.
+
 ## v0.9.5 — «Пепельный мор» follows the story (versionCode 42)
 - Report: «Квест про мор в Вельграде поломан походу, не хочет нормально проходится».
 - Reproduced with a realistic master (the story moves, the tags are imperfect, long rests at night). The line stayed at «этап 1»

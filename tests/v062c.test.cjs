@@ -51,8 +51,8 @@ const run = (st, raw) => { const p = G.P.parse(raw), v = G.P.validate(st, p.tags
   let st2 = G.DM.newState(mk(), 5); G.MAP.ensure(st2); const known0 = !!st2.map.known.krivoborye;
   ch = run(st2, '[QUEST add=dogs title="Тот, что уносит собак"]');
   ok(st2.quests.dogs && st2.quests.dogs.line === 'ql_hound' && !known0 && st2.map.known.krivoborye && ch.some(c => /На карте: Кривоборье/.test(c)), 'bound by title; place revealed on the map');
-  run(st2, '[QUEST add=dogs2 title="Тот, что уносит собак"]');
-  ok(st2.quests.dogs2 && !st2.quests.dogs2.line, 'second copy of a line stays a plain quest');
+  { const v2 = G.P.validate(st2, G.P.parse('[QUEST add=dogs2 title="Тот, что уносит собак"]').tags); G.P.apply(st2, v2);
+    ok(!st2.quests.dogs2 && /уже в журнале \(id dogs\)/.test(v2.rejected.join()), 'v0.9.6: a second copy of a line is not opened (it used to become a plain duplicate)'); }
 
   // ---- 5. stages: step, stage=N, never backwards, notes kept
   ch = run(st, '[QUEST step=ql_salt note="Ядвига призналась и дала пропуск"]');

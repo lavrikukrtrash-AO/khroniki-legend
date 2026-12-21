@@ -94,20 +94,25 @@ QV.judge = function (st, k) {
       facts.push({ d: e.d, s: cut(s, 220), src: e.src }); if (h < 2) return; strong++; if (o && !b) { ok.push(s); if (e.src !== 'note') okS.push(s); } else if (b && !o) { bad.push(s); if (e.src !== 'note') badS.push(s); } });
   });
   var line = QV.line(st, q), giver = QV.giver(st, q), items = G.QD && G.QD.items ? G.QD.items(st, k) : [], notes = (Array.isArray(q.notes) ? q.notes : []).length;
-  var score = 0, why = [], verdict;
+  var score = 0, why = [], verdict, pos = [], neg = [];
+  // what the story shows (plain quests are judged by this alone)
+  if (notes) { score += Math.min(3, notes); pos.push('дело продвигалось (' + (q.notes[q.notes.length - 1] || {}).s + ')'); }
+  if (ok.length) { score += Math.min(4, 1 + ok.length); if (okS.length) pos.push('в истории: «' + cut(okS[okS.length - 1], 90) + '»'); } // (a note is quoted once, above)
+  if (bad.length) { score -= Math.min(4, 1 + bad.length); neg.push(badS.length ? 'в истории: «' + cut(badS[badS.length - 1], 90) + '»' : 'дело не задалось (' + cut(bad[bad.length - 1], 90) + ')'); }
+  if (items.length) { var dl = QV.DELIVER_RE.test(lc(q.desc + ' ' + QV.title(q))); score += dl ? 2 : 1; pos.push('при герое предметы задания: ' + items.join(', ')); }
+  if (giver && giver.dead) { score -= 3; neg.push('заказчик (' + giver.name + ') мёртв'); }
+  else if (giver && giver.here) { score += 1; pos.push('заказчик на месте'); }
+  if (!strong && !notes) { score -= 3; neg.push('с тех пор, как квест взят, по нему ничего не сделано'); }
   if (line) {
-    verdict = line.ok ? 'done' : 'failed';
-    why.push(line.ok ? (line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
-    score = line.ok ? 3 : -3;
+    // v0.9.6: a «Хроники» line is counted at its last stage — or when the story plainly got there although the stages lagged behind
+    // (the master forgot [QUEST step]): the line's creature beaten or talked down, or the story shows the work done
+    var beat = !!(st.flags && st.flags[line.L.id + '_beat']), ev = !line.ok && !line.L.plague && (score >= (line.n >= 1 ? 3 : 4) || (beat && score >= 1));
+    verdict = line.ok || ev ? 'done' : 'failed';
+    if (line.ok) why.push(line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»');
+    else if (ev) why = ['этапы отстали (сейчас ' + (line.n + 1) + ' из ' + line.m + '), но по истории дело сделано'].concat(beat ? ['противник линии повержен'] : [], pos);
+    else why = ['сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need].concat(neg);
+    score = line.ok ? 3 : ev ? score : -3;
   } else {
-    var pos = [], neg = [];
-    if (notes) { score += Math.min(3, notes); pos.push('дело продвигалось (' + (q.notes[q.notes.length - 1] || {}).s + ')'); }
-    if (ok.length) { score += Math.min(4, 1 + ok.length); if (okS.length) pos.push('в истории: «' + cut(okS[okS.length - 1], 90) + '»'); } // (a note is quoted once, above)
-    if (bad.length) { score -= Math.min(4, 1 + bad.length); neg.push(badS.length ? 'в истории: «' + cut(badS[badS.length - 1], 90) + '»' : 'дело не задалось (' + cut(bad[bad.length - 1], 90) + ')'); }
-    if (items.length) { var dl = QV.DELIVER_RE.test(lc(q.desc + ' ' + QV.title(q))); score += dl ? 2 : 1; pos.push('при герое предметы задания: ' + items.join(', ')); }
-    if (giver && giver.dead) { score -= 3; neg.push('заказчик (' + giver.name + ') мёртв'); }
-    else if (giver && giver.here) { score += 1; pos.push('заказчик на месте'); }
-    if (!strong && !notes) { score -= 3; neg.push('с тех пор, как квест взят, по нему ничего не сделано'); }
     verdict = score >= 2 ? 'done' : 'failed'; why = verdict === 'done' ? pos.concat(neg) : neg.concat(pos);
   }
   return { k: k, title: QV.title(q), verdict: verdict, score: score, strong: strong, why: why, facts: facts.slice(-10), ok: ok.slice(-4), bad: bad.slice(-4), line: line, giver: giver, items: items };
@@ -125,7 +130,7 @@ QV.tail = function (st, lite) {
   var L = ['[ДВИЖОК] СДАЧА КВЕСТА: игрок нажал «Сдать квест». В этом ходе реши, выполнен ли квест, по тому, что на самом деле было в истории.'];
   L.push('Квест «' + J.title + '» (id=' + ti.k + ')' + (J.line ? ', линия «Хроник»' : '') + ': ' + (q.desc ? clean(q.desc, lite ? 160 : 260) : 'цель не записана') + '.');
   var meta = []; if (J.giver) meta.push('заказчик: ' + J.giver.name + (J.giver.dead ? ' (мёртв)' : J.giver.here ? ' (здесь)' : ' (не здесь)')); if (q.day) meta.push('взят на ' + q.day + '-й день' + (q.where ? ', ' + clean(q.where, 60) : '')); if (meta.length) L.push(meta.join('; ') + '.');
-  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : 'только с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
+  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : J.line.ok ? 'уже сейчас (последний этап)' : 'с последнего этапа — или если по истории дело и так сделано, а этапы просто не отмечены (тогда суди по истории)') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
   var notes = (Array.isArray(q.notes) ? q.notes : []).slice(-4); if (notes.length) L.push('Записи о ходе: ' + notes.map(function (n) { return 'день ' + (n.d || '?') + ': ' + clean(n.s, 120); }).join(' / ') + '.');
   if (J.items.length) L.push('При герое предметы квеста: ' + J.items.join(', ') + '.');
   var fx = J.facts.filter(function (f) { return f.src !== 'note'; }).slice(lite ? -3 : -7);
@@ -139,7 +144,7 @@ QV.check = function (st, out) {
   var ti = QV.open(st); if (!ti || !out || !Array.isArray(out.apply)) return; var q = QV.quest(st, ti.k), ln = QV.line(st, q);
   out.apply = out.apply.filter(function (x) {
     if (!x || (x.k !== 'questdone' && x.k !== 'questfail')) return true; if ((G.QI ? G.QI.key(st, x.id) : x.id) !== ti.k) return true;
-    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
+    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out)) && !(!ln.L.plague && (ln.n >= ln.m - 2 || (QV.judge(st, ti.k) || {}).verdict === 'done'))) { /* v0.9.6: a line one stage short, or done by the story, is the master's call */ out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
     ti.by = 'master'; return true; });
 };
 // after the turn: the quest is closed whatever happened; the line in the story says how

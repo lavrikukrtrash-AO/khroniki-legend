@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.5';
+G.VERSION = '0.9.6';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -5616,13 +5616,16 @@ G.P.validate = function (st, tags) {
         out.block = { tag: 'SAVE', abil: ab2, dc: dc2, dmg: dmg, type: (a.type || a.тип || '').slice(0, 20), half: !/^(no|нет|0|false)/i.test(a.half || ''), cond: G.R.CONDITIONS[a.cond || a.fail || ''] ? (a.cond || a.fail) : null, vs: a.vs || null, why: (a.why || '').slice(0, 80) }; break; }
       case 'COMBAT': {
         if (out.block) { out.rejected.push('лишний бой проигнорирован'); break; }
-        var list = (a.enemies || a.враги || a.enemy || a._list && a._list.join(',') || a._pos.join(',')).split(/[,;|]+/), keys = [];
+        var en0 = a.enemies || a.враги || a.enemy, list = (en0 || a._list && a._list.join(',') || a._pos.join(',')).split(/[,;|]+/), keys = [];
+        if (en0) a._pos.forEach(function (x) { var nm = String(x).trim().replace(/\s*[*x×]\s*\d$/i, '').replace(/^\d\s*[*x×]?\s*/, ''); if (nm && G.P.monster(nm)) list.push(String(x)); }); // v0.9.6: «enemies=zombie*2,bandit» (the documented form) lost all after the comma
         list.forEach(function (s) { s = s.trim(); if (!s) return; var mm = s.match(/^(.+?)\s*[*x×]\s*(\d)$/i) || s.match(/^(\d)\s*[*x×]?\s*(.+)$/); var name = s, cnt = 1; if (mm) { if (/^\d$/.test(mm[1])) { cnt = +mm[1]; name = mm[2]; } else { name = mm[1]; cnt = +mm[2]; } } var k = G.P.monster(name); if (!k) { out.rejected.push('неизвестный враг «' + name + '» → заменён'); k = 'bandit'; } for (var i = 0; i < Math.min(cnt, 4); i++) keys.push(k); });
-        var ms = G.W.currentMilestone(st); keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth || (G.QL && (G.QL.bossOk(st, k) || G.QL.plBossOk(st, k, out))))) { out.rejected.push('босс ещё не доступен'); return false; } /* v0.6.2d: a «Хроники» line opens its own boss at its stage */ return true; });
+        var ms = G.W.currentMilestone(st), asked = keys.length, kp = function (k) { return G.QL && G.QL.keeper ? G.QL.keeper(st, k) : null; }, big = function (k) { var p = kp(k); return !!G.R.MONSTERS[k].boss || !!(p && p.solo); };
+        keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth || kp(k) || (G.QL && (G.QL.bossOk(st, k) || G.QL.plBossOk(st, k, out))))) { out.rejected.push('босс ещё не доступен'); return false; } /* v0.6.2d: a «Хроники» line opens its own boss at its stage; v0.9.6: and where its stage is played */ return true; });
+        if (asked && !keys.length) { out.rejected.push('бой не начат: этот противник ещё не доступен по сюжету — опиши сцену без схватки'); break; } // v0.9.6: a refused boss used to become a «bandit»
         var budget = G.P.xpBudget(lvl), sum = 0, kept = [];
-        keys.sort(function (x, y) { return (G.R.MONSTERS[y].boss ? 1 : 0) - (G.R.MONSTERS[x].boss ? 1 : 0); }).forEach(function (k) { var m = G.R.MONSTERS[k]; if (m.boss || sum + m.xp <= budget || !kept.length) { kept.push(k); sum += m.boss ? 0 : m.xp; } else out.rejected.push('слишком много врагов для уровня — лишние убраны'); });
+        keys.sort(function (x, y) { return (big(y) ? 1 : 0) - (big(x) ? 1 : 0); }).forEach(function (k) { var m = G.R.MONSTERS[k]; if (big(k) || sum + m.xp <= budget || !kept.length) { kept.push(k); sum += big(k) ? 0 : m.xp; } else out.rejected.push('слишком много врагов для уровня — лишние убраны'); });
         // v0.5.4: the first enemy was always kept, so a level-1 hero could meet a CR 2 chieftain (450 XP vs budget 100). A non-boss that alone is over twice the budget is swapped for the strongest non-boss within that cap.
-        if (kept.length && !G.R.MONSTERS[kept[0]].boss && G.R.MONSTERS[kept[0]].xp > Math.max(2 * budget, 50)) { var cap = Math.max(2 * budget, 50), alt = Object.keys(G.R.MONSTERS).filter(function (k) { var m = G.R.MONSTERS[k]; return !m.boss && m.xp <= cap; }).sort(function (x, y) { return G.R.MONSTERS[y].xp - G.R.MONSTERS[x].xp; })[0] || 'bandit'; out.rejected.push('враг слишком силён для уровня — заменён'); kept[0] = alt; }
+        if (kept.length && !G.R.MONSTERS[kept[0]].boss && !kp(kept[0]) && G.R.MONSTERS[kept[0]].xp > Math.max(2 * budget, 50)) { var cap = Math.max(2 * budget, 50), alt = Object.keys(G.R.MONSTERS).filter(function (k) { var m = G.R.MONSTERS[k]; return !m.boss && m.xp <= cap; }).sort(function (x, y) { return G.R.MONSTERS[y].xp - G.R.MONSTERS[x].xp; })[0] || 'bandit'; out.rejected.push('враг слишком силён для уровня — заменён'); kept[0] = alt; }
         if (!kept.length) kept = ['bandit'];
         out.block = { tag: 'COMBAT', enemies: kept.slice(0, 6), ambush: /^(yes|да|1|true|player|игрок)/i.test(a.ambush || a.засада || ''), dist: ({ melee: 0, 'вплотную': 0, close: 1, 'близко': 1, far: 2, 'далеко': 2, veryfar: 3 })[String(a.dist || a.дистанция || '').toLowerCase()], why: (a.why || '').slice(0, 80) }; break; }
       case 'DAMAGE': { var d = G.P.diceCap(a.dice || a.dmg || p0 || '1d4', lvl <= 2 ? 9 : 16); if (d) out.apply.push({ k: 'damage', dice: d, type: (a.type || a.тип || a._pos[1] || '').slice(0, 20) }); break; }
@@ -5708,7 +5711,8 @@ G.P.validate = function (st, tags) {
         out.apply.push({ k: 'oath', name: (a.name || p0 || 'Клятва').replace(/^["«']|["»']$/g, '').slice(0, 40), lc: kk[0] !== 'n' ? kk[0] : '', ge: kk[1] !== 'n' ? kk[1] : '' }); break; }
       case 'REP': { var fct = String(a.faction || a.фракция || p0 || '').toLowerCase(); if (!G.W.factions[fct]) { var fk = Object.keys(G.W.factions).filter(function (k) { return G.P.norm(G.W.factions[k].name).indexOf(G.P.norm(fct).slice(0, 5)) >= 0 && fct.length >= 4; })[0]; fct = fk || ''; } if (!fct) break; out.apply.push({ k: 'rep', f: fct, d: G.clamp(G.P.int(a.delta || a.d || a._pos[1], 0), -1, 1) }); break; }
       case 'QUEST': { var qtx = function (v, n) { return G.QD ? G.QD.clean(v, n) : String(v || '').slice(0, n); }, qnote = qtx(a.note || a.заметка || a.outcome || a.итог, 160); // v0.6.1.2: desc / giver / progress notes / outcome
-        if (a.add || a.new || a.новый) out.apply.push({ k: 'quest+', id: String(a.add || a.new || a.новый).slice(0, 24), title: (a.title || a.название || a._pos[0] || a.add || '').slice(0, 60), desc: qtx(a.desc || a.описание || a.goal || a.цель, 240), giver: qtx(a.giver || a.заказчик || a.от, 40) });
+        if ((a.add || a.new || a.новый) && G.QL && G.QL.dupe && G.QL.dupe(st, String(a.add || a.new || a.новый).slice(0, 24), a.title || a.название || a._pos[0] || '')) { var dk = G.QL.dupe(st, String(a.add || a.new || a.новый).slice(0, 24), a.title || a.название || a._pos[0] || ''); out.rejected.push('задание «' + st.quests[dk].title + '» уже в журнале (id ' + dk + (st.quests[dk].state === 'active' ? '' : ', завершено') + ') — второй раз не открывается'); }
+        else if (a.add || a.new || a.новый) out.apply.push({ k: 'quest+', id: String(a.add || a.new || a.новый).slice(0, 24), title: (a.title || a.название || a._pos[0] || a.add || '').slice(0, 60), desc: qtx(a.desc || a.описание || a.goal || a.цель, 240), giver: qtx(a.giver || a.заказчик || a.от, 40) });
         else if (a.done || a.готово) { var dqk = G.QI.key(st, String(a.done || a.готово)), dq = st.quests[dqk]; if (dq && dq.line === 'ql_plague' && dq.state === 'active' && !G.P.plEnd(st, out)) { out.rejected.push(G.QL.plEndWhy); break; } out.apply.push({ k: 'questdone', id: String(a.done || a.готово), note: qnote, end: String(a.end || a.исход || a.финал || '').slice(0, 40) }); }
         else if (a.step || a.этап || a.next) { var sid = String(a.step || a.этап || a.next); if (!G.P.plStep(st, out, sid, 'next', qnote)) out.apply.push({ k: 'queststage', id: sid, to: 'next', note: qnote }); } // v0.6.2: «Хроники» quest lines
         else if (a.fail || a.провал) out.apply.push({ k: 'questfail', id: String(a.fail || a.провал), note: qnote });
@@ -6144,7 +6148,7 @@ Object.keys(G.QL.NPCS).forEach(function (k) { var s = G.QL.NPCS[k]; if (G.W.npcs
     gold_prince: { name: 'Князь Ярополк Злотоградский', ac: 16, hp: '12d8+36', atk: [['меч-кладенец', 6, '2d8+3', 'рубящий'], ['золотой взгляд', 6, '2d6', 'некротика']], n: 1, xp: 1100, cr: 4, undead: true, dex: 1, morale: 0, talk: true, boss: true, summon: 'gold_guard', look: 'wight' },
     vodyanoy: { name: 'Водяной', ac: 14, hp: '10d10+30', atk: [['хватка утопленника', 6, '2d8+4', 'дробящий', 'prone'], ['ил в глотку', 6, '2d6', 'яд']], n: 1, xp: 1100, cr: 4, dex: 1, morale: 0, talk: true, summon: 'zombie', look: 'ogre' }
   };
-  Object.keys(M).forEach(function (k) { if (!G.R.MONSTERS[k]) G.R.MONSTERS[k] = M[k]; });
+  G.QL.MON = {}; Object.keys(M).forEach(function (k) { G.QL.MON[k] = 1; if (!G.R.MONSTERS[k]) G.R.MONSTERS[k] = M[k]; }); // v0.9.6: G.QL.MON — creatures that belong to a line
 })();
 G.QL.get = function (id) { return G.QL.BY[id] || null; };
 G.QL.norm = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').replace(/[^a-zа-я0-9]+/g, ' ').trim(); };
@@ -6286,14 +6290,14 @@ G.QL.plagueFacts = function (st, ch) {
 // [QUEST step=ql_plague] → the current milestone is reached; [QUEST upd=ql_plague stage=N] → the hero is now at stage N, so the
 // milestones before it are reached (stage N of the line = milestone N is the one being worked on). Returns the milestone id or ''
 G.QL.plStepTo = function (st, out, to) {
-  var all = G.QL.plIds(), n = G.QL.plReached(st, out), i = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? n + 1 : Math.floor(+to) - 2;
+  var all = G.QL.plIds(), n = G.QL.plReached(st, out), sn = G.QL.stageNum(to), i = sn == null ? n + 1 : sn - 2;
   i = Math.min(i, all.length - 1); return i >= 0 && i > n ? all[i] : '';
 };
 // [QUEST step=<id>] (next stage) or [QUEST upd=<id> stage=N] (stage N, counted from 1); never backwards; the finale is [QUEST done]
 G.QL.advance = function (st, k, to, note, ch) {
   var q = st.quests[k], L = q && G.QL.get(q.line); if (!L || q.state !== 'active') return false;
   if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves by milestones (v0.9.5: [QUEST step/upd] become [MILESTONE] in validate)
-  var last = L.stages.length - 1, cur = q.stage || 0, n = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? cur + 1 : Math.floor(+to) - 1;
+  var last = L.stages.length - 1, cur = q.stage || 0, sn = G.QL.stageNum(to), n = sn == null ? cur + 1 : sn - 1; // v0.9.6: «3 из 4», «этап 4» used to read as «next»
   n = Math.min(n, last); if (n <= cur) { if (note) G.QL.note(q, st, note); return false; }
   q.stage = n; if (note) G.QL.note(q, st, note);
   st.journal.push({ t: 'quest', s: L.title + ': ' + L.stages[n].goal });
@@ -6344,6 +6348,71 @@ G.QL.stageText = function (q) { var L = G.QL.get(q.line); if (!L) return ''; var
     return res;
   };
 })();
+
+// ---- v0.9.6: the other «Хроники» lines follow the story too
+// the stage number a tag gives: «3», «3 из 4», «этап 4», «4/4»; null = the next stage
+G.QL.stageNum = function (to) { if (to == null || to === '' || to === 'next') return null; var m = String(to).match(/\d+/); return m ? Math.max(1, +m[0]) : null; };
+// a line's id works wherever its quest key is asked for: [QUEST step=ql_salt] or [QUEST done=salt] reach the line even when the master
+// opened it under another id ([QUEST add=salt_job title="Песня девятого горизонта"])
+(function () {
+  var _key = G.QI.key;
+  G.QI.key = function (st, id) {
+    var k = _key.apply(this, arguments); if (k || !id || !st || !st.quests) return k; var L = G.QL.match(String(id).trim().toLowerCase(), ''); if (L) return G.QL.owner(st, L.id);
+    return G.QL.byTitle(st, id); // [QUEST done="Найти кота вдовы"]: the title instead of the id
+  };
+})();
+// a line's own creature (the Соляная дева, the волколак, the dead prince, the Водяной…) met where its stage is played: {k, L, n, solo}
+G.QL.OWN = {};
+G.QL.LINES.forEach(function (L) { if (L.plague) return; L.stages.forEach(function (S, i) { (String(S.dm).match(/\(([a-z_]+)\)/g) || []).forEach(function (m) { var k = m.slice(1, -1); if (G.QL.MON[k] && !G.QL.OWN[k]) G.QL.OWN[k] = { line: L.id, n: i }; }); }); });
+G.QL.keeper = function (st, key) {
+  var o = G.QL.OWN[key]; if (!o || !st) return null; var k = G.QL.owner(st, o.line), q = k && st.quests[k]; if (!q || q.state !== 'active') return null;
+  var L = G.QL.get(o.line); if (G.QL.node(st.region) !== G.QL.node(L.stages[o.n].where || L.region)) return null;
+  var m = G.R.MONSTERS[key] || {}; return { k: k, L: L, n: o.n, solo: (m.n || 1) === 1 };
+};
+// a fight with a line's creature: the line is at least at that creature's stage; a solo one is tuned to the hero like a boss (it used to be
+// swapped for a ghoul when it was «too strong for the level», and the story's Соляная дева became a ghoul on the screen)
+(function () {
+  var _start = G.C.start;
+  G.C.start = function (st, keys, opts) {
+    var cb = _start.apply(this, arguments); if (!cb) return cb;
+    try {
+      var ch = [];
+      cb.enemies.forEach(function (e) {
+        var kp = G.QL.keeper(st, e.key); if (!kp) return; e.ql = kp.L.id;
+        if (kp.solo && !G.R.MONSTERS[e.key].boss) { var cap = 12 + 9 * st.pc.lvl + G.d(8); if (e.hp > cap) e.hp = e.max = cap; }
+        if ((st.quests[kp.k].stage || 0) < kp.n) G.QL.advance(st, kp.k, kp.n + 1, null, ch);
+      });
+      ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+    } catch (x) { if (G.DEBUG) throw x; }
+    return cb;
+  };
+  // beaten or talked down, a solo creature of the line closes its stage
+  var _fin = G.C.finish;
+  G.C.finish = function (st) {
+    var cb = st && st.combat, done = [];
+    try { if (cb && cb.result !== 'dead' && cb.result !== 'fled' && cb.result !== 'defeat') cb.enemies.forEach(function (e) { var kp = e.ql && G.QL.keeper(st, e.key); if (kp && kp.solo && (e.dead || cb.result === 'talked')) done.push(kp); }); } catch (x) { if (G.DEBUG) throw x; }
+    var res = _fin.apply(this, arguments);
+    try {
+      var ch = []; done.forEach(function (kp) { st.flags[kp.L.id + '_beat'] = 1; if ((st.quests[kp.k].stage || 0) < kp.n + 1) G.QL.advance(st, kp.k, Math.min(kp.n + 2, kp.L.stages.length), null, ch); });
+      ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+    } catch (x) { if (G.DEBUG) throw x; }
+    return res;
+  };
+})();
+// a quest named by its title: the active one first; the exact title, or the start of a long one
+G.QL.byTitle = function (st, s) {
+  var t = G.QL.norm(s); if (t.length < 4) return ''; var ks = Object.keys(st.quests || {}), hit = '', part = '';
+  ks.forEach(function (k) { var q = st.quests[k]; if (!q || typeof q !== 'object') return; var qt = G.QL.norm(q.title); var better = function (cur) { return !cur || (q.state === 'active' && st.quests[cur].state !== 'active'); };
+    if (qt === t) { if (better(hit)) hit = k; } else if (t.length >= 8 && qt.length >= 8 && (qt.indexOf(t) === 0 || t.indexOf(qt) === 0) && better(part)) part = k; });
+  return hit || part;
+};
+// a quest already in the journal is not opened a second time: a line under another id (active or finished), a plain quest by its title (active)
+G.QL.dupe = function (st, id, title) {
+  var L = G.QL.match(id, title); if (L) { var k = G.QL.owner(st, L.id); return k && k !== id ? k : ''; }
+  if (st.quests[id]) return ''; var t = G.QL.norm(title || (G.N && G.N.isId && G.N.isId(id) ? G.N.humanize(id) : id)); if (t.length < 4) return '';
+  var ks = Object.keys(st.quests || {}); for (var i = 0; i < ks.length; i++) { var q = st.quests[ks[i]]; if (q && q.state === 'active' && G.QL.norm(q.title) === t) return ks[i]; }
+  return '';
+};
 
 // a6_prompt: the DM system prompt, few-shot turns and per-turn layered context.
 G.PR = {};
@@ -6637,7 +6706,7 @@ G.PR.state = function (st) {
       var n = Math.min(q.stage || 0, L.stages.length - 1), S = L.stages[n], fin = n === L.stages.length - 1;
       var ends = Object.keys(L.ends).map(function (e) { return e + ' — ' + L.ends[e].name + (lite ? '' : ' (' + L.ends[e].dm + ')'); }).join('; ');
       out.push('• Идёт «' + L.title + '» (id ' + k + '), этап ' + (n + 1) + '/' + L.stages.length + ': ' + S.goal + (S.where && S.where !== st.region ? ' Где: ' + G.QL.placeName(S.where) + '.' : '') +
-        ' Мастеру: ' + (lite ? cut(S.dm, 260) : S.dm) + (fin ? ' Это последний этап: когда герой решит дело — [QUEST done=' + k + ' end=<исход> note="как кончилось"].' : ' Этап пройден по сюжету → [QUEST step=' + k + ' note="что сделал герой"].') + ' Исходы: ' + ends + '.');
+        ' Мастеру: ' + (lite ? cut(S.dm, 260) : S.dm) + (fin ? ' Это последний этап: когда герой решит дело — [QUEST done=' + k + ' end=<исход> note="как кончилось"].' : ' Этап пройден по сюжету → [QUEST step=' + k + ' note="что сделал герой"]' + (lite ? '' : '; проскочил сразу несколько — [QUEST upd=' + k + ' stage=<номер этапа, на котором он теперь>]') + '.') + ' Исходы: ' + ends + '.');
     });
     here.forEach(function (L) { out.push('• Можно получить здесь: «' + L.title + '» (id ' + L.id + ', заказчик ' + (G.QL.giverName(L) || '—') + ', уровень героя от ' + L.lvl + '): ' + L.hook + ' Предлагай через людей и события, не навязывай; когда герой берётся — [QUEST add=' + L.id + ' title="' + L.title + '"] (описание, этапы и награду впишет движок).'); });
     if (!lite) G.QL.rumours(st, 2).forEach(function (L) { out.push('• Слух о работе в другом месте (можно обронить в разговоре, не настаивая): «' + L.title + '» — ' + G.QL.placeName(L.region) + ': ' + L.teaser); });
@@ -13258,11 +13327,12 @@ TW.applyOne = function (st, e, ch, rej) {
 };
 var _val = G.P.validate; G.P.validate = function (st, tags) { var out = _val.apply(this, arguments); try { if (st && st.pc && out) TW.validate(st, tags || [], out); } catch (e) { if (G.DEBUG) throw e; } return out; };
 var _apply = G.P.apply; G.P.apply = function (st, v) {
+  var was = {}; try { ((v && v.apply) || []).forEach(function (e) { if (e && e.k === 'quest+' && st && st.quests && !st.quests[e.id]) was[e.id] = 'active'; if (e && e.k === 'questdone' && st && st.quests) { var k0 = G.QI ? G.QI.key(st, e.id) : e.id; if (k0 && st.quests[k0]) was[k0] = st.quests[k0].state; } }); } catch (x) { if (G.DEBUG) throw x; }
   var ch = _apply.apply(this, arguments);
   try { if (st && st.pc) { var rej = (v && v.rejected) || [], list = (v && v.apply) || [], node = G.MAP.here(st), tagTheft = list.some(function (e) { return e && e.k === 'crime' && e.kind === 'theft'; });
     list.forEach(function (e) { if (!e) return;
       if (e.k === 'fame' || e.k === 'crime' || e.k === 'law') TW.applyOne(st, e, ch, rej);
-      else if (e.k === 'questdone' && TW.settled(node)) { var q = st.quests && st.quests[G.QI ? G.QI.key(st, e.id) : e.id]; TW.addFame(st, node, 2, 'выполнено задание' + (q && q.title ? ' «' + cut(q.title, 50) + '»' : ''), { ch: ch }); }
+      else if (e.k === 'questdone' && TW.settled(node)) { var qk = G.QI ? G.QI.key(st, e.id) : e.id, q = st.quests && st.quests[qk]; if (!q || was[qk] !== 'active' || q.state !== 'done') return; was[qk] = 'done'; /* v0.9.6: fame only for a quest this tag really closed */ TW.addFame(st, node, 2, 'выполнено задание' + (q && q.title ? ' «' + cut(q.title, 50) + '»' : ''), { ch: ch }); }
       else if (e.k === 'item+' && e.stolen && !tagTheft && TW.lawOf(node)) { var it = G.R.ITEMS[e.id]; TW.crime(st, 'theft', { node: node, seen: false, v: it ? cut(G.N.itemName({ id: e.id }), 30) : 'вещь', by: 'engine' }); } });
     if (list.some(function (e) { return e && e.k === 'law'; })) { if (G.RL && st.realm) G.RL.sync(st, ch); }
     TW.sync(st, ch); } } catch (x) { if (G.DEBUG) throw x; }
@@ -13914,20 +13984,25 @@ QV.judge = function (st, k) {
       facts.push({ d: e.d, s: cut(s, 220), src: e.src }); if (h < 2) return; strong++; if (o && !b) { ok.push(s); if (e.src !== 'note') okS.push(s); } else if (b && !o) { bad.push(s); if (e.src !== 'note') badS.push(s); } });
   });
   var line = QV.line(st, q), giver = QV.giver(st, q), items = G.QD && G.QD.items ? G.QD.items(st, k) : [], notes = (Array.isArray(q.notes) ? q.notes : []).length;
-  var score = 0, why = [], verdict;
+  var score = 0, why = [], verdict, pos = [], neg = [];
+  // what the story shows (plain quests are judged by this alone)
+  if (notes) { score += Math.min(3, notes); pos.push('дело продвигалось (' + (q.notes[q.notes.length - 1] || {}).s + ')'); }
+  if (ok.length) { score += Math.min(4, 1 + ok.length); if (okS.length) pos.push('в истории: «' + cut(okS[okS.length - 1], 90) + '»'); } // (a note is quoted once, above)
+  if (bad.length) { score -= Math.min(4, 1 + bad.length); neg.push(badS.length ? 'в истории: «' + cut(badS[badS.length - 1], 90) + '»' : 'дело не задалось (' + cut(bad[bad.length - 1], 90) + ')'); }
+  if (items.length) { var dl = QV.DELIVER_RE.test(lc(q.desc + ' ' + QV.title(q))); score += dl ? 2 : 1; pos.push('при герое предметы задания: ' + items.join(', ')); }
+  if (giver && giver.dead) { score -= 3; neg.push('заказчик (' + giver.name + ') мёртв'); }
+  else if (giver && giver.here) { score += 1; pos.push('заказчик на месте'); }
+  if (!strong && !notes) { score -= 3; neg.push('с тех пор, как квест взят, по нему ничего не сделано'); }
   if (line) {
-    verdict = line.ok ? 'done' : 'failed';
-    why.push(line.ok ? (line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
-    score = line.ok ? 3 : -3;
+    // v0.9.6: a «Хроники» line is counted at its last stage — or when the story plainly got there although the stages lagged behind
+    // (the master forgot [QUEST step]): the line's creature beaten or talked down, or the story shows the work done
+    var beat = !!(st.flags && st.flags[line.L.id + '_beat']), ev = !line.ok && !line.L.plague && (score >= (line.n >= 1 ? 3 : 4) || (beat && score >= 1));
+    verdict = line.ok || ev ? 'done' : 'failed';
+    if (line.ok) why.push(line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»');
+    else if (ev) why = ['этапы отстали (сейчас ' + (line.n + 1) + ' из ' + line.m + '), но по истории дело сделано'].concat(beat ? ['противник линии повержен'] : [], pos);
+    else why = ['сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need].concat(neg);
+    score = line.ok ? 3 : ev ? score : -3;
   } else {
-    var pos = [], neg = [];
-    if (notes) { score += Math.min(3, notes); pos.push('дело продвигалось (' + (q.notes[q.notes.length - 1] || {}).s + ')'); }
-    if (ok.length) { score += Math.min(4, 1 + ok.length); if (okS.length) pos.push('в истории: «' + cut(okS[okS.length - 1], 90) + '»'); } // (a note is quoted once, above)
-    if (bad.length) { score -= Math.min(4, 1 + bad.length); neg.push(badS.length ? 'в истории: «' + cut(badS[badS.length - 1], 90) + '»' : 'дело не задалось (' + cut(bad[bad.length - 1], 90) + ')'); }
-    if (items.length) { var dl = QV.DELIVER_RE.test(lc(q.desc + ' ' + QV.title(q))); score += dl ? 2 : 1; pos.push('при герое предметы задания: ' + items.join(', ')); }
-    if (giver && giver.dead) { score -= 3; neg.push('заказчик (' + giver.name + ') мёртв'); }
-    else if (giver && giver.here) { score += 1; pos.push('заказчик на месте'); }
-    if (!strong && !notes) { score -= 3; neg.push('с тех пор, как квест взят, по нему ничего не сделано'); }
     verdict = score >= 2 ? 'done' : 'failed'; why = verdict === 'done' ? pos.concat(neg) : neg.concat(pos);
   }
   return { k: k, title: QV.title(q), verdict: verdict, score: score, strong: strong, why: why, facts: facts.slice(-10), ok: ok.slice(-4), bad: bad.slice(-4), line: line, giver: giver, items: items };
@@ -13945,7 +14020,7 @@ QV.tail = function (st, lite) {
   var L = ['[ДВИЖОК] СДАЧА КВЕСТА: игрок нажал «Сдать квест». В этом ходе реши, выполнен ли квест, по тому, что на самом деле было в истории.'];
   L.push('Квест «' + J.title + '» (id=' + ti.k + ')' + (J.line ? ', линия «Хроник»' : '') + ': ' + (q.desc ? clean(q.desc, lite ? 160 : 260) : 'цель не записана') + '.');
   var meta = []; if (J.giver) meta.push('заказчик: ' + J.giver.name + (J.giver.dead ? ' (мёртв)' : J.giver.here ? ' (здесь)' : ' (не здесь)')); if (q.day) meta.push('взят на ' + q.day + '-й день' + (q.where ? ', ' + clean(q.where, 60) : '')); if (meta.length) L.push(meta.join('; ') + '.');
-  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : 'только с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
+  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : J.line.ok ? 'уже сейчас (последний этап)' : 'с последнего этапа — или если по истории дело и так сделано, а этапы просто не отмечены (тогда суди по истории)') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
   var notes = (Array.isArray(q.notes) ? q.notes : []).slice(-4); if (notes.length) L.push('Записи о ходе: ' + notes.map(function (n) { return 'день ' + (n.d || '?') + ': ' + clean(n.s, 120); }).join(' / ') + '.');
   if (J.items.length) L.push('При герое предметы квеста: ' + J.items.join(', ') + '.');
   var fx = J.facts.filter(function (f) { return f.src !== 'note'; }).slice(lite ? -3 : -7);
@@ -13959,7 +14034,7 @@ QV.check = function (st, out) {
   var ti = QV.open(st); if (!ti || !out || !Array.isArray(out.apply)) return; var q = QV.quest(st, ti.k), ln = QV.line(st, q);
   out.apply = out.apply.filter(function (x) {
     if (!x || (x.k !== 'questdone' && x.k !== 'questfail')) return true; if ((G.QI ? G.QI.key(st, x.id) : x.id) !== ti.k) return true;
-    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
+    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out)) && !(!ln.L.plague && (ln.n >= ln.m - 2 || (QV.judge(st, ti.k) || {}).verdict === 'done'))) { /* v0.9.6: a line one stage short, or done by the story, is the master's call */ out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
     ti.by = 'master'; return true; });
 };
 // after the turn: the quest is closed whatever happened; the line in the story says how
@@ -14055,7 +14130,7 @@ G.MOCK.reply = function (msgs) {
   // v0.6.3.3: killing a named NPC outside a fight — Марта with the tag, Грета without it (the engine reads the death from the text)
   if (/(убиваю|прикончу|казню|зарежу)[^.]*март/.test(p)) return prose('Нож входит под рёбра. Марта Беззубая хватается за стойку, оседает на пол «Висельного гуся» и испускает дух.') + '\n[DEATH name="Марта Беззубая" how="зарезана героем в трактире"]\n' + notes('смерть Марты');
   if (/(убиваю|прикончу|казню|зарежу)[^.]*грет/.test(p)) return prose('Клинок находит щель в кольчуге. Грета оседает в пепел у ворот и испускает дух.') + '\n' + notes('смерть Греты');
-  if (/атак|бью|напад|убить|драк|меч|стреля|сражен/.test(p)) return prose('Сталь покидает ножны.') + '\n[COMBAT enemies=' + (turn % 3 === 0 ? 'bandit*2' : 'zombie,rat') + ' why="герой атаковал"]\n' + notes('бой');
+  if (/атак|бью|напад|убить|драк|меч|стреля|сражен/.test(p)) return prose('Сталь покидает ножны.') + '\n[COMBAT enemies=' + (turn % 3 === 0 ? 'bandit*2' : 'zombie') + ' why="герой атаковал"]\n' + notes('бой');
   if (/отдых|сплю|лагер|привал/.test(p)) return prose('Ты находишь угол, где не дует.') + '\n[REST ' + (turn % 4 === 0 ? 'long' : 'short') + ']\n' + acts(A) + '\n' + notes('отдых');
   if (/вернуться|снова|опять|ещё раз/.test(p)) return prose('Знакомое лицо узнаёт тебя.') + '\n[NPC id=greta rel=+1 note="вспомнила героя"]\n' + acts(A) + '\n' + notes('возврат');
   if (h === 4) return prose('Ты осматриваешься.') + '\n[ITEM +"Ржавый ключ с гербом"]\n[ITEM +plus1_sword]\n[GOLD +9999]\n[XP +5000]\n' + acts(A) + '\n' + notes('проверка клампа');

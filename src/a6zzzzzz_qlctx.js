@@ -10,7 +10,7 @@
       var n = Math.min(q.stage || 0, L.stages.length - 1), S = L.stages[n], fin = n === L.stages.length - 1;
       var ends = Object.keys(L.ends).map(function (e) { return e + ' — ' + L.ends[e].name + (lite ? '' : ' (' + L.ends[e].dm + ')'); }).join('; ');
       out.push('• Идёт «' + L.title + '» (id ' + k + '), этап ' + (n + 1) + '/' + L.stages.length + ': ' + S.goal + (S.where && S.where !== st.region ? ' Где: ' + G.QL.placeName(S.where) + '.' : '') +
-        ' Мастеру: ' + (lite ? cut(S.dm, 260) : S.dm) + (fin ? ' Это последний этап: когда герой решит дело — [QUEST done=' + k + ' end=<исход> note="как кончилось"].' : ' Этап пройден по сюжету → [QUEST step=' + k + ' note="что сделал герой"].') + ' Исходы: ' + ends + '.');
+        ' Мастеру: ' + (lite ? cut(S.dm, 260) : S.dm) + (fin ? ' Это последний этап: когда герой решит дело — [QUEST done=' + k + ' end=<исход> note="как кончилось"].' : ' Этап пройден по сюжету → [QUEST step=' + k + ' note="что сделал герой"]' + (lite ? '' : '; проскочил сразу несколько — [QUEST upd=' + k + ' stage=<номер этапа, на котором он теперь>]') + '.') + ' Исходы: ' + ends + '.');
     });
     here.forEach(function (L) { out.push('• Можно получить здесь: «' + L.title + '» (id ' + L.id + ', заказчик ' + (G.QL.giverName(L) || '—') + ', уровень героя от ' + L.lvl + '): ' + L.hook + ' Предлагай через людей и события, не навязывай; когда герой берётся — [QUEST add=' + L.id + ' title="' + L.title + '"] (описание, этапы и награду впишет движок).'); });
     if (!lite) G.QL.rumours(st, 2).forEach(function (L) { out.push('• Слух о работе в другом месте (можно обронить в разговоре, не настаивая): «' + L.title + '» — ' + G.QL.placeName(L.region) + ': ' + L.teaser); });
