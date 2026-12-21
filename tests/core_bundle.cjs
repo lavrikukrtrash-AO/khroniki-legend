@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.4';
+G.VERSION = '0.9.5';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -5577,8 +5577,28 @@ G.P.diceCap = function (expr, maxAvg) { var p = G.parseDice(expr); if (!p) retur
 // validate tags against state; returns {effects:[...], block: tag|null, notes, actions, rejected:[reasons]}
 G.P.pend = function (out, k, f) { return out.apply.filter(function (x) { return x.k === k; }).reduce(function (a, x) { return a + (f ? (x[f] || 0) : 1); }, 0); };
 G.P.m5 = function (st, out) { return !!(st.milestones.m5_cathedral || out.apply.some(function (x) { return x.k === 'milestone' && x.id === 'm5_cathedral'; })); };
+// v0.9.5: the plague finale opens once the story got far enough (not only after an exact m5 tag)
+G.P.plEnd = function (st, out) { return G.P.m5(st, out) || !!(G.QL && G.QL.plEndOk && G.QL.plEndOk(st, out)); };
+// [MILESTONE <id>]: v0.9.5 — a later milestone is accepted and passes the earlier ones (the master leads the story, the engine follows)
+G.P.milestone = function (st, out, raw) {
+  var QL = G.QL, mid = QL.plId(raw), all = QL.plIds(), i = all.indexOf(mid);
+  if (i < 0) { out.rejected.push('MILESTONE: нет такой вехи (' + String(raw || '').slice(0, 24) + ')'); return false; }
+  if (i <= QL.plReached(st, out)) { out.rejected.push('веха ' + mid + ' уже пройдена'); return false; }
+  var need = QL.plNeed(st, out, i); if (need) { out.rejected.push(need); return false; }
+  out.apply.push({ k: 'milestone', id: mid }); return true;
+};
+// [QUEST step/upd] on «Пепельный мор» moves its milestones; true = handled here
+G.P.plStep = function (st, out, id, to, note) {
+  if (!G.QL || !G.QL.plStepTo) return false; var k = G.QI.key(st, id), q = k ? st.quests[k] : null, L = q ? G.QL.get(q.line) : G.QL.match(id, '');
+  if (!L || !L.plague) return false; if (!q) { k = G.QL.plagueKey(st); q = k ? st.quests[k] : null; }
+  if (q && q.state !== 'active') return false;
+  var mid = G.QL.plStepTo(st, out, to); if (mid) G.P.milestone(st, out, mid); else if (!note) out.rejected.push('«Пепельный мор»: все вехи уже пройдены — развязка тегом [QUEST done=' + (k || G.QL.PLAGUE) + ' end=<исход>]');
+  if (note && k) out.apply.push({ k: 'questnote', id: k, note: note });
+  return true;
+};
 G.P.validate = function (st, tags) {
   var c = st.pc, out = { apply: [], block: null, actions: null, notes: null, rejected: [], end: null }, gold = 0, xp = 0, lvl = c.lvl;
+  try { if (G.QL && G.QL.plScan) Object.defineProperty(out, '_pl', { value: G.QL.plScan(st, tags), enumerable: false, writable: true }); } catch (e) {} // v0.9.5
   tags.forEach(function (t) {
     var a = t.args, p0 = a._pos[0] || '';
     switch (t.tag) {
@@ -5598,7 +5618,7 @@ G.P.validate = function (st, tags) {
         if (out.block) { out.rejected.push('лишний бой проигнорирован'); break; }
         var list = (a.enemies || a.враги || a.enemy || a._list && a._list.join(',') || a._pos.join(',')).split(/[,;|]+/), keys = [];
         list.forEach(function (s) { s = s.trim(); if (!s) return; var mm = s.match(/^(.+?)\s*[*x×]\s*(\d)$/i) || s.match(/^(\d)\s*[*x×]?\s*(.+)$/); var name = s, cnt = 1; if (mm) { if (/^\d$/.test(mm[1])) { cnt = +mm[1]; name = mm[2]; } else { name = mm[1]; cnt = +mm[2]; } } var k = G.P.monster(name); if (!k) { out.rejected.push('неизвестный враг «' + name + '» → заменён'); k = 'bandit'; } for (var i = 0; i < Math.min(cnt, 4); i++) keys.push(k); });
-        var ms = G.W.currentMilestone(st); keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth || (G.QL && G.QL.bossOk(st, k)))) { out.rejected.push('босс ещё не доступен'); return false; } /* v0.6.2d: a «Хроники» line opens its own boss at its stage */ return true; });
+        var ms = G.W.currentMilestone(st); keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth || (G.QL && (G.QL.bossOk(st, k) || G.QL.plBossOk(st, k, out))))) { out.rejected.push('босс ещё не доступен'); return false; } /* v0.6.2d: a «Хроники» line opens its own boss at its stage */ return true; });
         var budget = G.P.xpBudget(lvl), sum = 0, kept = [];
         keys.sort(function (x, y) { return (G.R.MONSTERS[y].boss ? 1 : 0) - (G.R.MONSTERS[x].boss ? 1 : 0); }).forEach(function (k) { var m = G.R.MONSTERS[k]; if (m.boss || sum + m.xp <= budget || !kept.length) { kept.push(k); sum += m.boss ? 0 : m.xp; } else out.rejected.push('слишком много врагов для уровня — лишние убраны'); });
         // v0.5.4: the first enemy was always kept, so a level-1 hero could meet a CR 2 chieftain (450 XP vs budget 100). A non-boss that alone is over twice the budget is swapped for the strongest non-boss within that cap.
@@ -5689,20 +5709,16 @@ G.P.validate = function (st, tags) {
       case 'REP': { var fct = String(a.faction || a.фракция || p0 || '').toLowerCase(); if (!G.W.factions[fct]) { var fk = Object.keys(G.W.factions).filter(function (k) { return G.P.norm(G.W.factions[k].name).indexOf(G.P.norm(fct).slice(0, 5)) >= 0 && fct.length >= 4; })[0]; fct = fk || ''; } if (!fct) break; out.apply.push({ k: 'rep', f: fct, d: G.clamp(G.P.int(a.delta || a.d || a._pos[1], 0), -1, 1) }); break; }
       case 'QUEST': { var qtx = function (v, n) { return G.QD ? G.QD.clean(v, n) : String(v || '').slice(0, n); }, qnote = qtx(a.note || a.заметка || a.outcome || a.итог, 160); // v0.6.1.2: desc / giver / progress notes / outcome
         if (a.add || a.new || a.новый) out.apply.push({ k: 'quest+', id: String(a.add || a.new || a.новый).slice(0, 24), title: (a.title || a.название || a._pos[0] || a.add || '').slice(0, 60), desc: qtx(a.desc || a.описание || a.goal || a.цель, 240), giver: qtx(a.giver || a.заказчик || a.от, 40) });
-        else if (a.done || a.готово) { var dqk = G.QI.key(st, String(a.done || a.готово)), dq = st.quests[dqk]; if (dq && dq.line === 'ql_plague' && dq.state === 'active' && !G.P.m5(st, out)) { out.rejected.push('«Пепельный мор» завершается только после вехи m5_cathedral'); break; } out.apply.push({ k: 'questdone', id: String(a.done || a.готово), note: qnote, end: String(a.end || a.исход || a.финал || '').slice(0, 40) }); }
-        else if (a.step || a.этап || a.next) out.apply.push({ k: 'queststage', id: String(a.step || a.этап || a.next), to: 'next', note: qnote }); // v0.6.2: «Хроники» quest lines
+        else if (a.done || a.готово) { var dqk = G.QI.key(st, String(a.done || a.готово)), dq = st.quests[dqk]; if (dq && dq.line === 'ql_plague' && dq.state === 'active' && !G.P.plEnd(st, out)) { out.rejected.push(G.QL.plEndWhy); break; } out.apply.push({ k: 'questdone', id: String(a.done || a.готово), note: qnote, end: String(a.end || a.исход || a.финал || '').slice(0, 40) }); }
+        else if (a.step || a.этап || a.next) { var sid = String(a.step || a.этап || a.next); if (!G.P.plStep(st, out, sid, 'next', qnote)) out.apply.push({ k: 'queststage', id: sid, to: 'next', note: qnote }); } // v0.6.2: «Хроники» quest lines
         else if (a.fail || a.провал) out.apply.push({ k: 'questfail', id: String(a.fail || a.провал), note: qnote });
-        else if (a.upd || a.update || a.обновить || a.note_for) { var qid0 = String(a.upd || a.update || a.обновить || a.note_for), qn = qnote || qtx(a.desc || a._pos[0], 160); if (a.stage != null && a.stage !== '') out.apply.push({ k: 'queststage', id: qid0, to: String(a.stage).slice(0, 6), note: qn }); else if (qn) out.apply.push({ k: 'questnote', id: qid0, note: qn }); }
+        else if (a.upd || a.update || a.обновить || a.note_for) { var qid0 = String(a.upd || a.update || a.обновить || a.note_for), qn = qnote || qtx(a.desc || a._pos[0], 160); if (a.stage != null && a.stage !== '') { if (!G.P.plStep(st, out, qid0, String(a.stage).slice(0, 6), qn)) out.apply.push({ k: 'queststage', id: qid0, to: String(a.stage).slice(0, 6), note: qn }); } else if (qn) out.apply.push({ k: 'questnote', id: qid0, note: qn }); }
         break; }
       case 'SCENE': { var rid = String(a.region || a.регион || p0 || '').toLowerCase(); if (!G.W.regions[rid] && G.W.ALIAS && G.W.ALIAS[rid]) rid = G.W.ALIAS[rid]; if (!G.W.regions[rid]) { var rk = Object.keys(G.W.regions); for (var i = 0; i < rk.length; i++) if (G.P.norm(G.W.regions[rk[i]].name).indexOf(G.P.norm(rid).slice(0, 5)) >= 0 && rid.length >= 4) rid = rk[i]; }
-        if (rid && G.W.regions[rid]) { if (rid === 'catacombs' && !st.milestones.m4_truth && !st.milestones.m3_threads && lvl < 8) { out.rejected.push('катакомбы пока закрыты сюжетом'); rid = st.region; } }
+        if (rid && G.W.regions[rid]) { if (rid === 'catacombs' && !st.milestones.m4_truth && !st.milestones.m3_threads && lvl < 8 && !(G.QL && G.QL.plCatacombsOk(st, out))) { out.rejected.push('катакомбы пока закрыты сюжетом'); rid = st.region; } }
         else rid = st.region;
         out.apply.push({ k: 'scene', region: rid, loc: (a.loc || a.place || a.место || a._pos[1] || '').slice(0, 60) }); break; }
-      case 'MILESTONE': { var mid = String(a.id || p0 || '').trim(); var cur = G.W.currentMilestone(st); var all = G.W.acts[0].milestones.map(function (m) { return m.id; });
-        if (all.indexOf(mid) < 0) { var f = all.filter(function (x) { return x.indexOf(mid) === 0 || mid.indexOf(x.split('_')[0]) === 0; }); mid = f[0] || ''; }
-        if (mid !== cur.id) { out.rejected.push('веха ' + mid + ' не текущая (' + cur.id + ')'); break; }
-        if (cur.needFlags && ['thread_olkhovka', 'thread_monastery', 'thread_barrows'].filter(function (k) { return st.flags[k]; }).length < cur.needFlags) { out.rejected.push('для вехи нужно пройти минимум две нити'); break; }
-        out.apply.push({ k: 'milestone', id: mid }); break; }
+      case 'MILESTONE': { G.P.milestone(st, out, a.id || p0); break; } // v0.9.5: catch-up, see G.P.milestone
       case 'CONDITION': { var add = a.add || (a.del || a.remove ? null : p0), del = a.del || a.remove || a.снять; var ck = function (s) { s = String(s || '').toLowerCase(); if (G.R.CONDITIONS[s]) return s; var k3 = Object.keys(G.R.CONDITIONS); for (var i = 0; i < k3.length; i++) if (G.P.norm(G.R.CONDITIONS[k3[i]]).indexOf(G.P.norm(s).slice(0, 5)) === 0) return k3[i]; return null; };
         if (add && ck(add)) out.apply.push({ k: 'cond+', c: ck(add) }); if (del && ck(del)) out.apply.push({ k: 'cond-', c: ck(del) }); break; }
       case 'REST': { var kind = /long|долг/i.test(p0 || a.type || '') ? 'long' : 'short'; if (kind === 'long' && st.turn - (st.lastLongRest || -99) < 4) { out.rejected.push('долгий отдых слишком часто'); break; } out.apply.push({ k: 'rest', kind: kind }); break; }
@@ -5711,7 +5727,7 @@ G.P.validate = function (st, tags) {
       case 'COMPANION': { var cmp = G.PT ? G.PT.parseTag(st, a, p0, out) : null; if (cmp) out.apply.push(cmp); break; } // v0.6.3
       case 'NOTES': out.notes = t.body.slice(0, 600); break;
       case 'SUMMARY': { var sm = t.body.replace(/\s+/g, ' ').trim(); if (sm.length >= 60) out.summary = sm.slice(0, 2400); break; }
-      case 'END': { var e = String(a.ending || a.id || p0 || '').toLowerCase(); if (!G.W.endings[e]) e = 'broken'; if (G.W.endings[e].sandbox && !G.P.WANT_END_RE.test(String(st.lastInput || ''))) { out.rejected.push('END: финал песочницы — только когда игрок сам хочет завершить историю (попроси эпилог)'); break; } if (G.W.endings[e].sandbox) { var mz = G.W.endingNeed(st, e); if (mz.length) { out.rejected.push('концовка ' + e + ' невозможна: нужно ' + mz.join(', ')); break; } out.end = e; break; } if (e === 'fallen') { out.end = e; break; } if (!G.P.m5(st, out)) { out.rejected.push('исход линии «Пепельный мор» — только после вехи m5_cathedral'); break; } out.apply.push({ k: 'plagueend', e: e }); break; } // v0.6.2d: the plague ending closes its line, the game goes on
+      case 'END': { var e = String(a.ending || a.id || p0 || '').toLowerCase(); if (!G.W.endings[e]) e = 'broken'; if (G.W.endings[e].sandbox && !G.P.WANT_END_RE.test(String(st.lastInput || ''))) { out.rejected.push('END: финал песочницы — только когда игрок сам хочет завершить историю (попроси эпилог)'); break; } if (G.W.endings[e].sandbox) { var mz = G.W.endingNeed(st, e); if (mz.length) { out.rejected.push('концовка ' + e + ' невозможна: нужно ' + mz.join(', ')); break; } out.end = e; break; } if (e === 'fallen') { out.end = e; break; } if (!G.P.plEnd(st, out)) { out.rejected.push(G.QL.plEndWhy); break; } out.apply.push({ k: 'plagueend', e: e }); break; } // v0.6.2d: the plague ending closes its line, the game goes on
     }
   });
   // v0.5.4: the night engine charges INTIMATE paid=N itself; a GOLD spend in the same reply would charge the hero twice
@@ -5792,17 +5808,16 @@ G.P.apply = function (st, v) {
       case 'questdone': case 'questfail': { var qk = G.QI.key(st, e.id), q = st.quests[qk]; if (q && q.state === 'active') { q.state = e.k === 'questdone' ? 'done' : 'failed'; q.endDay = st.day || 1; if (e.note) q.outcome = e.note; if (e.k === 'questdone') { var tk = G.QI.finish(st, qk); if (tk.length) ch.push('Отдано: ' + tk.join(', ')); if (q.line && G.QL) G.QL.finish(st, qk, e.end, ch); } else { G.QI.release(st, qk); if (q.line && G.QL) G.QL.failed(st, qk); } st.journal.push({ t: 'quest', s: (e.k === 'questdone' ? 'Выполнено: ' : 'Провалено: ') + q.title }); ch.push((e.k === 'questdone' ? 'выполнено: ' : 'провалено: ') + q.title); } break; }
       case 'mapreveal': { if (G.MAP && G.MAP.reveal(st, e.id)) { ch.push('🗺 На карте: ' + G.MAP.NODES[e.id].name); st.journal.push({ t: 'ms', s: 'Узнал о месте: ' + G.MAP.NODES[e.id].name + '.' }); } break; }
       case 'scene': { if (e.region !== st.region) { st.region = e.region; st.visited[e.region] = 1; ch.push('→ ' + G.W.regions[e.region].name); } if (e.loc) st.place = e.loc; break; }
-      case 'milestone': { st.milestones[e.id] = Math.max(1, st.turn || 0); // v0.6.1.2: a milestone on turn 0 used to read as «not reached»
-        var ms = G.W.acts[0].milestones.filter(function (m) { return m.id === e.id; })[0]; st.journal.push({ t: 'ms', s: 'Веха: ' + ms.title }); ch.push('ВЕХА: ' + ms.title); var ups2 = G.E.addXP(c, ms.xp); ch.push('+' + ms.xp + ' опыта'); ups2.forEach(function (u) { ch.push(G.E.upLabel(u)); st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); });
-        if (G.QL) { if (!G.QL.plagueKey(st)) G.QL.take(st, G.QL.PLAGUE, ch, true); G.QL.plagueSync(st, ch); } break; } // v0.6.2d: a milestone means the hero is on the plague line
+      case 'milestone': { var mi = G.QL.plIds().indexOf(e.id); if (mi >= 0) G.QL.plPass(st, mi, ch); break; } // v0.9.5: passes the earlier milestones too; a milestone means the hero is on the plague line
       case 'plagueend': { var pk = G.QL.take(st, G.QL.PLAGUE, ch, true), pq = pk && st.quests[pk]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, pk, e.e, ch); st.journal.push({ t: 'quest', s: 'Выполнено: ' + pq.title }); ch.push('выполнено: ' + pq.title); } break; }
       case 'cond+': { if (G.E.addCond(c, e.c)) ch.push('состояние: ' + G.R.CONDITIONS[e.c]); break; }
       case 'cond-': { if (G.E.delCond(c, e.c)) ch.push('снято: ' + G.R.CONDITIONS[e.c]); break; }
-      case 'rest': { if (e.kind === 'long') { G.E.longRest(c); if (st.div) st.div.miracles = 0; st.lastLongRest = st.turn; st.day++; if (G.QL && G.QL.plagueClock(st, ch)) ch.push('долгий отдых; часы мора ' + st.clock + '/' + G.W.clock.max); else ch.push('долгий отдых'); } else { G.E.shortRest(c).forEach(function (s) { ch.push(s); }); } break; }
+      case 'rest': { if (e.kind === 'long') { G.E.longRest(c); if (st.div) st.div.miracles = 0; st.lastLongRest = st.turn; st.day++; if (G.QL && G.QL.plagueClock(st, ch, 'rest')) ch.push('долгий отдых; часы мора ' + st.clock + '/' + G.W.clock.max); else ch.push('долгий отдых'); } else { G.E.shortRest(c).forEach(function (s) { ch.push(s); }); } break; }
       case 'outfit': { G.DR.applyTag(st, e, ch, v.rejected); break; } // v0.6.3
       case 'companion': { G.PT.applyTag(st, e, ch, v.rejected); break; } // v0.6.3
     }
   });
+  if (G.QL && G.QL.plagueFacts) G.QL.plagueFacts(st, ch); // v0.9.5: the hero walked into Velgrad / Сильвестр is dead
   if (v.notes) { st.dmNotes = v.notes; st.noteLog = (st.noteLog || []).concat([v.notes]).slice(-(G.PR.NOTES_KEEP || 4)); }
   if (v.actions) st.actions = v.actions;
   return ch;
@@ -6182,12 +6197,102 @@ G.QL.plagueFall = function (st, ch) {
   st.journal.push({ t: 'quest', s: 'Провалено: ' + q.title + ' — Вельград пал.' }); if (ch) ch.push('провалено: ' + q.title);
   return true;
 };
-// +1 on the plague clock (engine tick or a long rest); only while the line is active
-G.QL.plagueClock = function (st, ch) { if (!G.QL.plagueOn(st) || st.clock >= G.W.clock.max) return false; st.clock++; G.QL.plagueFall(st, ch); return true; };
+// +1 on the plague clock (engine tick or a long rest); only while the line is active.
+// v0.9.5: a long rest moves it only every second time, and once the truth about the Cup is known (m4) it stops one step short of the fall
+G.QL.plagueClock = function (st, ch, why) {
+  if (!G.QL.plagueOn(st) || st.clock >= G.W.clock.max) return false;
+  if (why === 'rest') { st.plRests = (st.plRests || 0) + 1; if (st.plRests % 2) return false; }
+  if (G.QL.plCapped(st)) return false;
+  st.clock++; G.QL.plagueFall(st, ch); return true;
+};
+// ---- v0.9.5: the plague line follows the story. A later milestone passes the earlier ones, entering the city passes m1, Сильвестр's death
+// passes them all, [QUEST step/upd] moves the line like [MILESTONE], and the boss, the catacombs and the finale open once the story got there
+G.QL.PL = { CITY: ['lower', 'sewers', 'upper', 'catacombs'], THREADS: { thread_olkhovka: 'olkhovka', thread_monastery: 'monastery', thread_barrows: 'barrows' } };
+G.QL.plIds = function () { return G.W.acts[0].milestones.map(function (m) { return m.id; }); };
+// the milestone a tag names: «m3_threads», «m3», «threads»
+G.QL.plId = function (s) {
+  s = String(s || '').trim().toLowerCase().replace(/^["«']|["»']$/g, ''); var all = G.QL.plIds(); if (!s) return ''; if (all.indexOf(s) >= 0) return s;
+  var f = all.filter(function (x) { var p = x.split('_'); return x.indexOf(s) === 0 || s.indexOf(p[0] + '_') === 0 || s === p[0] || (s.length >= 4 && p[1] === s); }); return f[0] || '';
+};
+// milestone ids and regions the tags of this reply mention (a SCENE or MILESTONE may come after the tag that needs it)
+G.QL.plScan = function (st, tags) {
+  var all = G.QL.plIds(), o = { max: -1, regions: [] };
+  (tags || []).forEach(function (t) {
+    var a = (t && t.args) || {}, p0 = (a._pos || [])[0] || '';
+    if (t.tag === 'MILESTONE') o.max = Math.max(o.max, all.indexOf(G.QL.plId(a.id || p0)));
+    else if (t.tag === 'SCENE') { var r = String(a.region || a.регион || p0 || '').toLowerCase(); if (!G.W.regions[r] && G.W.ALIAS && G.W.ALIAS[r]) r = G.W.ALIAS[r]; if (G.W.regions[r]) o.regions.push(r); }
+  });
+  return o;
+};
+// the furthest milestone reached (index, -1 = none), with the ones queued in this reply
+G.QL.plReached = function (st, out) {
+  var all = G.QL.plIds(), n = -1, m = st.milestones || {}; all.forEach(function (id, i) { if (m[id]) n = i; });
+  ((out && out.apply) || []).forEach(function (e) { if (e && e.k === 'milestone') n = Math.max(n, all.indexOf(e.id)); });
+  return n;
+};
+G.QL.plPend = function (out, test) { return !!out && (((out.apply || []).some(function (e) { return e && e.k === 'scene' && test(e.region); })) || (!!out._pl && out._pl.regions.some(test))); };
+// threads behind the hero: the thread flag, or he has been to the place
+G.QL.plThreads = function (st, out) {
+  var T = G.QL.PL.THREADS, v = st.visited || {}, f = st.flags || {};
+  return Object.keys(T).filter(function (k) { var r = T[k]; return f[k] || v[r] || st.region === r || G.QL.plPend(out, function (x) { return x === r; }) || ((out && out.apply) || []).some(function (e) { return e && e.k === 'flag' && e.key === k; }); }).length;
+};
+G.QL.plInCity = function (st, out) { var C = G.QL.PL.CITY, v = st.visited || {}; var inC = function (r) { return C.indexOf(r) >= 0; }; return inC(st.region) || C.some(function (r) { return v[r]; }) || G.QL.plPend(out, inC); };
+G.QL.plSilvestrDead = function (st) {
+  if ((st.flags || {}).silvestr_dead) return true; var d = st.dead && typeof st.dead === 'object' ? st.dead : {};
+  return Object.keys(d).some(function (k) { var r = d[k]; return !!r && (k === 'silvestr' || r.id === 'silvestr' || /архидьякон\s+сильвестр/i.test(String(r.name || ''))); });
+};
+// after the truth about the Cup the clock never reaches the fall: the finale stays playable
+G.QL.plCapped = function (st) { return G.QL.plReached(st) >= 3 && st.clock >= G.W.clock.max - 1; };
+// what a milestone still needs ('' = can be reached now). Only «Три нити» itself asks for two threads; a later milestone passes it anyway
+G.QL.plNeed = function (st, out, i) {
+  if (i === 2) { var n = G.QL.plThreads(st, out); if (n < 2) return 'для вехи «Три нити» нужно пройти минимум две нити из трёх (Ольховка, монастырь Святой Ирмы, курганы); пройдено: ' + n; }
+  return '';
+};
+// can the line be closed now? the story must have got far enough: «Три нити» or later, Сильвестр dead, the catacombs seen,
+// or the hero inside the city with two threads behind him
+G.QL.plEndOk = function (st, out) {
+  var n = Math.max(G.QL.plReached(st, out), out && out._pl ? out._pl.max : -1);
+  if (n >= 2 || G.QL.plSilvestrDead(st)) return true;
+  if ((st.visited || {}).catacombs || st.region === 'catacombs' || G.QL.plPend(out, function (r) { return r === 'catacombs'; })) return true;
+  return G.QL.plInCity(st, out) && G.QL.plThreads(st, out) >= 2;
+};
+G.QL.plEndWhy = '«Пепельный мор» ещё рано завершать: сначала пройти хотя бы две нити (Ольховка, монастырь Святой Ирмы, курганы), узнать правду о Чаше или спуститься в катакомбы';
+// the boss of the line can be fought once the hero is near him: «Три нити» passed, the Upper city or the catacombs, or the truth in this reply
+G.QL.plBossOk = function (st, k, out) {
+  if (k !== 'boss_silvestr') return false; var near = function (r) { return r === 'upper' || r === 'catacombs'; };
+  return G.QL.plReached(st, out) >= 2 || (out && out._pl && out._pl.max >= 3) || near(st.region) || G.QL.plPend(out, near);
+};
+// the catacombs open after «Нулевой больной» (or a later milestone in this reply)
+G.QL.plCatacombsOk = function (st, out) { return G.QL.plReached(st, out) >= 1 || (!!out && !!out._pl && out._pl.max >= 2); };
+// pass every milestone up to index i (journal, XP, the line's stage); returns how many were passed
+G.QL.plPass = function (st, i, ch) {
+  var ms = G.W.acts[0].milestones, c = st.pc, got = 0; if (!st.milestones) st.milestones = {}; i = Math.min(i, ms.length - 1);
+  for (var j = 0; j <= i; j++) {
+    var m = ms[j]; if (st.milestones[m.id]) continue; st.milestones[m.id] = Math.max(1, st.turn || 0); got++;
+    st.journal.push({ t: 'ms', s: 'Веха: ' + m.title }); if (ch) ch.push('ВЕХА: ' + m.title);
+    if (c && m.xp) { var ups = G.E.addXP(c, m.xp); if (ch) ch.push('+' + m.xp + ' опыта'); ups.forEach(function (u) { if (ch) ch.push(G.E.upLabel(u)); st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); }); }
+  }
+  if (got) { st.lastClockTick = st.turn || 0; if (!G.QL.plagueKey(st)) G.QL.take(st, G.QL.PLAGUE, ch, true); G.QL.plagueSync(st, ch); }
+  return got;
+};
+// facts the engine sees for itself: the hero is inside Velgrad (m1); Сильвестр is dead (everything up to m5)
+G.QL.plagueFacts = function (st, ch) {
+  if (!st || !st.pc || !G.QL.plagueOn(st)) return 0; var own = !ch, got = 0; ch = ch || [];
+  if (G.QL.plSilvestrDead(st)) got += G.QL.plPass(st, 4, ch);
+  else if (!(st.milestones || {}).m1_gate && G.QL.plInCity(st)) got += G.QL.plPass(st, 0, ch);
+  if (own && got && Array.isArray(st.log)) ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+  return got;
+};
+// [QUEST step=ql_plague] → the current milestone is reached; [QUEST upd=ql_plague stage=N] → the hero is now at stage N, so the
+// milestones before it are reached (stage N of the line = milestone N is the one being worked on). Returns the milestone id or ''
+G.QL.plStepTo = function (st, out, to) {
+  var all = G.QL.plIds(), n = G.QL.plReached(st, out), i = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? n + 1 : Math.floor(+to) - 2;
+  i = Math.min(i, all.length - 1); return i >= 0 && i > n ? all[i] : '';
+};
 // [QUEST step=<id>] (next stage) or [QUEST upd=<id> stage=N] (stage N, counted from 1); never backwards; the finale is [QUEST done]
 G.QL.advance = function (st, k, to, note, ch) {
   var q = st.quests[k], L = q && G.QL.get(q.line); if (!L || q.state !== 'active') return false;
-  if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves only by [MILESTONE <id>]
+  if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves by milestones (v0.9.5: [QUEST step/upd] become [MILESTONE] in validate)
   var last = L.stages.length - 1, cur = q.stage || 0, n = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? cur + 1 : Math.floor(+to) - 1;
   n = Math.min(n, last); if (n <= cur) { if (note) G.QL.note(q, st, note); return false; }
   q.stage = n; if (note) G.QL.note(q, st, note);
@@ -6229,6 +6334,16 @@ G.QL.rumours = function (st, n) { var here = G.QL.node(st.region), l = G.QL.LINE
 // the journal's «work people talk about»: lines of places the hero has been to, not taken yet
 G.QL.heard = function (st) { return G.QL.LINES.filter(function (L) { return !G.QL.owner(st, L.id) && st.visited && st.visited[L.region]; }); };
 G.QL.stageText = function (q) { var L = G.QL.get(q.line); if (!L) return ''; var n = Math.min(q.stage || 0, L.stages.length - 1); return 'этап ' + (n + 1) + ' из ' + L.stages.length + ': ' + L.stages[n].goal; };
+// v0.9.5: Сильвестр killed in a fight closes the way to the finale for good (the death register may not know the monster's name)
+(function () {
+  var _fin = G.C.finish;
+  G.C.finish = function (st) {
+    var cb = st && st.combat; try { if (cb && (cb.enemies || []).some(function (e) { return e && e.key === 'boss_silvestr' && e.dead; })) st.flags.silvestr_dead = '1'; } catch (x) { if (G.DEBUG) throw x; }
+    var res = _fin.apply(this, arguments);
+    try { if (st && st.flags && st.flags.silvestr_dead) G.QL.plagueFacts(st); } catch (x) { if (G.DEBUG) throw x; }
+    return res;
+  };
+})();
 
 // a6_prompt: the DM system prompt, few-shot turns and per-turn layered context.
 G.PR = {};
@@ -6281,12 +6396,12 @@ G.PR.SYSTEM = [
 '[DEATH name="Имя" how="как погиб"] — именной NPC умер (убит героем вне боя, казнён, погиб иначе). Смерть окончательна: движок вычеркнет его из живых. Не ставь для оглушённых, раненых и сбежавших.',
 '[QUEST add=<id> title="..." desc="1–2 предложения: что сделать, для кого и зачем, какая награда" giver="кто дал"] — новое задание (desc пиши всегда). [QUEST upd=<id> note="что выяснилось"] — заметка о ходе. [QUEST done=<id> note="чем кончилось"] / [QUEST fail=<id> note="..."] — завершить. Сюжетные задания «Хроник» (их этапы и исходы даны в контексте): [QUEST step=<id> note="что сделал герой"] — этап пройден; [QUEST done=<id> end=<исход> note="..."] — финал с одним из перечисленных исходов; награду за них выдаёт движок.',
 '[SCENE region=<id> loc="место"] — герой перешёл в другое место (id региона из справки).',
-'[MILESTONE <id>] — пройдена текущая веха линии «Пепельный мор» (одна из семи «Хроник»; только текущая веха из блока «Хроник»; движок сам запишет линию в журнал).',
+'[MILESTONE <id>] — пройдена веха линии «Пепельный мор» (одна из семи «Хроник»; обычно текущая из блока «Хроник»; если сюжет ушёл дальше — та, до которой дошло: пропущенные движок засчитает сам и запишет линию в журнал).',
 '[CONDITION add=<состояние>] / [CONDITION del=<состояние>] — poisoned, frightened, prone, plague, bleeding, exhausted, blinded.',
 '[REST short] / [REST long] — герой отдыхает (если герой ведёт линию «Пепельный мор», долгий отдых двигает её Часы мора).',
 '[OUTFIT wear=<стиль> col=<цвет>] — герой сам переоделся по ходу сцены (только когда игрок это сделал). Стили: tunic, robe, peasant, work, smith, coat, hunter, dark, cassock, healer, scholar, river, raider, rags; особые — noble, vestments, inquisitor, uniform — только если наряд есть в вещах (выдать его: [OUTFIT give=noble] или [ITEM +noble_attire]). Цвета: charcoal, black, grey, bone, brown, rust, ochre, wine, forest, teal, navy, violet. Во что одет герой — в «ВНЕШНОСТЬ ГЕРОЯ»; переодевание в меню движок сообщит сам.',
 '[COMPANION join="Имя"] — взрослый NPC САМ согласился идти с героем (по своей воле и причинам: долг, плата, дружба, общая цель; можно отказать или поставить условие). Не больше двух спутников. [COMPANION leave="Имя" why="почему"] — спутник уходит (обида, свои дела, смерть в сюжете). Спутников ведёшь ты: их реплики, характер, мнения; решения за героя они не принимают. В бою спутники действуют по правилам движка — не описывай их удары до итога боя.',
-'[END ending=<id>] — исход или финал. Исход линии «Пепельный мор»: fire|broken|cure|silence|vessel (только после вехи m5_cathedral; это исход одной линии, игра после него продолжается). Финал всей истории: king|tyrant|emperor|prophet|shadow|demigod|deity|legend — ТОЛЬКО когда игрок сам просит завершить историю/эпилог и движок подтвердит условия. Иначе игра продолжается бесконечно.',
+'[END ending=<id>] — исход или финал. Исход линии «Пепельный мор»: fire|broken|cure|silence|vessel (когда линия дошла до развязки — две нити, правда о Чаше, катакомбы или Сильвестр мёртв; это исход одной линии, игра после него продолжается). Финал всей истории: king|tyrant|emperor|prophet|shadow|demigod|deity|legend — ТОЛЬКО когда игрок сам просит завершить историю/эпилог и движок подтвердит условия. Иначе игра продолжается бесконечно.',
 '[BOND id=<id> delta=<-2..2>] — близость героя и ВЗРОСЛОГО именного NPC (флирт, подарок, спасение, доверие: плюс; грубость, давление, обман: минус). Для встреченного на ходу взрослого: [NPC name="Имя" age=<18+> note="кто"], затем [BOND name="Имя" age=<n> delta=1].',
 '[INTIMATE id=<id> paid=<золото>] — затемнение: ночь взрослых по обоюдному согласию (paid — только если герой заплатил; для встреченного на ходу: [INTIMATE name="Имя" age=<n>]). Движок проверит возраст, близость и золото сам.',
 '[ALIGN law=<-2..2> good=<-2..2> why="за что"] — поступок сдвигает мировоззрение героя (закон↔хаос, добро↔зло). Только за значимые поступки: милосердие/жертва → good+, жестокость/предательство невинных → good-, верность слову/закону → law+, обман/бунт/произвол → law-. Не каждый ход.',
@@ -6537,9 +6652,9 @@ G.PR.state = function (st) {
     var ends = Object.keys(L.ends).map(function (e) { return e + ' — ' + L.ends[e].name + (lite ? '' : ' (' + L.ends[e].dm + ')'); }).join('; ');
     return '• Идёт «' + L.title + '» (id ' + k + '), этап ' + (n + 1) + '/' + L.stages.length + '. Текущая веха: ' + cur.id + ' «' + cur.title + '»' + (all ? ' (пройдена — дело за развязкой)' : '') + ' — ' + cur.goal +
       (L.stages[n].where && L.stages[n].where !== st.region ? ' Где: ' + G.QL.placeName(L.stages[n].where) + '.' : '') + ' Мастеру: ' + (lite ? cut(cur.hint, 260) : cur.hint) +
-      ' Веху засчитывай тегом [MILESTONE ' + cur.id + '] (не QUEST step).' + (done.length ? ' Пройдено: ' + done.join(', ') + '.' : '') +
+      (all ? '' : ' Веху засчитывай тегом [MILESTONE ' + cur.id + '] (или [QUEST step=' + k + ']); если герой по сюжету уже дальше — ставь ту веху, до которой дошло, пропущенные движок засчитает сам.') + (done.length ? ' Пройдено: ' + done.join(', ') + '.' : '') +
       ' Часы мора ' + st.clock + '/' + ck.max + ' (тикают, пока линия идёт)' + (beat ? '; сейчас: ' + (lite ? cut(beat, 120) : beat) : '') + (next && !lite ? '; дальше: ' + next : '') + '.' +
-      ' Развязка — после вехи ' + ms[ms.length - 1].id + ': [QUEST done=' + k + ' end=<исход>] (или [END ending=<исход>]); игра после неё продолжается. Исходы: ' + ends + '.';
+      ' Развязка' + (G.QL.plEndOk && G.QL.plEndOk(st, null) ? ' уже доступна — когда герой решит судьбу города' : ' — когда сюжет дойдёт до неё (две нити, правда о Чаше, катакомбы или Сильвестр мёртв)') + ': [QUEST done=' + k + ' end=<исход>] (или [END ending=<исход>]); игра после неё продолжается. Исходы: ' + ends + '.';
   };
   var q0 = function (st, k) { return st.quests[k].stage || 0; };
   var base = G.PR.context;
@@ -7734,6 +7849,7 @@ G.DM.migrate = function (st) {
     if (pe) { var pq = st.quests[G.QL.plagueKey(st)]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, G.QL.plagueKey(st), pe, null); } st.ended = null; st.journal.push({ t: 'ms', s: 'Мор позади, но летопись продолжается: впереди другие легенды Вельмарки.' }); }
   }
   st.qlv = 1;
+  if (G.QL && G.QL.plagueFacts) { try { G.QL.plagueFacts(st); } catch (e) { if (G.DEBUG) throw e; } } // v0.9.5: old saves stuck at «этап 1» inside the city heal on load
   if (G.MAP) G.MAP.ensure(st); if (G.CT) G.CT.ensure(st); if (st.travelEnc) st.travelEnc = null; if (G.QI) G.QI.migrate(st); if (G.QD) G.QD.migrate(st); if (!st.npcp) st.npcp = {}; if (!st.npcMet) st.npcMet = {};
   if (G.MX && st.pc) G.MX.sanitize(st.pc); // v0.6.3: last, after the class lists are rebuilt
   st.v = 3; return st;
@@ -7743,9 +7859,11 @@ G.DM.migrate = function (st) {
 G.DM.TICK = 18;
 G.DM.tick = function (st) {
   if (st.combat) return; if (st.lastClockTick === undefined) st.lastClockTick = st.turn;
+  if (G.QL && G.QL.plagueFacts) G.QL.plagueFacts(st); // v0.9.5: the hero is inside Velgrad / Сильвестр is dead
   var last = Math.max(st.lastClockTick, st.lastLongRest || 0);
   if (st.turn - last < G.DM.TICK) return; st.lastClockTick = st.turn;
   if (G.QL && !G.QL.plagueOn(st)) return; // v0.6.2d: the plague clock runs only while the hero is on the «Пепельный мор» line
+  if (G.QL && G.QL.plCapped && G.QL.plCapped(st)) return; // v0.9.5: after the truth about the Cup the city does not fall on its own
   if (st.clock < G.W.clock.max) { st.clock++; var b = G.W.clock.beats[st.clock]; if (b) { st.journal.push({ t: 'ms', s: 'Мир меняется: ' + b }); st.log.push({ t: 'sys', s: '⏳ ' + b }); st.history.push({ role: 'user', content: '[ДВИЖОК] Мир сдвинулся сам по себе (часы мора ' + st.clock + '/' + G.W.clock.max + '): ' + b + ' Вплети это фоном, если уместно.' }); } if (G.QL) G.QL.plagueFall(st); else if (st.clock >= G.W.clock.max) st.flags.city_fallen = '1'; }
 };
 G.DM.slotInfo = function (slot) {
@@ -13743,8 +13861,8 @@ QV.can = function (st, k) {
 QV.line = function (st, q) {
   var L = q && q.line && G.QL ? G.QL.get(q.line) : null; if (!L) return null;
   var m = L.stages.length, n = Math.min(Math.max(0, Math.floor(+q.stage || 0)), m - 1);
-  var ok = L.plague ? !!(st.milestones && st.milestones.m5_cathedral) : n >= m - 1;
-  return { L: L, n: n, m: m, ok: ok, goal: L.stages[n].goal, need: L.plague ? 'вехи «Собор» (m5_cathedral)' : 'последнего этапа (' + m + ' из ' + m + ')' };
+  var ok = L.plague ? !!((st.milestones && st.milestones.m5_cathedral) || (G.QL.plEndOk && G.QL.plEndOk(st, null))) : n >= m - 1; // v0.9.5: the plague closes once the story got far enough
+  return { L: L, n: n, m: m, ok: ok, goal: L.stages[n].goal, need: L.plague ? 'двух нитей, правды о Чаше или катакомб' : 'последнего этапа (' + m + ' из ' + m + ')' };
 };
 QV.giver = function (st, q) {
   var name = String(q.giver || '').trim(); if (!name && q.line && G.QL) { var L = G.QL.get(q.line); name = L ? G.QL.giverName(L) : ''; } if (!name) return null;
@@ -13799,7 +13917,7 @@ QV.judge = function (st, k) {
   var score = 0, why = [], verdict;
   if (line) {
     verdict = line.ok ? 'done' : 'failed';
-    why.push(line.ok ? (line.L.plague ? 'собор пройден' : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
+    why.push(line.ok ? (line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
     score = line.ok ? 3 : -3;
   } else {
     var pos = [], neg = [];
@@ -13827,7 +13945,7 @@ QV.tail = function (st, lite) {
   var L = ['[ДВИЖОК] СДАЧА КВЕСТА: игрок нажал «Сдать квест». В этом ходе реши, выполнен ли квест, по тому, что на самом деле было в истории.'];
   L.push('Квест «' + J.title + '» (id=' + ti.k + ')' + (J.line ? ', линия «Хроник»' : '') + ': ' + (q.desc ? clean(q.desc, lite ? 160 : 260) : 'цель не записана') + '.');
   var meta = []; if (J.giver) meta.push('заказчик: ' + J.giver.name + (J.giver.dead ? ' (мёртв)' : J.giver.here ? ' (здесь)' : ' (не здесь)')); if (q.day) meta.push('взят на ' + q.day + '-й день' + (q.where ? ', ' + clean(q.where, 60) : '')); if (meta.length) L.push(meta.join('; ') + '.');
-  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно только ' + (J.line.L.plague ? 'после вехи m5_cathedral' : 'с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
+  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : 'только с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
   var notes = (Array.isArray(q.notes) ? q.notes : []).slice(-4); if (notes.length) L.push('Записи о ходе: ' + notes.map(function (n) { return 'день ' + (n.d || '?') + ': ' + clean(n.s, 120); }).join(' / ') + '.');
   if (J.items.length) L.push('При герое предметы квеста: ' + J.items.join(', ') + '.');
   var fx = J.facts.filter(function (f) { return f.src !== 'note'; }).slice(lite ? -3 : -7);
@@ -13841,7 +13959,7 @@ QV.check = function (st, out) {
   var ti = QV.open(st); if (!ti || !out || !Array.isArray(out.apply)) return; var q = QV.quest(st, ti.k), ln = QV.line(st, q);
   out.apply = out.apply.filter(function (x) {
     if (!x || (x.k !== 'questdone' && x.k !== 'questfail')) return true; if ((G.QI ? G.QI.key(st, x.id) : x.id) !== ti.k) return true;
-    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.m5(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
+    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
     ti.by = 'master'; return true; });
 };
 // after the turn: the quest is closed whatever happened; the line in the story says how

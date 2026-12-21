@@ -38,10 +38,10 @@ const reachAll = (st) => { st.flags.thread_olkhovka = 1; st.flags.thread_monaste
   ok(/ни одна не главная/.test(ctx), 'the block says no line is the main one');
   const lite = G.PR.buildLite(st, 'x').map(m => m.content).join('\n'); ok(/Текущая веха: m1_gate/.test(lite) && lite.length < 16000, 'lite prompt carries the plague line: ' + lite.length);
 
-  // ---- milestones move the stage; QUEST step does not
-  let r = run(st, '[QUEST step=ql_plague note="поговорил с Гретой"]'); ok(st.quests.ql_plague.stage === 0 && st.quests.ql_plague.notes.length === 1, 'QUEST step on the plague line keeps the note only');
-  r = run(st, '[MILESTONE m1_gate]'); ok(st.quests.ql_plague.stage === 1 && /этап 2 из 5/.test(r.ch), 'milestone moves the plague stage');
-  ok(/Текущая веха: m2_source/.test(G.PR.context(st)), 'context follows the milestone');
+  // ---- milestones move the stage; v0.9.5: QUEST step moves it too (the current milestone), the note is kept
+  let r = run(st, '[QUEST step=ql_plague note="поговорил с Гретой"]'); ok(st.quests.ql_plague.stage === 1 && st.milestones.m1_gate && st.quests.ql_plague.notes.length === 1, 'QUEST step on the plague line passes the current milestone and keeps the note');
+  r = run(st, '[MILESTONE m2_source]'); ok(st.quests.ql_plague.stage === 2 && /этап 3 из 5/.test(r.ch), 'milestone moves the plague stage');
+  ok(/Текущая веха: m3_threads/.test(G.PR.context(st)), 'context follows the milestone');
 
   // ---- a milestone off the line takes it; QUEST add binds with the right stage
   st = G.DM.newState(mk(), 3, { scenario: 'brodishche' }); ok(!G.QL.plagueKey(st), 'brodishche: plague not taken');
@@ -52,7 +52,7 @@ const reachAll = (st) => { st.flags.thread_olkhovka = 1; st.flags.thread_monaste
 
   // ---- endings: only after m5, they close the line and the game goes on
   st = G.DM.newState(mk(), 3);
-  r = run(st, '[END ending=cure]'); ok(!r.v.end && st.quests.ql_plague.state === 'active' && /m5_cathedral/.test(r.v.rejected.join()), 'END before m5 rejected');
+  r = run(st, '[END ending=cure]'); ok(!r.v.end && st.quests.ql_plague.state === 'active' && /ещё рано завершать/.test(r.v.rejected.join()), 'END before the story got there rejected');
   r = run(st, '[QUEST done=ql_plague end=cure]'); ok(st.quests.ql_plague.state === 'active' && r.v.rejected.length, 'QUEST done before m5 rejected');
   reachAll(st); ok(MS.every(id => st.milestones[id]) && st.quests.ql_plague.stage === 4, 'all milestones: last stage');
   const g0 = st.pc.gold; r = run(st, '[END ending=cure]');
@@ -74,7 +74,8 @@ const reachAll = (st) => { st.flags.thread_olkhovka = 1; st.flags.thread_monaste
   r = run(st, '[REST long]'); ok(st.clock === 0 && /долгий отдых/.test(r.ch) && !/часы мора/.test(r.ch), 'long rest off the line: no clock');
   st = G.DM.newState(mk(), 3); st.turn = 0;
   for (let i = 0; i < 40; i++) { st.turn++; G.DM.tick(st); } ok(st.clock === 2, 'on the plague line the clock ticks: ' + st.clock);
-  st.turn += 10; r = run(st, '[REST long]'); ok(st.clock === 3 && /часы мора 3\/8/.test(r.ch), 'long rest on the line moves the clock');
+  st.turn += 10; r = run(st, '[REST long]'); ok(st.clock === 2 && !/часы мора/.test(r.ch), 'v0.9.5: the first long rest does not move the clock');
+  st.turn += 10; r = run(st, '[REST long]'); ok(st.clock === 3 && /часы мора 3\/8/.test(r.ch), 'the second long rest on the line moves the clock');
   for (let i = 0; i < 200; i++) { st.turn++; G.DM.tick(st); }
   ok(st.clock === 8 && st.flags.city_fallen && st.quests.ql_plague.state === 'failed' && !st.ended, 'the fall fails the line, the game goes on');
   ok(/Вельград пал/.test(G.W.slice(st)) && !/Текущая веха/.test(G.PR.context(st)), 'after the fall: the world knows, the line is gone from the block');

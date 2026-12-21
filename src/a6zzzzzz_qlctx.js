@@ -25,9 +25,9 @@
     var ends = Object.keys(L.ends).map(function (e) { return e + ' — ' + L.ends[e].name + (lite ? '' : ' (' + L.ends[e].dm + ')'); }).join('; ');
     return '• Идёт «' + L.title + '» (id ' + k + '), этап ' + (n + 1) + '/' + L.stages.length + '. Текущая веха: ' + cur.id + ' «' + cur.title + '»' + (all ? ' (пройдена — дело за развязкой)' : '') + ' — ' + cur.goal +
       (L.stages[n].where && L.stages[n].where !== st.region ? ' Где: ' + G.QL.placeName(L.stages[n].where) + '.' : '') + ' Мастеру: ' + (lite ? cut(cur.hint, 260) : cur.hint) +
-      ' Веху засчитывай тегом [MILESTONE ' + cur.id + '] (не QUEST step).' + (done.length ? ' Пройдено: ' + done.join(', ') + '.' : '') +
+      (all ? '' : ' Веху засчитывай тегом [MILESTONE ' + cur.id + '] (или [QUEST step=' + k + ']); если герой по сюжету уже дальше — ставь ту веху, до которой дошло, пропущенные движок засчитает сам.') + (done.length ? ' Пройдено: ' + done.join(', ') + '.' : '') +
       ' Часы мора ' + st.clock + '/' + ck.max + ' (тикают, пока линия идёт)' + (beat ? '; сейчас: ' + (lite ? cut(beat, 120) : beat) : '') + (next && !lite ? '; дальше: ' + next : '') + '.' +
-      ' Развязка — после вехи ' + ms[ms.length - 1].id + ': [QUEST done=' + k + ' end=<исход>] (или [END ending=<исход>]); игра после неё продолжается. Исходы: ' + ends + '.';
+      ' Развязка' + (G.QL.plEndOk && G.QL.plEndOk(st, null) ? ' уже доступна — когда герой решит судьбу города' : ' — когда сюжет дойдёт до неё (две нити, правда о Чаше, катакомбы или Сильвестр мёртв)') + ': [QUEST done=' + k + ' end=<исход>] (или [END ending=<исход>]); игра после неё продолжается. Исходы: ' + ends + '.';
   };
   var q0 = function (st, k) { return st.quests[k].stage || 0; };
   var base = G.PR.context;

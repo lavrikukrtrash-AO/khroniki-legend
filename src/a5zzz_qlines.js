@@ -199,12 +199,102 @@ G.QL.plagueFall = function (st, ch) {
   st.journal.push({ t: 'quest', s: 'Провалено: ' + q.title + ' — Вельград пал.' }); if (ch) ch.push('провалено: ' + q.title);
   return true;
 };
-// +1 on the plague clock (engine tick or a long rest); only while the line is active
-G.QL.plagueClock = function (st, ch) { if (!G.QL.plagueOn(st) || st.clock >= G.W.clock.max) return false; st.clock++; G.QL.plagueFall(st, ch); return true; };
+// +1 on the plague clock (engine tick or a long rest); only while the line is active.
+// v0.9.5: a long rest moves it only every second time, and once the truth about the Cup is known (m4) it stops one step short of the fall
+G.QL.plagueClock = function (st, ch, why) {
+  if (!G.QL.plagueOn(st) || st.clock >= G.W.clock.max) return false;
+  if (why === 'rest') { st.plRests = (st.plRests || 0) + 1; if (st.plRests % 2) return false; }
+  if (G.QL.plCapped(st)) return false;
+  st.clock++; G.QL.plagueFall(st, ch); return true;
+};
+// ---- v0.9.5: the plague line follows the story. A later milestone passes the earlier ones, entering the city passes m1, Сильвестр's death
+// passes them all, [QUEST step/upd] moves the line like [MILESTONE], and the boss, the catacombs and the finale open once the story got there
+G.QL.PL = { CITY: ['lower', 'sewers', 'upper', 'catacombs'], THREADS: { thread_olkhovka: 'olkhovka', thread_monastery: 'monastery', thread_barrows: 'barrows' } };
+G.QL.plIds = function () { return G.W.acts[0].milestones.map(function (m) { return m.id; }); };
+// the milestone a tag names: «m3_threads», «m3», «threads»
+G.QL.plId = function (s) {
+  s = String(s || '').trim().toLowerCase().replace(/^["«']|["»']$/g, ''); var all = G.QL.plIds(); if (!s) return ''; if (all.indexOf(s) >= 0) return s;
+  var f = all.filter(function (x) { var p = x.split('_'); return x.indexOf(s) === 0 || s.indexOf(p[0] + '_') === 0 || s === p[0] || (s.length >= 4 && p[1] === s); }); return f[0] || '';
+};
+// milestone ids and regions the tags of this reply mention (a SCENE or MILESTONE may come after the tag that needs it)
+G.QL.plScan = function (st, tags) {
+  var all = G.QL.plIds(), o = { max: -1, regions: [] };
+  (tags || []).forEach(function (t) {
+    var a = (t && t.args) || {}, p0 = (a._pos || [])[0] || '';
+    if (t.tag === 'MILESTONE') o.max = Math.max(o.max, all.indexOf(G.QL.plId(a.id || p0)));
+    else if (t.tag === 'SCENE') { var r = String(a.region || a.регион || p0 || '').toLowerCase(); if (!G.W.regions[r] && G.W.ALIAS && G.W.ALIAS[r]) r = G.W.ALIAS[r]; if (G.W.regions[r]) o.regions.push(r); }
+  });
+  return o;
+};
+// the furthest milestone reached (index, -1 = none), with the ones queued in this reply
+G.QL.plReached = function (st, out) {
+  var all = G.QL.plIds(), n = -1, m = st.milestones || {}; all.forEach(function (id, i) { if (m[id]) n = i; });
+  ((out && out.apply) || []).forEach(function (e) { if (e && e.k === 'milestone') n = Math.max(n, all.indexOf(e.id)); });
+  return n;
+};
+G.QL.plPend = function (out, test) { return !!out && (((out.apply || []).some(function (e) { return e && e.k === 'scene' && test(e.region); })) || (!!out._pl && out._pl.regions.some(test))); };
+// threads behind the hero: the thread flag, or he has been to the place
+G.QL.plThreads = function (st, out) {
+  var T = G.QL.PL.THREADS, v = st.visited || {}, f = st.flags || {};
+  return Object.keys(T).filter(function (k) { var r = T[k]; return f[k] || v[r] || st.region === r || G.QL.plPend(out, function (x) { return x === r; }) || ((out && out.apply) || []).some(function (e) { return e && e.k === 'flag' && e.key === k; }); }).length;
+};
+G.QL.plInCity = function (st, out) { var C = G.QL.PL.CITY, v = st.visited || {}; var inC = function (r) { return C.indexOf(r) >= 0; }; return inC(st.region) || C.some(function (r) { return v[r]; }) || G.QL.plPend(out, inC); };
+G.QL.plSilvestrDead = function (st) {
+  if ((st.flags || {}).silvestr_dead) return true; var d = st.dead && typeof st.dead === 'object' ? st.dead : {};
+  return Object.keys(d).some(function (k) { var r = d[k]; return !!r && (k === 'silvestr' || r.id === 'silvestr' || /архидьякон\s+сильвестр/i.test(String(r.name || ''))); });
+};
+// after the truth about the Cup the clock never reaches the fall: the finale stays playable
+G.QL.plCapped = function (st) { return G.QL.plReached(st) >= 3 && st.clock >= G.W.clock.max - 1; };
+// what a milestone still needs ('' = can be reached now). Only «Три нити» itself asks for two threads; a later milestone passes it anyway
+G.QL.plNeed = function (st, out, i) {
+  if (i === 2) { var n = G.QL.plThreads(st, out); if (n < 2) return 'для вехи «Три нити» нужно пройти минимум две нити из трёх (Ольховка, монастырь Святой Ирмы, курганы); пройдено: ' + n; }
+  return '';
+};
+// can the line be closed now? the story must have got far enough: «Три нити» or later, Сильвестр dead, the catacombs seen,
+// or the hero inside the city with two threads behind him
+G.QL.plEndOk = function (st, out) {
+  var n = Math.max(G.QL.plReached(st, out), out && out._pl ? out._pl.max : -1);
+  if (n >= 2 || G.QL.plSilvestrDead(st)) return true;
+  if ((st.visited || {}).catacombs || st.region === 'catacombs' || G.QL.plPend(out, function (r) { return r === 'catacombs'; })) return true;
+  return G.QL.plInCity(st, out) && G.QL.plThreads(st, out) >= 2;
+};
+G.QL.plEndWhy = '«Пепельный мор» ещё рано завершать: сначала пройти хотя бы две нити (Ольховка, монастырь Святой Ирмы, курганы), узнать правду о Чаше или спуститься в катакомбы';
+// the boss of the line can be fought once the hero is near him: «Три нити» passed, the Upper city or the catacombs, or the truth in this reply
+G.QL.plBossOk = function (st, k, out) {
+  if (k !== 'boss_silvestr') return false; var near = function (r) { return r === 'upper' || r === 'catacombs'; };
+  return G.QL.plReached(st, out) >= 2 || (out && out._pl && out._pl.max >= 3) || near(st.region) || G.QL.plPend(out, near);
+};
+// the catacombs open after «Нулевой больной» (or a later milestone in this reply)
+G.QL.plCatacombsOk = function (st, out) { return G.QL.plReached(st, out) >= 1 || (!!out && !!out._pl && out._pl.max >= 2); };
+// pass every milestone up to index i (journal, XP, the line's stage); returns how many were passed
+G.QL.plPass = function (st, i, ch) {
+  var ms = G.W.acts[0].milestones, c = st.pc, got = 0; if (!st.milestones) st.milestones = {}; i = Math.min(i, ms.length - 1);
+  for (var j = 0; j <= i; j++) {
+    var m = ms[j]; if (st.milestones[m.id]) continue; st.milestones[m.id] = Math.max(1, st.turn || 0); got++;
+    st.journal.push({ t: 'ms', s: 'Веха: ' + m.title }); if (ch) ch.push('ВЕХА: ' + m.title);
+    if (c && m.xp) { var ups = G.E.addXP(c, m.xp); if (ch) ch.push('+' + m.xp + ' опыта'); ups.forEach(function (u) { if (ch) ch.push(G.E.upLabel(u)); st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); }); }
+  }
+  if (got) { st.lastClockTick = st.turn || 0; if (!G.QL.plagueKey(st)) G.QL.take(st, G.QL.PLAGUE, ch, true); G.QL.plagueSync(st, ch); }
+  return got;
+};
+// facts the engine sees for itself: the hero is inside Velgrad (m1); Сильвестр is dead (everything up to m5)
+G.QL.plagueFacts = function (st, ch) {
+  if (!st || !st.pc || !G.QL.plagueOn(st)) return 0; var own = !ch, got = 0; ch = ch || [];
+  if (G.QL.plSilvestrDead(st)) got += G.QL.plPass(st, 4, ch);
+  else if (!(st.milestones || {}).m1_gate && G.QL.plInCity(st)) got += G.QL.plPass(st, 0, ch);
+  if (own && got && Array.isArray(st.log)) ch.forEach(function (s) { st.log.push({ t: 'sys', s: s }); });
+  return got;
+};
+// [QUEST step=ql_plague] → the current milestone is reached; [QUEST upd=ql_plague stage=N] → the hero is now at stage N, so the
+// milestones before it are reached (stage N of the line = milestone N is the one being worked on). Returns the milestone id or ''
+G.QL.plStepTo = function (st, out, to) {
+  var all = G.QL.plIds(), n = G.QL.plReached(st, out), i = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? n + 1 : Math.floor(+to) - 2;
+  i = Math.min(i, all.length - 1); return i >= 0 && i > n ? all[i] : '';
+};
 // [QUEST step=<id>] (next stage) or [QUEST upd=<id> stage=N] (stage N, counted from 1); never backwards; the finale is [QUEST done]
 G.QL.advance = function (st, k, to, note, ch) {
   var q = st.quests[k], L = q && G.QL.get(q.line); if (!L || q.state !== 'active') return false;
-  if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves only by [MILESTONE <id>]
+  if (L.plague) { if (note) G.QL.note(q, st, note); return false; } // the plague line moves by milestones (v0.9.5: [QUEST step/upd] become [MILESTONE] in validate)
   var last = L.stages.length - 1, cur = q.stage || 0, n = (to === 'next' || to == null || to === '' || !isFinite(+to)) ? cur + 1 : Math.floor(+to) - 1;
   n = Math.min(n, last); if (n <= cur) { if (note) G.QL.note(q, st, note); return false; }
   q.stage = n; if (note) G.QL.note(q, st, note);
@@ -246,3 +336,13 @@ G.QL.rumours = function (st, n) { var here = G.QL.node(st.region), l = G.QL.LINE
 // the journal's «work people talk about»: lines of places the hero has been to, not taken yet
 G.QL.heard = function (st) { return G.QL.LINES.filter(function (L) { return !G.QL.owner(st, L.id) && st.visited && st.visited[L.region]; }); };
 G.QL.stageText = function (q) { var L = G.QL.get(q.line); if (!L) return ''; var n = Math.min(q.stage || 0, L.stages.length - 1); return 'этап ' + (n + 1) + ' из ' + L.stages.length + ': ' + L.stages[n].goal; };
+// v0.9.5: Сильвестр killed in a fight closes the way to the finale for good (the death register may not know the monster's name)
+(function () {
+  var _fin = G.C.finish;
+  G.C.finish = function (st) {
+    var cb = st && st.combat; try { if (cb && (cb.enemies || []).some(function (e) { return e && e.key === 'boss_silvestr' && e.dead; })) st.flags.silvestr_dead = '1'; } catch (x) { if (G.DEBUG) throw x; }
+    var res = _fin.apply(this, arguments);
+    try { if (st && st.flags && st.flags.silvestr_dead) G.QL.plagueFacts(st); } catch (x) { if (G.DEBUG) throw x; }
+    return res;
+  };
+})();

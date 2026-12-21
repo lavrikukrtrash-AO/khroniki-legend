@@ -41,8 +41,8 @@ QV.can = function (st, k) {
 QV.line = function (st, q) {
   var L = q && q.line && G.QL ? G.QL.get(q.line) : null; if (!L) return null;
   var m = L.stages.length, n = Math.min(Math.max(0, Math.floor(+q.stage || 0)), m - 1);
-  var ok = L.plague ? !!(st.milestones && st.milestones.m5_cathedral) : n >= m - 1;
-  return { L: L, n: n, m: m, ok: ok, goal: L.stages[n].goal, need: L.plague ? 'вехи «Собор» (m5_cathedral)' : 'последнего этапа (' + m + ' из ' + m + ')' };
+  var ok = L.plague ? !!((st.milestones && st.milestones.m5_cathedral) || (G.QL.plEndOk && G.QL.plEndOk(st, null))) : n >= m - 1; // v0.9.5: the plague closes once the story got far enough
+  return { L: L, n: n, m: m, ok: ok, goal: L.stages[n].goal, need: L.plague ? 'двух нитей, правды о Чаше или катакомб' : 'последнего этапа (' + m + ' из ' + m + ')' };
 };
 QV.giver = function (st, q) {
   var name = String(q.giver || '').trim(); if (!name && q.line && G.QL) { var L = G.QL.get(q.line); name = L ? G.QL.giverName(L) : ''; } if (!name) return null;
@@ -97,7 +97,7 @@ QV.judge = function (st, k) {
   var score = 0, why = [], verdict;
   if (line) {
     verdict = line.ok ? 'done' : 'failed';
-    why.push(line.ok ? (line.L.plague ? 'собор пройден' : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
+    why.push(line.ok ? (line.L.plague ? (st.milestones && st.milestones.m5_cathedral ? 'собор пройден' : 'сюжет мора дошёл до развязки') : 'дело дошло до последнего этапа: «' + line.goal.replace(/\.$/, '') + '»') : 'сейчас этап ' + (line.n + 1) + ' из ' + line.m + ' («' + line.goal.replace(/\.$/, '') + '»), а засчитать можно только с ' + line.need);
     score = line.ok ? 3 : -3;
   } else {
     var pos = [], neg = [];
@@ -125,7 +125,7 @@ QV.tail = function (st, lite) {
   var L = ['[ДВИЖОК] СДАЧА КВЕСТА: игрок нажал «Сдать квест». В этом ходе реши, выполнен ли квест, по тому, что на самом деле было в истории.'];
   L.push('Квест «' + J.title + '» (id=' + ti.k + ')' + (J.line ? ', линия «Хроник»' : '') + ': ' + (q.desc ? clean(q.desc, lite ? 160 : 260) : 'цель не записана') + '.');
   var meta = []; if (J.giver) meta.push('заказчик: ' + J.giver.name + (J.giver.dead ? ' (мёртв)' : J.giver.here ? ' (здесь)' : ' (не здесь)')); if (q.day) meta.push('взят на ' + q.day + '-й день' + (q.where ? ', ' + clean(q.where, 60) : '')); if (meta.length) L.push(meta.join('; ') + '.');
-  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно только ' + (J.line.L.plague ? 'после вехи m5_cathedral' : 'с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
+  if (J.line) L.push('Этапы: сейчас ' + (J.line.n + 1) + ' из ' + J.line.m + ' — «' + J.line.goal + '». Засчитать можно ' + (J.line.L.plague ? (J.line.ok ? 'уже сейчас (сюжет дошёл до развязки)' : 'только когда пройдены две нити, узнана правда о Чаше или герой спустился в катакомбы') : 'только с последнего этапа') + '. Исходы (end=): ' + Object.keys(J.line.L.ends).map(function (e) { return e + ' — ' + J.line.L.ends[e].name; }).join('; ') + '.');
   var notes = (Array.isArray(q.notes) ? q.notes : []).slice(-4); if (notes.length) L.push('Записи о ходе: ' + notes.map(function (n) { return 'день ' + (n.d || '?') + ': ' + clean(n.s, 120); }).join(' / ') + '.');
   if (J.items.length) L.push('При герое предметы квеста: ' + J.items.join(', ') + '.');
   var fx = J.facts.filter(function (f) { return f.src !== 'note'; }).slice(lite ? -3 : -7);
@@ -139,7 +139,7 @@ QV.check = function (st, out) {
   var ti = QV.open(st); if (!ti || !out || !Array.isArray(out.apply)) return; var q = QV.quest(st, ti.k), ln = QV.line(st, q);
   out.apply = out.apply.filter(function (x) {
     if (!x || (x.k !== 'questdone' && x.k !== 'questfail')) return true; if ((G.QI ? G.QI.key(st, x.id) : x.id) !== ti.k) return true;
-    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.m5(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
+    if (x.k === 'questdone' && ln && !ln.ok && !(ln.L.plague && G.P.plEnd(st, out))) { out.rejected.push('QUEST: «' + QV.title(q) + '» нельзя засчитать — сейчас этап ' + (ln.n + 1) + ' из ' + ln.m + ', а засчитать можно только с ' + ln.need); return false; }
     ti.by = 'master'; return true; });
 };
 // after the turn: the quest is closed whatever happened; the line in the story says how

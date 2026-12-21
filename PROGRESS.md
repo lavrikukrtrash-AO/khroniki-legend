@@ -189,6 +189,42 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.5 — «Пепельный мор» follows the story (versionCode 42)
+- Report: «Квест про мор в Вельграде поломан походу, не хочет нормально проходится».
+- Reproduced with a realistic master (the story moves, the tags are imperfect, long rests at night). The line stayed at «этап 1»
+  for the whole story, and from the gate start it was even failed («Вельград пал») while the story was saving the city.
+- Causes:
+  - A milestone was accepted only as an exact `[MILESTONE <current>]`, in strict order. Entering the city by `[SCENE region=lower]`
+    did not count as m1, so every later milestone was refused as «не текущая (m1_gate)».
+  - `[QUEST step=ql_plague]` and `[QUEST upd stage=N]` were silently ignored on this line.
+  - The catacombs, the boss Сильвестр and the finale (`[QUEST done]`, `[END]`, «Сдать квест») were all locked behind the stuck
+    milestones (m3/m4/m5).
+  - «Три нити» needed exact `[FLAG thread_*]` tags.
+  - The clock: +1 per long rest and every 18 turns; 8 → the line failed.
+- Engine (`src/a5zzz_qlines.js`, `src/a5_protocol.js`, `src/a8_dm.js`):
+  - The hero inside Velgrad (lower/sewers/upper/catacombs, visited or now) passes m1 by itself: each turn, after travel, on load.
+  - A later milestone is accepted and passes the earlier ones (journal, XP, stage). An earlier one is refused as «уже пройдена».
+    Only «Три нити» itself still asks for two threads, and a thread counts by its flag or by a visit to the place.
+  - `[QUEST step=ql_plague]` passes the current milestone; `[QUEST upd=ql_plague stage=N]` means «now at stage N». A step on a line
+    not taken yet takes it.
+  - Сильвестр dead (the death register, or `boss_silvestr` killed in a fight → `flags.silvestr_dead`) passes every milestone.
+  - The finale opens once the story got far (`G.QL.plEndOk`): «Три нити» or later, Сильвестр dead, the catacombs seen, or two
+    threads with the hero inside the city. The same rule for `[QUEST done]`, `[END]` and «Сдать квест»; a refusal says what is
+    missing.
+  - The boss can be fought after «Три нити», in the Upper city or the catacombs; the catacombs open after «Нулевой больной». Tags
+    later in the same reply count (`G.QL.plScan`).
+  - The clock: a long rest moves it every second time; a milestone resets the 18-turn timer; after «Правда о Чаше» it stops one
+    step short of the fall. Without the truth the fall still comes, and a failed line is left alone.
+  - The master's context and SYSTEM say that `[QUEST step]` works, that skipped milestones are counted, and whether the finale is
+    open now.
+- Old saves: on load a save stuck at «этап 1» inside the city moves to stage 2; any later milestone the master tags catches up.
+- Tests:
+  - `tests/v095.test.cjs` (89 checks): the reported story from «Сорок сестёр» to the broken Cup; catch-up; «Три нити»; step/upd;
+    the finale gate; the boss and the catacombs; Сильвестр's death; the clock; old saves; the context.
+  - `tests/v095.browser.mjs` (15 checks): an old save heals on load; the master's turns move the line with «ВЕХА» chips; «Сдать
+    квест» on the plague is counted; no fall; 360 px; no page errors.
+  - `v062d` now expects `[QUEST step]` to move the line, the new finale refusal and a clock tick every second long rest.
+
 ## v0.9.4 — «Книга хроники» hidden from the screen (versionCode 41)
 - Request (with two screenshots of «Журнал → Сюжет»: the chapter list and chapter 18 showing `text="Жрица Ирис вернулась…"`):
   «Это лучше скрыть с интерфейса».
