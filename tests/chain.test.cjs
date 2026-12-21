@@ -59,7 +59,7 @@ const notes = []; G.LLM.status = (k) => notes.push(k);
   ok(st2.log.filter(l => l.t === 'dm').length >= 2 && !/SUCCESS|FAIL|\[/.test(st2.log.filter(l => l.t === 'dm').map(l => l.s).join('')), 'log clean of tags');
   ok(st2.history.slice(-3).map(m => m.role).join() === 'assistant,user,assistant', 'history keeps assistant/user/assistant');
   // 9. in-turn summary: asked when history is long, taken from [SUMMARY], history trimmed, no extra request
-  reset(); const st3 = G.DM.newState(G.clone(pc), 3); for (let i = 0; i < 14; i++) st3.history.push({ role: 'user', content: 'Игрок: a' + i }, { role: 'assistant', content: 'Мастер ' + i }); st3.history.push({ role: 'user', content: 'Игрок: дальше' });
+  reset(); const st3 = G.DM.newState(G.clone(pc), 3); const pairs = Math.ceil((G.PR.K + (G.MEM ? G.MEM.EVERY : G.DM.SUMMARY_EVERY)) / 2) + 1; for (let i = 0; i < pairs; i++) st3.history.push({ role: 'user', content: 'Игрок: a' + i }, { role: 'assistant', content: 'Мастер ' + i }); st3.history.push({ role: 'user', content: 'Игрок: дальше' });
   let asked = false; script = (cfg, b) => { asked = /Попутно обнови летопись/.test(b.messages[b.messages.length - 1].content); return { ok: true, text: TEXT + '\n[SUMMARY ' + 'Герой пришёл к Воротам Скорби, говорил с Гретой, обещал найти вора трупов; Тиша знает лаз; мор растёт.' + ']' }; };
   await G.DM.player(st3, 'дальше', hooks({ llm: (m, o, onD) => G.LLM.chat(m, Object.assign({}, o, { onDelta: onD })) }));
   ok(asked && calls.length === 1 && /Грет/.test(st3.summary) && st3.history.length <= G.PR.K + 1, 'summary merged into the turn (calls=' + calls.length + ', hist=' + st3.history.length + ')');

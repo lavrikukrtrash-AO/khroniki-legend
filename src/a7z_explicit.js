@@ -5,7 +5,7 @@ G.LLM.EXPLICIT = {
   // ordered by prose quality first, latency second (user preference): paid deepseek, glm, mistral-small, aion, then the best free model.
   // If paid credits run out (402/429) the paid rungs fail fast and the free rungs answer.
   models: ['deepseek/deepseek-v4.1-flash', 'z-ai/glm-5.3-flash', 'mistralai/mistral-small-2603', 'aion-labs/aion-3.0-mini', 'nvidia/nemotron-3-ultra-550b-a55b:free'],
-  timeout: 110000, maxTokens: 1800
+  timeout: 110000, maxTokens: 3000 // v0.6.2: was 1800 — reasoning models spent part of it on thinking and the scene ended mid-sentence
 };
 G.LLM.explicitStats = [];
 G.LLM.explicitOnce = function (model, messages) {
@@ -24,7 +24,7 @@ G.LLM.explicit = async function (messages, deadline) {
   for (var i = 0; i < G.LLM.EXPLICIT.models.length; i++) {
     if (deadline && Date.now() > deadline) { why.push('время вышло'); break; }
     var m = G.LLM.EXPLICIT.models[i], t0 = Date.now(), r = await G.LLM.explicitOnce(m, messages);
-    var t = r.ok ? G.EX.clean(r.text) : '', bad = r.ok ? G.EX.check(t) : [String(r.error || 'ошибка').slice(0, 60)];
+    var t = r.ok ? G.EX.clean(G.LLM.CUT_FIN.test(String(r.finish || '')) || (r.finish === 'EOF' && !G.LLM.looksDone(r.text)) ? G.LLM.tidyCut(r.text) : r.text) : '', bad = r.ok ? G.EX.check(t) : [String(r.error || 'ошибка').slice(0, 60)];
     G.LLM.explicitStats.push({ model: m, ok: !!r.ok && !bad.length, ms: Date.now() - t0, err: bad.join('; ').slice(0, 80) });
     if (r.ok && !bad.length) return { ok: true, text: t, model: m };
     why.push(m + ': ' + bad.join('; '));
@@ -35,7 +35,7 @@ G.LLM.explicit = async function (messages, deadline) {
 G.EX = {};
 G.EX.BUDGET = 300000; // total time for the explicit model chain on one scene
 G.EX.SYSTEM = [
-'Ты — автор взрослой прозы и пишешь одну сцену для текстовой игры «Мор и Ладан» (мрачное тёмное фэнтези: чума, грязь, голод, вера). Только по-русски.',
+'Ты — автор взрослой прозы и пишешь одну сцену для текстовой игры «Хроники Легенд» (мрачное тёмное фэнтези: чума, грязь, голод, вера). Только по-русски.',
 'ГОЛОС: литературная, тёмная, чувственная проза, серьёзная по тону; герой — во втором лице, настоящее время («ты»). Партнёр говорит своим голосом.',
 'УЧАСТНИКИ: только совершеннолетние взрослые. Все участники сцены — взрослые, и близость происходит по их взаимному, добровольному и ясному согласию.',
 'ОТКРОВЕННОСТЬ: это откровенная эротическая сцена для взрослых. Опиши саму близость подробно и прямо: тела, прикосновения, ласки, сам акт — с анатомическими подробностями и прямой лексикой (грудь, соски, бёдра, член, лоно, клитор и т. п.), ритм, ощущения, звуки. Никаких эвфемизмов, многоточий, «что было дальше» и затемнений; не перескакивай через сам акт и не заменяй его намёком. Веди сцену от первого касания до завершения. Без пошлого фарса.',
@@ -44,7 +44,7 @@ G.EX.SYSTEM = [
 ].join('\n');
 G.EX.npcInfo = function (st, e) {
   if (e.id && G.W.npcs[e.id]) { var n = G.W.npcs[e.id]; return { name: n.name, age: n.age, adult: !!n.adult, role: n.role, voice: n.voice }; }
-  var mi = (st.minor || {})[e.name] || {}; var ag = e.age || mi.age || 0; return { name: e.name, age: ag, adult: ag >= 18, role: mi.note || 'встреченный на пути человек', voice: '' };
+  var mi = (st.minor || {})[e.name] || {}; var ag = e.age || mi.age || 0, told = G.NP.toldAge ? G.NP.toldAge(st, e.name) : 0; if (told > 0 && told < 18) ag = told; return { name: e.name, age: ag, adult: ag >= 18, role: mi.note || 'встреченный на пути человек', voice: '' };
 };
 // engine-side gate: only a validated INTIMATE effect, toggle ON, adults verified again here, no coercion in the player's words
 G.EX.eligible = function (st, e) {

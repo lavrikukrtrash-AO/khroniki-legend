@@ -1,7 +1,7 @@
 #!/bin/bash
 # Prints only FOUND / NOT FOUND (never a key). Checks the Gemini key and the OpenRouter key: full key, first/last 16 chars, reversed, base64.
 # Scans the unzipped APK (all files incl. dex strings, assets, resources) and the project tree.
-APK=$1; [ -z "$APK" ] && APK=/workspace/dnd-quest/release/Mor-i-Ladan-v0.6.1.apk
+APK=$1; [ -z "$APK" ] && APK=/workspace/dnd-quest/release/Khroniki-Legend-v0.6.2.apk
 TMP="$(mktemp -d)"; trap 'rm -rf "$TMP"' EXIT
 unzip -q -o "$APK" -d "$TMP/apk" 2>/dev/null
 for f in "$TMP"/apk/*.dex; do strings -a -n 6 "$f" > "$f.strings" 2>/dev/null; done

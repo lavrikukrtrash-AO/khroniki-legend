@@ -92,7 +92,7 @@ G.N.itemInfo = function (it) {
   if (d.saveAdv) L.push('Преимущество на спасброски от ' + d.saveAdv.map(function (x) { return G.N.ADV_RU[x] || x; }).join(' и '));
   if (d.skillAdv) L.push('Преимущество на проверки: ' + d.skillAdv.map(function (x) { return G.R.SKILLS[x][0]; }).join(', '));
   if (d.charges) L.push('Заряды: ' + (it.ch === undefined ? d.charges : it.ch) + '/' + d.charges + (d.heal ? ' · каждый лечит ' + d.heal : '') + ' · восстанавливаются после долгого отдыха');
-  var sk = G.IS.slotKind(it); if (sk) L.push('Слот: ' + ({ weapon: 'рука (лёгкое — можно во вторую)', armor: 'доспех', shield: 'щит', ring: 'кольцо (2 места)', neck: 'шея', cloak: 'плащ' })[sk] + (d.attune ? ' · нужна настройка (не больше 3)' : ''));
+  var sk = G.IS.slotKind(it); if (sk) L.push('Слот: ' + ({ weapon: 'рука (лёгкое — можно во вторую)', armor: 'доспех', shield: 'щит', ring: 'кольцо (2 места)', neck: 'шея', cloak: 'плащ', clothes: 'одежда (одна; меняется в «Гардеробе»)' })[sk] + (d.attune ? ' · нужна настройка (не больше 3)' : ''));
   if (it.stolen) L.push('Краденое: купит только скупщик');
   inf.lines = L; inf.price = G.IS.value(it); inf.name = G.N.itemName(it); if (it.desc && !inf.what) inf.what = it.desc;
   return inf;

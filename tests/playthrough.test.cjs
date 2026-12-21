@@ -1,4 +1,4 @@
-// Automated playthroughs with the mock DM: several seeds x classes must reach an act ending.
+// Automated playthroughs with the mock DM: several seeds x classes must reach an ending of the «Пепельный мор» line (v0.6.2d: it no longer ends the game).
 const G = require('./core_bundle.cjs');
 const { hooks } = require('./botlib.cjs')(G);
 G.LLM.mock = (m) => G.MOCK.reply(m);
@@ -12,7 +12,8 @@ const scripted = ['подхожу к капитану и пытаюсь угов
     const pc = G.E.newChar({ name: 'Бот ' + seed, race, cls, bg, base: G.E.suggestArray(cls, [15, 14, 13, 12, 10, 8]), skills: G.R.CLASSES[cls].skillList.slice(0, G.R.CLASSES[cls].skillN) });
     const st = G.DM.newState(pc, seed);
     let t = 0;
-    while (!st.ended && t < 120) {
+    const fin = () => st.ended || (st.flags.plague_end ? 'ql_plague:' + st.flags.plague_end : '');
+    while (!fin() && t < 120) {
       t++;
       const ms = G.W.currentMilestone(st);
       let txt = (t % 5 === 0) ? scripted[(t / 5 + seed) % scripted.length] : (st.actions[(t + seed) % st.actions.length] || 'осматриваюсь');
@@ -26,11 +27,11 @@ const scripted = ['подхожу к капитану и пытаюсь угов
       if (st.pc.lvl > 5 || st.pc.gold > 2000) { console.log('CAP VIOLATION', st.pc.lvl, st.pc.gold); process.exit(1); }
     }
     totalTurns += t;
-    if (st.ended && st.ended !== 'fallen') reached++; else if (st.ended === 'fallen') deaths++;
-    stats.push(cls + '/' + race + ' s' + seed + ': ' + (st.ended || 'NO END') + ' turns=' + t + ' lvl=' + st.pc.lvl + ' hp=' + st.pc.hp + '/' + st.pc.hpMax + ' repairs=' + (st.repairs || 0) + ' journal=' + st.journal.length);
+    if (st.ended === 'fallen') deaths++; else if (st.flags.plague_end && !st.ended) { reached++; const pq = st.quests[G.QL.plagueKey(st)]; if (!pq || pq.state !== 'done' || !pq.qlPaid) { console.log('PLAGUE LINE NOT CLOSED', JSON.stringify(pq)); process.exit(1); } }
+    stats.push(cls + '/' + race + ' s' + seed + ': ' + (fin() || 'NO END') + ' turns=' + t + ' lvl=' + st.pc.lvl + ' hp=' + st.pc.hp + '/' + st.pc.hpMax + ' repairs=' + (st.repairs || 0) + ' journal=' + st.journal.length);
   }
   console.log(stats.join('\n'));
-  console.log('runs', runs, 'act endings', reached, 'deaths', deaths, 'avg turns', Math.round(totalTurns / runs), 'mock calls', G.MOCK.calls);
+  console.log('runs', runs, 'line endings', reached, 'deaths', deaths, 'avg turns', Math.round(totalTurns / runs), 'mock calls', G.MOCK.calls);
   const okRate = (reached + deaths) === runs && reached >= runs * 0.6;
   console.log(okRate ? 'PLAYTHROUGH OK' : 'PLAYTHROUGH FAIL');
   process.exit(okRate ? 0 : 1);

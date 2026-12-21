@@ -56,7 +56,7 @@ const db2 = mk('fighter', { race: 'dragonborn', ancestry: 'red' }); ok(CL.raceDa
 const hl = mk('wizard', { race: 'elf', subrace: 'high' }); ok(hl.cantrips.length === CL.cantripN(hl, 'wizard') + 1, 'high elf: extra wizard cantrip');
 const ti = up(mk('warlock', { race: 'tiefling' }), 3); ok(ti.res.rebuke === 1, 'tiefling legacy kept');
 ok(['dwarf', 'gnome', 'halfling', 'elf', 'halfelf', 'halforc', 'tiefling', 'dragonborn', 'human'].every(r => /<svg/.test(G.AP.svg(mk('fighter', { race: r })))), 'portraits render for all races');
-ok(/ap\d+_dh/.test(G.AP.svg(db)) && G.AP.svg(db).indexOf(G.AP.SCALE.white.slice(1, 3)) >= 0 || /dh/.test(G.AP.svg(db)), 'dragonborn portrait has the dragon head');
+ok(/data-px="[^"]*\bdragon\b/.test(G.AP.svg(db)), 'dragonborn portrait has the dragon head');
 // ---- multiclass
 let m = mk('fighter'); ok(!CL.canMulti(m, 'wizard') && CL.canMulti(m, 'barbarian') === (m.abil.str >= 13), 'prerequisites: fighter with INT ' + m.abil.int + ' cannot take wizard');
 m = mk('wizard', { base: { str: 10, dex: 14, con: 12, int: 15, wis: 13, cha: 8 } }); up(m, 3); E.levelUp(m, 'cleric'); E.levelUp(m, 'cleric');

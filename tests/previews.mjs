@@ -54,6 +54,8 @@ await shot('11_combat');
 for (let i = 0; i < 40; i++) {
   const st = await page.evaluate(() => ({ c: !!(G.UI.st.combat && !G.UI.st.combat.over), dice: document.getElementById('dice').style.display === 'flex', down: G.UI.st.pc.hp <= 0 }));
   if (!st.c) break;
+  // the mock fight uses real dice; the rest of this script needs a living hero, so keep the hero standing (balance is smoke_v061's job)
+  await page.evaluate(() => { const c = G.UI.st.pc; if (c.hp > 0 && c.hp < c.hpMax) c.hp = c.hpMax; });
   if (st.dice) { await page.$eval('#dice', e => e.click()); await sleep(150); await page.$eval('#dice', e => e.click()); await sleep(200); continue; }
   if (await page.$('#cinp')) { await page.$eval('#cinp', e => { e.value = 'кастую леденящее касание в мародёра'; }); await page.$eval('#cSend', e => e.click()); }
   await sleep(500);

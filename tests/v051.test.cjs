@@ -25,7 +25,7 @@ const mk = (o) => G.E.newChar(Object.assign({ name: 'Мира', race: 'human', c
   ok(mk().look.age === 28, 'default adult age 28');
   const d = G.AP.describe(L); ok(/18 лет/.test(d) && /рыжие волосы, длинные, коса/.test(d), 'description: ' + d);
   ok(/<svg/.test(G.AP.svg(L)) && /<svg/.test(G.AP.svg(mk({ look: { hairLen: 'bald', marks: 'tattoo_arm' } }))), 'SVG portrait renders');
-  ok(G.AP.FIELDS.length === 10, '10 editor fields');
+  ok(G.AP.FIELDS.length >= 10, 'at least 10 editor fields (v0.6.1.2 added more)');
   const html = G.LK.html({ gender: 'f', look: L.look }, {}); ok(/data-lk-g="f"/.test(html) && /lkPrev/.test(html) && /lkCustom/.test(html) && !/data-lk-v="beard"/.test(html), 'editor html: gender, preview, custom; no beard for women');
   // prompts
   const st = G.DM.newState(L, 3);

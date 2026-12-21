@@ -39,7 +39,7 @@ G.AG.card = function (st) {
   if (b.tag === 'CHECK') { var sk = b.skill && R.SKILLS[b.skill] ? b.skill : null, ab = sk ? R.SKILLS[sk][1] : (b.abil || 'str'); label = sk ? R.SKILLS[sk][0] + ' (' + R.ABIL_SHORT[ab] + ')' : 'Проверка: ' + R.ABIL_RU[ab]; mod = sk ? G.E.skillMod(c, sk) : G.E.abilMod(c, ab); }
   else { label = 'Спасбросок: ' + R.ABIL_RU[b.abil]; mod = G.E.saveMod(c, b.abil); }
   var adv = b.adv > 0 ? 'с преимуществом' : b.adv < 0 ? 'с помехой' : '';
-  return { label: label, dc: b.dc, dcLabel: G.AG.DC_LABEL(b.dc), mod: mod, adv: adv, why: b.why || '', save: b.tag === 'SAVE', cancel: b.tag === 'CHECK' && !p.forced };
+  return { label: label, dc: b.dc, dcLabel: G.AG.DC_LABEL(b.dc), mod: mod, adv: adv, why: b.why || '', save: b.tag === 'SAVE', cancel: b.tag === 'CHECK' && !p.forced, mods: Array.isArray(b.mods) ? b.mods : [], dc0: b.dc0 };
 };
 
 // v0.5.7: dialogue agency — the master must not put words or promises into the hero's mouth unless the player wrote speech

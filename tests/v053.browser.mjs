@@ -71,7 +71,8 @@ ok(after.over || after.round > 1 || after.log.some(l => /бег|Бег|сбеж|
 // typed combat still works
 names = await startFight(['zombie', 'zombie']);
 await page.$eval('#cinp', e => { e.value = 'атакую мечом второго зомби'; }); await click('#cSend'); await settle(); after = await state();
-ok(after.log.some(l => l && /— Чумной мертвец Б:|→ Чумной мертвец Б|Чумной мертвец Б/.test(l) && /меч|промах/i.test(l)) && await page.evaluate(() => G.UI.st.log.some(l => l.t === 'pl' && /второго зомби/.test(l.s))), 'typed attack still works: ' + JSON.stringify(after.log));
+const fullLog = await page.evaluate(() => (G.UI.st.combat ? G.UI.st.combat.log : []).map(l => typeof l === 'string' ? l : l.s)); // the whole fight: enemy turns (and a rescue line) can push the attack out of the last 4
+ok(fullLog.some(l => l && /— Чумной мертвец Б:|→ Чумной мертвец Б|Чумной мертвец Б/.test(l) && /меч|промах/i.test(l)) && await page.evaluate(() => G.UI.st.log.some(l => l.t === 'pl' && /второго зомби/.test(l.s))), 'typed attack still works: ' + JSON.stringify(after.log));
 // typed uses tapped target when none is named
 names = await startFight(['zombie', 'zombie']);
 await page.$$eval('#bottom [data-t]', els => els[1].click()); await sleep(150);

@@ -3,3 +3,11 @@ android/app/build/
 android/.gradle/
 node_modules/
 logs/
+android/app/src/main/java/ua/lavrik/darkquest/EmbeddedOr.java
+android/local.properties
+android/keystore-local/
+release/
+previews/
+*.jks
+*.keystore
+signing.txt

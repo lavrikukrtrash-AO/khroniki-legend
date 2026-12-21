@@ -13,7 +13,7 @@ var chip = function (on, attr, val, txt, tip) { return '<button class="btn small
 var tag = function (s) { return s.orig ? ' <span class="chip">ориг.</span>' : ' <span class="chip good">SRD</span>'; };
 function racePanel(d) {
   var ra = CL.RA[d.race]; if (!ra) return '';
-  var h = '<div class="card" id="crx" style="border-color:#c9a65a"><h3>' + esc(ra.name) + ': уточнение</h3>';
+  var h = '<div class="card" id="crx" style="border-color:#cfc3aa"><h3>' + esc(ra.name) + ': уточнение</h3>';
   var subs = Object.keys(ra.subs || {});
   if (subs.length > 1) { var cur = CL.subOf(d.race, d.subrace); h += '<div class="muted" style="font-size:.85em">Подраса</div>' + subs.map(function (s) { return chip(cur === s, 'data-sr', s, ra.subs[s].name + (ra.subs[s].orig ? ' (ориг.)' : ''), (ra.subs[s].traits || []).join('; ')); }).join('');
     var ss = ra.subs[cur]; if (ss) h += '<p style="font-size:.85em;margin:6px 0">' + tag(ss) + ' ' + (ss.traits || []).map(esc).join(' · ') + '</p>'; }
@@ -23,7 +23,7 @@ function racePanel(d) {
   return h + '</div>';
 }
 function classPanel(d) {
-  var k = d.cls, h = '<div class="card" id="crx" style="border-color:#c9a65a"><h3>' + esc(R.CLASSES[k].name) + ': выбор</h3>', subs = CL.SUBS[k] || {};
+  var k = d.cls, h = '<div class="card" id="crx" style="border-color:#cfc3aa"><h3>' + esc(R.CLASSES[k].name) + ': выбор</h3>', subs = CL.SUBS[k] || {};
   var sl = CL.SUB_LVL[k];
   if (sl <= 1) { var cur = d.sub && subs[d.sub] ? d.sub : CL.SRD_SUB[k]; h += '<div class="muted" style="font-size:.85em">' + esc(CL.SUB_TITLE[k]) + ' (1 уровень)</div>' + Object.keys(subs).map(function (s) { return chip(cur === s, 'data-sb', s, subs[s].name + (subs[s].orig ? ' (ориг.)' : '')); }).join(''); }
   else h += '<div class="muted" style="font-size:.85em">' + esc(CL.SUB_TITLE[k]) + ' выбирается на ' + sl + ' уровне: ' + Object.keys(subs).map(function (s) { return esc(subs[s].name) + (subs[s].orig ? ' (ориг.)' : ' (SRD)'); }).join(', ') + '</div>';

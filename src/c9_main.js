@@ -9,7 +9,7 @@
   };
   document.addEventListener('visibilitychange', function () { if (document.hidden) window.ZH_HOST.pause(); else window.ZH_HOST.resume(); });
   var boot = function () {
-    G.SK.manual = true; G.UI.applyFs(); G.AUD.init();
+    G.SK.manual = true; G.UI.applyFs(); G.UI.applyTheme(); G.AUD.init();
     var q = location.search || '';
     if (/mock=1/.test(q)) { G.LLM.mock = function (m) { return G.MOCK.reply(m); }; }
     G.UI.title();

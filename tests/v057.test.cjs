@@ -129,15 +129,17 @@ const norm = s => s.replace(/ap\d+_/g, 'X_');
   st.lastInput = 'Подхожу к стойке'; g = G.AG.speechGuard(st, 'Ты подходишь к стойке. Ты говоришь себе, что это плохая идея, но остаёшься.'); ok(/плохая идея/.test(g), 'inner monologue without a quote kept');
   st = G.DM.newState(mk(), 57); await G.DM.player(st, 'Подсаживаюсь к Тише', stub('Тиша косится на тебя. Ты обещаешь: «Я найду твою сестру». Мальчишка всхлипывает.')); ok(!/обещаешь/.test(st.log.filter(l => l.t === 'dm').slice(-1)[0].s) && (st.agency || []).some(a => /реплика за героя/.test(a.s)), 'no promises in the hero\'s mouth in a real turn');
   // ---------- 10. portraits ----------
-  const base = mk('fighter', 'm'); const s0 = norm(G.AP.svg(base));
-  ok(s0.length < 40000 && /radialGradient/.test(s0) && /clipPath/.test(s0), 'layered SVG with gradients, compact: ' + s0.length + ' chars');
-  G.AP.FIELDS.forEach(f => f.opts.forEach(o => { if (o[0] === base.look[f.k]) return; const c = JSON.parse(JSON.stringify(base)); c.look[f.k] = o[0]; ok(norm(G.AP.svg(c)) !== s0, 'option changes the portrait: ' + f.k + '=' + o[0]); }));
+  // v0.6.7: worn armour is drawn as it is — full mail covers the clothes and the arms — so the option sweep runs without armour
+  const base = mk('fighter', 'm'); base.inv.forEach(it => { if ((G.R.ITEMS[it.id] || {}).kind === 'armor') { it.eq = false; delete it.slot; } }); const s0 = norm(G.AP.svg(base));
+  ok(s0.length < 12000 && /<image [^>]*href="data:image\/png;base64,/.test(s0) && /image-rendering:pixelated/.test(s0), 'pixel portrait (PNG inside the SVG, crisp pixels), compact: ' + s0.length + ' chars');
+  const armed = mk('fighter', 'm'), sA = norm(G.AP.svg(armed));
+  G.AP.FIELDS.forEach(f => f.opts.forEach(o => { if (o[0] === base.look[f.k]) return; if (f.k === 'armorVis') { const ca = JSON.parse(JSON.stringify(armed)); ca.look[f.k] = o[0]; ok(norm(G.AP.svg(ca)) !== sA, 'option changes the portrait: ' + f.k + '=' + o[0]); return; } const c = JSON.parse(JSON.stringify(base)); c.look[f.k] = o[0]; if (f.k === 'clothes' && G.DR.isSpecial(o[0])) c.inv = (c.inv || []).concat([{ id: G.DR.BY[o[0]].item }]); ok(norm(G.AP.svg(c)) !== s0, 'option changes the portrait: ' + f.k + '=' + o[0]); }));
   const r0 = s => norm(G.AP.svg(Object.assign(JSON.parse(JSON.stringify(base)), s)));
-  ok(r0({ race: 'elf' }) !== s0 && r0({ race: 'tiefling' }) !== r0({ race: 'elf' }) && /hn"/.test(r0({ race: 'tiefling' })), 'race changes ears / horns');
+  ok(r0({ race: 'elf' }) !== s0 && r0({ race: 'tiefling' }) !== r0({ race: 'elf' }) && /data-px="[^"]*\bhorns\b/.test(r0({ race: 'tiefling' })) && /data-px="[^"]*\bears\b/.test(r0({ race: 'elf' })), 'race changes ears / horns');
   ok(r0({ gender: 'f' }) !== s0 && r0({ cls: 'wizard' }) !== s0, 'gender and class (collar, background) change the portrait');
   ok(/width="30" height="39"/.test(G.AP.svg(base, { size: 30 })), 'header size');
   ok(G.AP.norm({ age: 12 }, 'm').age === 18, 'portraits are adults (age clamp 18+)');
-  ok(G.AP.FIELDS.length === 10 && G.AP.field('hairStyle').opts.some(o => o[0] === 'curly') && G.AP.field('face').opts.some(o => o[0] === 'moustache'), 'new options: curls, moustache');
+  ok(G.AP.FIELDS.length >= 10 && /* v0.6.1.2 added fields */ G.AP.field('hairStyle').opts.some(o => o[0] === 'curly') && G.AP.field('face').opts.some(o => o[0] === 'moustache'), 'new options: curls, moustache');
   { // live-eval regression: the player names a new tavern, the master drifts to the canonical one
     const pc2 = G.E.newChar({ name: 'Ярош', race: 'human', cls: 'fighter', bg: Object.keys(G.R.BACKGROUNDS)[0], gender: 'm', base: G.E.suggestArray('fighter', [15, 14, 13, 12, 10, 8]), skills: G.R.CLASSES.fighter.skillList.slice(0, 2) });
     const s2 = G.DM.newState(pc2, 9); s2.region = 'lower'; s2.visited.lower = 1;

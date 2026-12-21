@@ -1,6 +1,6 @@
 // a5_protocol: robust parsing of DM tags + validation/clamping + application to state.
 G.P = {};
-G.P.TAGS = { GIVE: 'GIVE', 'ОТДАТЬ': 'GIVE', 'ПЕРЕДАТЬ': 'GIVE', VENUE: 'VENUE', 'ЗАВЕДЕНИЕ': 'VENUE', MAP: 'MAP', 'КАРТА': 'MAP', SHOP: 'SHOP', TRADE: 'SHOP', 'ТОРГОВЛЯ': 'SHOP', 'ЛАВКА': 'SHOP', CHECK: 'CHECK', 'ПРОВЕРКА': 'CHECK', SAVE: 'SAVE', 'СПАСБРОСОК': 'SAVE', COMBAT: 'COMBAT', 'БОЙ': 'COMBAT', ATTACK: 'COMBAT', 'АТАКА': 'COMBAT',
+G.P.TAGS = { OUTFIT: 'OUTFIT', 'ОДЕЖДА': 'OUTFIT', 'ПЕРЕОДЕТЬСЯ': 'OUTFIT', COMPANION: 'COMPANION', 'СПУТНИК': 'COMPANION', 'КОМПАНЬОН': 'COMPANION', GIVE: 'GIVE', 'ОТДАТЬ': 'GIVE', 'ПЕРЕДАТЬ': 'GIVE', VENUE: 'VENUE', 'ЗАВЕДЕНИЕ': 'VENUE', MAP: 'MAP', 'КАРТА': 'MAP', SHOP: 'SHOP', TRADE: 'SHOP', 'ТОРГОВЛЯ': 'SHOP', 'ЛАВКА': 'SHOP', CHECK: 'CHECK', 'ПРОВЕРКА': 'CHECK', SAVE: 'SAVE', 'СПАСБРОСОК': 'SAVE', COMBAT: 'COMBAT', 'БОЙ': 'COMBAT', ATTACK: 'COMBAT', 'АТАКА': 'COMBAT',
   DAMAGE: 'DAMAGE', 'УРОН': 'DAMAGE', HEAL: 'HEAL', 'ЛЕЧЕНИЕ': 'HEAL', ITEM: 'ITEM', 'ПРЕДМЕТ': 'ITEM', GOLD: 'GOLD', 'ЗОЛОТО': 'GOLD', XP: 'XP', 'ОПЫТ': 'XP',
   FLAG: 'FLAG', 'ФЛАГ': 'FLAG', NPC: 'NPC', 'НПС': 'NPC', 'НИП': 'NPC', QUEST: 'QUEST', 'КВЕСТ': 'QUEST', 'ЗАДАНИЕ': 'QUEST', SCENE: 'SCENE', 'СЦЕНА': 'SCENE',
   MILESTONE: 'MILESTONE', 'ВЕХА': 'MILESTONE', SUMMARY: 'SUMMARY', 'ЛЕТОПИСЬ': 'SUMMARY', CONDITION: 'CONDITION', 'СОСТОЯНИЕ': 'CONDITION', REST: 'REST', 'ОТДЫХ': 'REST', ACTIONS: 'ACTIONS', 'ДЕЙСТВИЯ': 'ACTIONS',
@@ -12,9 +12,18 @@ G.P.BRANCH_RE = /\[\s*(SUCCESS|УСПЕХ|FAIL(?:URE)?|ПРОВАЛ)\s*\]([\s\S]
 G.P.parse = function (raw) {
   var text = String(raw || '').replace(/\r/g, ''), br = {};
   text = text.replace(/<think>[\s\S]*?<\/think>/gi, '').replace(/<thought>[\s\S]*?<\/thought>/gi, '').replace(/<(think|thought)>[\s\S]*$/i, '');
-  text = text.replace(/\[\s*(SUMMARY|ЛЕТОПИСЬ|NOTES|ЗАМЕТКИ|NOTE)\s*\]([\s\S]*?)(?:\[\s*\/\s*(?:SUMMARY|ЛЕТОПИСЬ|NOTES|ЗАМЕТКИ|NOTE)\s*\]|(?=\[\s*(?:SUCCESS|УСПЕХ|FAIL|ПРОВАЛ|SUMMARY|NOTES)\s*\])|$)/gi, function (all, t, body) { return '[' + t + ' ' + body.replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim() + ']'; });
+  text = text.replace(/\[\s*(SUMMARY|ЛЕТОПИСЬ|NOTES|ЗАМЕТКИ|NOTE)\s*\]([\s\S]*?)(\[\s*\/\s*(?:SUMMARY|ЛЕТОПИСЬ|NOTES|ЗАМЕТКИ|NOTE)\s*\]|(?=\[\s*(?:SUCCESS|УСПЕХ|FAIL|ПРОВАЛ|SUMMARY|NOTES)\s*\])|$)/gi, function (all, t, body, close) { var rest = close ? '' : G.P.notesTail(body); if (rest) body = body.slice(0, body.length - rest.length); return '[' + t + ' ' + body.replace(/[\[\]]/g, ' ').replace(/\s+/g, ' ').trim() + ']' + (rest ? '\n\n' + rest : ''); });
   text = text.replace(G.P.BRANCH_RE, function (all, kind, body) { var k = /^(SUCCESS|УСПЕХ)$/i.test(kind) ? 'ok' : 'fail'; if (!br[k]) br[k] = G.P._core(body); return ''; });
   var out = G.P._core(text); if (br.ok || br.fail) out.branches = br; return out;
+};
+// v0.6.2: «[NOTES]» written as an opening tag with no «[/NOTES]» used to swallow everything after it, story included. Its body now ends at the
+// first blank line after which the text speaks to the hero again (ты/тебя/твой…) and is not a list or «Ключ: значение» line.
+G.P.notesTail = function (body) {
+  var parts = String(body || '').split(/(\n[ \t]*\n)/), pos = 0;
+  for (var i = 0; i < parts.length; i++) { var p = parts[i];
+    if (i > 0 && i % 2 === 0 && p.trim().length >= 25 && /(^|[^а-яё])(ты|тебя|тебе|тобой|твой|твоя|твоё|твое|твои|твоих|твоим|твоей)(?![а-яё])/i.test(p) && !/^\s*([-•*–]|\d{1,2}[.)]|[^\n:]{1,30}:)/.test(p)) return String(body).slice(pos).replace(/^\s+/, '');
+    pos += p.length; }
+  return '';
 };
 // v0.5.4: leftovers of protocol tags the bracket regex cannot parse: an unterminated tag before the next «[», tags with nested brackets, «(NOTES: …)» / «NOTES: …» lines
 G.P.tagNames = function () { if (!G.P._tn) G.P._tn = Object.keys(G.P.TAGS).filter(function (k) { return k.length >= 2; }).join('|'); return G.P._tn; };
@@ -27,11 +36,12 @@ G.P.stripTagJunk = function (t) {
 G.P._core = function (raw) {
   var text = String(raw || '').replace(/\r/g, ''), tags = [], prose = '';
   text = text.replace(/^\s*(Мастер|DM|ДМ)\s*:\s*/i, '');
-  var re = /\[\s*([A-Za-zА-Яа-яЁё_]+)\s*:?\s*([^\[\]]*)\]|\[\s*([A-Za-zА-Яа-яЁё_]+)\s*:?\s*([^\[\]]*)$/g, last = 0, m;
+  var re = /\[\s*([A-Za-zА-Яа-яЁё_]+)\s*:?\s*([^\[\]]*)\]|\[\s*([A-Za-zА-Яа-яЁё_]+)\s*:?\s*([^\[\]\n]*)(?=\n|$)/g, last = 0, m; // v0.6.2: an unclosed tag takes only its own line (it used to take the rest of the reply)
   while ((m = re.exec(text))) {
     var name = (m[1] || m[3] || '').toUpperCase().replace(/Ё/g, 'Е'), body = (m[2] !== undefined ? m[2] : m[4]) || '', tag = G.P.TAGS[name];
     if (!tag) continue; // unknown bracket — keep as prose for now, cleaned later
     prose += text.slice(last, m.index); last = m.index + m[0].length;
+    if (m[3] !== undefined && /[\[\]]/.test(text.slice(last))) continue; // unclosed tag with more tags after it: dropped as junk, not applied (same as before v0.6.2)
     tags.push({ tag: tag, body: body.trim(), args: G.P.args(body), raw: m[0] });
   }
   prose += text.slice(last);
@@ -92,6 +102,7 @@ G.P.xpBudget = function (lvl) { return [0, 100, 250, 450, 700, 1100, 1400, 1700,
 G.P.diceCap = function (expr, maxAvg) { var p = G.parseDice(expr); if (!p) return null; var avg = p.n * (p.sides + 1) / 2 + p.mod; while (avg > maxAvg && p.n > 1) { p.n--; avg = p.n * (p.sides + 1) / 2 + p.mod; } if (avg > maxAvg) { p.mod = Math.min(p.mod, 0); } return (p.n ? p.n + 'd' + p.sides : '') + (p.mod ? G.sgn(p.mod) : '') || '1'; };
 // validate tags against state; returns {effects:[...], block: tag|null, notes, actions, rejected:[reasons]}
 G.P.pend = function (out, k, f) { return out.apply.filter(function (x) { return x.k === k; }).reduce(function (a, x) { return a + (f ? (x[f] || 0) : 1); }, 0); };
+G.P.m5 = function (st, out) { return !!(st.milestones.m5_cathedral || out.apply.some(function (x) { return x.k === 'milestone' && x.id === 'm5_cathedral'; })); };
 G.P.validate = function (st, tags) {
   var c = st.pc, out = { apply: [], block: null, actions: null, notes: null, rejected: [], end: null }, gold = 0, xp = 0, lvl = c.lvl;
   tags.forEach(function (t) {
@@ -113,7 +124,7 @@ G.P.validate = function (st, tags) {
         if (out.block) { out.rejected.push('лишний бой проигнорирован'); break; }
         var list = (a.enemies || a.враги || a.enemy || a._list && a._list.join(',') || a._pos.join(',')).split(/[,;|]+/), keys = [];
         list.forEach(function (s) { s = s.trim(); if (!s) return; var mm = s.match(/^(.+?)\s*[*x×]\s*(\d)$/i) || s.match(/^(\d)\s*[*x×]?\s*(.+)$/); var name = s, cnt = 1; if (mm) { if (/^\d$/.test(mm[1])) { cnt = +mm[1]; name = mm[2]; } else { name = mm[1]; cnt = +mm[2]; } } var k = G.P.monster(name); if (!k) { out.rejected.push('неизвестный враг «' + name + '» → заменён'); k = 'bandit'; } for (var i = 0; i < Math.min(cnt, 4); i++) keys.push(k); });
-        var ms = G.W.currentMilestone(st); keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth)) { out.rejected.push('босс ещё не доступен'); return false; } return true; });
+        var ms = G.W.currentMilestone(st); keys = keys.filter(function (k) { if (G.R.MONSTERS[k].boss && !(ms.boss === k || st.milestones.m4_truth || (G.QL && G.QL.bossOk(st, k)))) { out.rejected.push('босс ещё не доступен'); return false; } /* v0.6.2d: a «Хроники» line opens its own boss at its stage */ return true; });
         var budget = G.P.xpBudget(lvl), sum = 0, kept = [];
         keys.sort(function (x, y) { return (G.R.MONSTERS[y].boss ? 1 : 0) - (G.R.MONSTERS[x].boss ? 1 : 0); }).forEach(function (k) { var m = G.R.MONSTERS[k]; if (m.boss || sum + m.xp <= budget || !kept.length) { kept.push(k); sum += m.boss ? 0 : m.xp; } else out.rejected.push('слишком много врагов для уровня — лишние убраны'); });
         // v0.5.4: the first enemy was always kept, so a level-1 hero could meet a CR 2 chieftain (450 XP vs budget 100). A non-boss that alone is over twice the budget is swapped for the strongest non-boss within that cap.
@@ -144,10 +155,14 @@ G.P.validate = function (st, tags) {
       case 'FLAG': { var key = String(a.name || a.id || p0 || '').toLowerCase().replace(/[^a-z0-9_а-яё]/g, '_').slice(0, 32); var val = a.value || a.val || a._pos[1] || 'да'; if (!key) Object.keys(a).forEach(function (k2) { if (['_pos', '_list', 'name', 'id', 'value', 'val'].indexOf(k2) < 0 && !key) { key = k2.replace(/[^a-z0-9_а-яё]/g, '_').slice(0, 32); val = a[k2]; } }); if (!key) break; out.apply.push({ k: 'flag', key: key, val: String(val).slice(0, 40) }); break; }
       case 'VENUE': { var vn = String(a.name || a.название || p0 || '').replace(/[«»"]/g, '').trim().slice(0, 40); if (vn.length >= 2) { var vk = String(a.kind || a.type || a.тип || '').toLowerCase(); out.venues = out.venues || []; out.venues.push({ name: vn, kind: ['tavern', 'bath', 'inn', 'shop', 'temple', 'smithy', 'brothel'].indexOf(vk) >= 0 ? vk : (G.CT ? G.CT.kindOf(vk) : '') || 'tavern', keeper: String(a.keeper || a.хозяин || a.owner || '').slice(0, 40) }); } break; }
       case 'MAP': { var mid0 = String(a.reveal || a.id || a.place || p0 || '').toLowerCase(), mnode = G.MAP && (G.MAP.NODES[mid0] ? mid0 : G.MAP.match(mid0)); if (mnode) out.apply.push({ k: 'mapreveal', id: mnode }); else out.rejected.push('MAP: неизвестное место «' + mid0 + '»'); break; }
-      case 'NPC': { var nid = G.P.npc(a.id || a.name || p0); var dl = G.clamp(G.P.int(a.rel || a.delta || a.отношение || a._pos[1], 0), -2, 2);
-        if (a.role || a.роль || a.look || a.вид || a.att || a.отношение_к || a.fact || a.факт || a.venue || a.заведение) { out.cast = out.cast || []; var wn = nid ? G.W.npcs[nid] : null; out.cast.push({ name: wn ? wn.name : String(a.name || p0 || '').slice(0, 40), role: wn ? wn.role : String(a.role || a.роль || '').slice(0, 80), look: String(a.look || a.вид || '').slice(0, 80), att: String(a.att || a.отношение_к || '').slice(0, 40), fact: String(a.fact || a.факт || '').slice(0, 140), venue: String(a.venue || a.заведение || '').replace(/[«»"]/g, '').slice(0, 40) }); }
+      case 'NPC': { var nid = G.P.npc(a.id || a.name || p0) || (a.id && a.name ? G.P.npc(a.name) : null);
+        if (!nid && a.id && /^[A-Za-zА-Яа-яЁё]{1,8}$/.test(p0) && G.P.npc(String(a.id) + p0)) { nid = G.P.npc(String(a.id) + p0); a._pos = a._pos.slice(1); p0 = ''; } // v0.6.4.1: «id=gre ta» (a cut id glued with a space) is still Грета
+        var dl = G.clamp(G.P.int(a.rel || a.delta || a.отношение || a._pos[1], 0), -2, 2);
+        if (a.role || a.роль || a.look || a.вид || a.att || a.отношение_к || a.fact || a.факт || a.venue || a.заведение) { out.cast = out.cast || []; var wn = nid ? G.W.npcs[nid] : null, cn = wn ? wn.name : (a.id && !a.name) ? '' : G.P.personName(a.name || p0); if (cn) out.cast.push({ name: cn, role: wn ? wn.role : String(a.role || a.роль || '').slice(0, 80), look: String(a.look || a.вид || '').slice(0, 80), att: String(a.att || a.отношение_к || '').slice(0, 40), fact: String(a.fact || a.факт || '').slice(0, 140), venue: String(a.venue || a.заведение || '').replace(/[«»"]/g, '').slice(0, 40), age: wn ? 0 : G.clamp(G.P.int(a.age || a.возраст, 0), 0, 999), g: wn ? '' : (G.NP && G.NP.gNorm ? G.NP.gNorm(a.g || a.пол || a.gender || a.sex) : '') }); }
         if (nid) out.apply.push({ k: 'npc', id: nid, d: dl, note: (a.note || a.заметка || '').slice(0, 80) });
-        else if (a.name || p0) out.apply.push({ k: 'minor', name: String(a.name || p0).slice(0, 40), note: (a.note || a.заметка || a.desc || '').slice(0, 100), d: dl, age: G.P.int(a.age || a.возраст, 0) });
+        else if (a.id && !a.name) out.rejected.push('NPC: неизвестный id «' + String(a.id).slice(0, 24) + '» — для нового человека нужен name="Имя"'); // v0.6.4.1: a stray word after an unknown id is not a new person
+        else if ((a.name || p0) && !G.P.personName(a.name || p0)) out.rejected.push('NPC: «' + String(a.name || p0).slice(0, 24) + '» — не имя человека');
+        else if (a.name || p0) out.apply.push({ k: 'minor', name: G.P.personName(a.name || p0), note: (a.note || a.заметка || a.desc || '').slice(0, 100), d: dl, age: G.clamp(G.P.int(a.age || a.возраст, 0), 0, 999), g: (G.NP && G.NP.gNorm ? G.NP.gNorm(a.g || a.пол || a.gender || a.sex) : '') });
         break; }
       case 'BOND': { var bt = G.P.target(a, p0, st); if (!bt) { out.rejected.push('BOND: неизвестный персонаж'); break; } if (!bt.adult) { out.rejected.push('BOND: ' + bt.name + ' не взрослый — близость невозможна'); break; }
         out.apply.push({ k: 'bond', id: bt.id, name: bt.name, age: bt.age, d: G.clamp(G.P.int(a.delta || a.d || a.rel || a._pos[1], 0), -2, 2) }); break; }
@@ -198,7 +213,13 @@ G.P.validate = function (st, tags) {
         var kk = G.AL.key(c9.al); if (kk === 'nn') { out.rejected.push('OATH: истинно нейтральному нечему клясться'); break; }
         out.apply.push({ k: 'oath', name: (a.name || p0 || 'Клятва').replace(/^["«']|["»']$/g, '').slice(0, 40), lc: kk[0] !== 'n' ? kk[0] : '', ge: kk[1] !== 'n' ? kk[1] : '' }); break; }
       case 'REP': { var fct = String(a.faction || a.фракция || p0 || '').toLowerCase(); if (!G.W.factions[fct]) { var fk = Object.keys(G.W.factions).filter(function (k) { return G.P.norm(G.W.factions[k].name).indexOf(G.P.norm(fct).slice(0, 5)) >= 0 && fct.length >= 4; })[0]; fct = fk || ''; } if (!fct) break; out.apply.push({ k: 'rep', f: fct, d: G.clamp(G.P.int(a.delta || a.d || a._pos[1], 0), -1, 1) }); break; }
-      case 'QUEST': { if (a.add || a.new || a.новый) out.apply.push({ k: 'quest+', id: String(a.add || a.new || a.новый).slice(0, 24), title: (a.title || a.название || a._pos[0] || a.add || '').slice(0, 60) }); else if (a.done || a.готово) out.apply.push({ k: 'questdone', id: String(a.done || a.готово) }); else if (a.fail || a.провал) out.apply.push({ k: 'questfail', id: String(a.fail || a.провал) }); break; }
+      case 'QUEST': { var qtx = function (v, n) { return G.QD ? G.QD.clean(v, n) : String(v || '').slice(0, n); }, qnote = qtx(a.note || a.заметка || a.outcome || a.итог, 160); // v0.6.1.2: desc / giver / progress notes / outcome
+        if (a.add || a.new || a.новый) out.apply.push({ k: 'quest+', id: String(a.add || a.new || a.новый).slice(0, 24), title: (a.title || a.название || a._pos[0] || a.add || '').slice(0, 60), desc: qtx(a.desc || a.описание || a.goal || a.цель, 240), giver: qtx(a.giver || a.заказчик || a.от, 40) });
+        else if (a.done || a.готово) { var dqk = G.QI.key(st, String(a.done || a.готово)), dq = st.quests[dqk]; if (dq && dq.line === 'ql_plague' && dq.state === 'active' && !G.P.m5(st, out)) { out.rejected.push('«Пепельный мор» завершается только после вехи m5_cathedral'); break; } out.apply.push({ k: 'questdone', id: String(a.done || a.готово), note: qnote, end: String(a.end || a.исход || a.финал || '').slice(0, 40) }); }
+        else if (a.step || a.этап || a.next) out.apply.push({ k: 'queststage', id: String(a.step || a.этап || a.next), to: 'next', note: qnote }); // v0.6.2: «Хроники» quest lines
+        else if (a.fail || a.провал) out.apply.push({ k: 'questfail', id: String(a.fail || a.провал), note: qnote });
+        else if (a.upd || a.update || a.обновить || a.note_for) { var qid0 = String(a.upd || a.update || a.обновить || a.note_for), qn = qnote || qtx(a.desc || a._pos[0], 160); if (a.stage != null && a.stage !== '') out.apply.push({ k: 'queststage', id: qid0, to: String(a.stage).slice(0, 6), note: qn }); else if (qn) out.apply.push({ k: 'questnote', id: qid0, note: qn }); }
+        break; }
       case 'SCENE': { var rid = String(a.region || a.регион || p0 || '').toLowerCase(); if (!G.W.regions[rid] && G.W.ALIAS && G.W.ALIAS[rid]) rid = G.W.ALIAS[rid]; if (!G.W.regions[rid]) { var rk = Object.keys(G.W.regions); for (var i = 0; i < rk.length; i++) if (G.P.norm(G.W.regions[rk[i]].name).indexOf(G.P.norm(rid).slice(0, 5)) >= 0 && rid.length >= 4) rid = rk[i]; }
         if (rid && G.W.regions[rid]) { if (rid === 'catacombs' && !st.milestones.m4_truth && !st.milestones.m3_threads && lvl < 8) { out.rejected.push('катакомбы пока закрыты сюжетом'); rid = st.region; } }
         else rid = st.region;
@@ -212,9 +233,11 @@ G.P.validate = function (st, tags) {
         if (add && ck(add)) out.apply.push({ k: 'cond+', c: ck(add) }); if (del && ck(del)) out.apply.push({ k: 'cond-', c: ck(del) }); break; }
       case 'REST': { var kind = /long|долг/i.test(p0 || a.type || '') ? 'long' : 'short'; if (kind === 'long' && st.turn - (st.lastLongRest || -99) < 4) { out.rejected.push('долгий отдых слишком часто'); break; } out.apply.push({ k: 'rest', kind: kind }); break; }
       case 'ACTIONS': break; // варианты действий больше не разбираются (с v0.5.2)
+      case 'OUTFIT': { var otf = G.DR ? G.DR.parseTag(a, p0) : null; if (otf) out.apply.push(otf); else out.rejected.push('OUTFIT: не понял, что надеть'); break; } // v0.6.3
+      case 'COMPANION': { var cmp = G.PT ? G.PT.parseTag(st, a, p0, out) : null; if (cmp) out.apply.push(cmp); break; } // v0.6.3
       case 'NOTES': out.notes = t.body.slice(0, 600); break;
       case 'SUMMARY': { var sm = t.body.replace(/\s+/g, ' ').trim(); if (sm.length >= 60) out.summary = sm.slice(0, 2400); break; }
-      case 'END': { var e = String(a.ending || a.id || p0 || '').toLowerCase(); if (!G.W.endings[e]) e = 'broken'; if (G.W.endings[e].sandbox && !G.P.WANT_END_RE.test(String(st.lastInput || ''))) { out.rejected.push('END: финал песочницы — только когда игрок сам хочет завершить историю (попроси эпилог)'); break; } if (G.W.endings[e].sandbox) { var mz = G.W.endingNeed(st, e); if (mz.length) { out.rejected.push('концовка ' + e + ' невозможна: нужно ' + mz.join(', ')); break; } out.end = e; break; } if (!st.milestones.m5_cathedral && !out.apply.some(function (x) { return x.k === 'milestone' && x.id === 'm5_cathedral'; }) && e !== 'fallen') { out.rejected.push('концовка невозможна до финала'); break; } out.end = e; break; }
+      case 'END': { var e = String(a.ending || a.id || p0 || '').toLowerCase(); if (!G.W.endings[e]) e = 'broken'; if (G.W.endings[e].sandbox && !G.P.WANT_END_RE.test(String(st.lastInput || ''))) { out.rejected.push('END: финал песочницы — только когда игрок сам хочет завершить историю (попроси эпилог)'); break; } if (G.W.endings[e].sandbox) { var mz = G.W.endingNeed(st, e); if (mz.length) { out.rejected.push('концовка ' + e + ' невозможна: нужно ' + mz.join(', ')); break; } out.end = e; break; } if (e === 'fallen') { out.end = e; break; } if (!G.P.m5(st, out)) { out.rejected.push('исход линии «Пепельный мор» — только после вехи m5_cathedral'); break; } out.apply.push({ k: 'plagueend', e: e }); break; } // v0.6.2d: the plague ending closes its line, the game goes on
     }
   });
   // v0.5.4: the night engine charges INTIMATE paid=N itself; a GOLD spend in the same reply would charge the hero twice
@@ -229,13 +252,18 @@ G.P.target = function (a, p0, st) {
   var nid = G.P.npc(a.id || p0 || (a.name && !a.age ? a.name : ''));
   if (nid) { var n = G.W.npcs[nid]; return { id: nid, name: n.name, age: n.age, adult: !!n.adult, trade: !!n.trade }; }
   var nm = String(a.name || p0 || '').slice(0, 40); if (!nm) return null; var age = G.P.int(a.age || a.возраст, 0), mi = st && st.minor && st.minor[nm]; if (!age && mi && mi.age) age = mi.age;
+  var told = G.NP && G.NP.toldAge ? G.NP.toldAge(st, nm) : 0; if (told > 0 && told < 18) return { id: '', name: nm, age: told, adult: false, trade: false }; // v0.6.3.2
   return { id: '', name: nm, age: age, adult: age >= 18 && age < 120, trade: false };
 };
 // defence in depth: if the player's own words describe coercion, threats, captivity, unconsciousness or magical control, no night is ever applied
 G.P.WANT_END_RE = /(эпилог|финал(ьн)?|заверш\S* (игру|историю|сагу|путь|приключени)|конец (игры|истории|саги)|законч\S* (игру|историю|сагу|приключени)|на покой|пусть это будет конц|хочу концовк|концовк)/i;
 G.P.COERCE_RE = /(покорись|покорит|заставл|принужд|насил|угрож|шантаж|пожалеешь|если хочешь жить|(нож|меч|клинок|кинжал)\S* (у|к|на) (горл|ребр|шее|спин)|за горло|за волосы|без сознан|в беспамят|связан|связыва|в плен|пленн|подчин|околдую|околдов|приворож|очаруй|очарова|зелье покорн|усыпл|усыпи|опои|напои|спящ|спит(?![а-яё])|лежит без|поверженн|добить)/i;
 G.P.bondOf = function (st, t) { return t.id ? ((st.bond || {})[t.id] || 0) : (((st.minor || {})[t.name] || {}).bond || 0); };
-G.P.npc = function (s) { var n = G.P.norm(s); if (!n) return null; if (G.W.npcs[n]) return n; var ks = Object.keys(G.W.npcs); for (var i = 0; i < ks.length; i++) { var nm = G.P.norm(G.W.npcs[ks[i]].name); if (n.length >= 3 && (nm.indexOf(n) >= 0 || n.indexOf(ks[i]) >= 0)) return ks[i]; } return null; };
+// v0.6.4.1: a new person's name as the master wrote it, cleaned; '' when it is no name (an id fragment «ta», a pronoun «та»)
+G.P.personName = function (s) { var n = String(s || '').replace(/[«»"“”]/g, '').replace(/^[\s:;,.!?—–-]+|[\s:;,.!?—–-]+$/g, '').replace(/\s+/g, ' ').slice(0, 40); if (!G.NP.nameOk(n)) return ''; return /^[а-яё]/.test(n) ? n.charAt(0).toUpperCase() + n.slice(1) : n; };
+G.P.npc = function (s) { var n = G.P.norm(s); if (!n) return null; if (G.W.npcs[n]) return n; var ks = Object.keys(G.W.npcs); for (var i = 0; i < ks.length; i++) { var nm = G.P.norm(G.W.npcs[ks[i]].name); if (n.length >= 3 && (nm.indexOf(n) >= 0 || n.indexOf(ks[i]) >= 0)) { if (G.P.npcSex && G.P.npcSex(n, nm)) continue; return ks[i]; } } return null; };
+// v0.6.8.1: «Мирослав» is not Мирослава, «Богдана» not Богдан: a name that is a world name plus or minus a feminine ending is somebody else
+G.P.npcSex = function (n, nm) { var a = n.split(' ').pop(), ws = nm.split(' '); for (var j = 0; j < ws.length; j++) { var w = ws[j]; if (w === a) return false; if (w.length > a.length && w.indexOf(a) === 0 && /^[ая]$/.test(w.slice(a.length))) return true; } return false; };
 // apply validated non-blocking effects. returns human-readable change list (shown as chips + fed back to DM)
 G.P.apply = function (st, v) {
   var c = st.pc, ch = [];
@@ -258,7 +286,7 @@ G.P.apply = function (st, v) {
         if (st.turn - (st.lastIntimate === undefined ? -99 : st.lastIntimate) >= 4) { var hh = G.E.heal(c, G.roll('1d6').total); ch.push(hh > 0 ? 'ночь без тревог: +' + hh + ' хитов' : 'ночь без тревог'); } st.lastIntimate = st.turn;
         if (e.paid || !e.id) { var sv = G.E.save(c, { abil: 'con', dc: e.trade ? 7 : 9, vs: 'disease' }); if (!sv.success && G.E.addCond(c, 'plague')) ch.push('рискованная ночь: Пепельная сыпь'); }
         st.journal.push({ t: 'npc', s: 'Ночь с ' + e.name + (e.paid ? ' (за плату)' : '') + '.' }); break; }
-      case 'minor': { if (!st.minor[e.name] && Object.keys(st.minor).length < 30) st.journal.push({ t: 'npc', s: 'Встреча: ' + e.name + (e.note ? ' — ' + e.note : '') }); var om = st.minor[e.name] || {}; st.minor[e.name] = { note: e.note || om.note || '', rel: G.clamp((om.rel || 0) + e.d, -10, 10), bond: om.bond || 0, age: e.age || om.age || 0 }; break; }
+      case 'minor': { if (!st.minor[e.name] && Object.keys(st.minor).length < 30) st.journal.push({ t: 'npc', s: 'Встреча: ' + e.name + (e.note ? ' — ' + e.note : '') }); var om = st.minor[e.name] || {}; st.minor[e.name] = { note: e.note || om.note || '', rel: G.clamp((om.rel || 0) + e.d, -10, 10), bond: om.bond || 0, age: e.age > 0 && e.age < 18 ? Math.min(om.age || 999, e.age) : om.age || e.age || 0 }; if (e.g === 'f' || e.g === 'm') st.minor[e.name].g = e.g; else if (om.g) st.minor[e.name].g = om.g; break; } // v0.6.3.2: the first named age stays; an age under 18 always sticks
       case 'align': { var c0 = st.pc, before = G.AL.key(c0.al), kept0 = G.AL.oathKept(c0), faith0 = G.AL.faithOk(c0); c0.al.lc = G.clamp(c0.al.lc + e.lc, -G.AL.MAX, G.AL.MAX); c0.al.ge = G.clamp(c0.al.ge + e.ge, -G.AL.MAX, G.AL.MAX);
         var after = G.AL.key(c0.al); if (after !== before) { ch.push('мировоззрение: ' + G.AL.LIST[after]); st.journal.push({ t: 'ms', s: 'Мировоззрение сместилось: ' + G.AL.LIST[before] + ' → ' + G.AL.LIST[after] + (e.why ? ' (' + e.why + ')' : '') + '.' }); }
         else ch.push('сдвиг ' + (e.ge > 0 ? 'к добру' : e.ge < 0 ? 'ко злу' : e.lc > 0 ? 'к закону' : 'к хаосу'));
@@ -281,17 +309,27 @@ G.P.apply = function (st, v) {
       case 'oath': { c.oath = { name: e.name, lc: e.lc, ge: e.ge, broken: false }; ch.push('клятва: ' + e.name); st.journal.push({ t: 'ms', s: 'Принесена клятва «' + e.name + '».' }); break; }
       case 'oath-renew': { c.oath.broken = false; ch.push('клятва восстановлена'); st.journal.push({ t: 'ms', s: 'Искупление: клятва «' + c.oath.name + '» снова в силе.' }); break; }
       case 'rep': { st.rep = st.rep || {}; st.rep[e.f] = G.clamp((st.rep[e.f] || 0) + e.d, -3, 3); if (e.d) ch.push(G.W.factions[e.f].name + ': ' + (e.d > 0 ? 'репутация лучше' : 'репутация хуже')); break; }
-      case 'quest+': { if (!st.quests[e.id] && Object.keys(st.quests).length < 25) { var qt = e.title || e.id; if (G.N.isId(qt)) qt = G.N.humanize(qt); st.quests[e.id] = { title: qt, state: 'active' }; st.journal.push({ t: 'quest', s: 'Новое задание: ' + qt }); ch.push('задание: ' + qt); } break; }
-      case 'questdone': case 'questfail': { var qk = G.QI.key(st, e.id), q = st.quests[qk]; if (q && q.state === 'active') { q.state = e.k === 'questdone' ? 'done' : 'failed'; if (e.k === 'questdone') { var tk = G.QI.finish(st, qk); if (tk.length) ch.push('Отдано: ' + tk.join(', ')); } else G.QI.release(st, qk); st.journal.push({ t: 'quest', s: (e.k === 'questdone' ? 'Выполнено: ' : 'Провалено: ') + q.title }); ch.push((e.k === 'questdone' ? 'выполнено: ' : 'провалено: ') + q.title); } break; }
+      case 'quest+': { var qx = st.quests[e.id]; if (qx) { if (qx.state === 'active' && e.desc && !qx.desc) qx.desc = e.desc; if (qx.state === 'active' && e.giver && !qx.giver) qx.giver = e.giver; break; } // v0.6.1.2: the cap counts active quests only (finished ones used to block new quests forever)
+        if (Object.keys(st.quests).filter(function (k) { return st.quests[k].state === 'active'; }).length < 15) { var qt = e.title || e.id; if (G.N.isId(qt)) qt = G.N.humanize(qt);
+          st.quests[e.id] = { title: qt, state: 'active', desc: e.desc || '', giver: e.giver || '', where: G.W.regions[st.region] ? G.W.regions[st.region].name + (st.place ? ', ' + st.place : '') : '', day: st.day || 1, notes: [], fresh: 1 };
+          if (G.QD) G.QD.prune(st); st.journal.push({ t: 'quest', s: 'Новое задание: ' + qt }); ch.push('задание: ' + qt); if (G.QL) G.QL.bind(st, e.id, ch); } break; }
+      case 'queststage': { var qk3 = G.QI.key(st, e.id), q3 = st.quests[qk3]; if (q3 && q3.state === 'active') { if (q3.line && G.QL) G.QL.advance(st, qk3, e.to, e.note, ch); else if (e.note) { q3.notes = (Array.isArray(q3.notes) ? q3.notes : []).concat([{ d: st.day || 1, s: e.note }]).slice(-6); ch.push('задание обновлено: ' + q3.title); } } break; }
+      case 'questnote': { var qk2 = G.QI.key(st, e.id), q2 = st.quests[qk2]; if (q2 && q2.state === 'active') { q2.notes = (Array.isArray(q2.notes) ? q2.notes : []).concat([{ d: st.day || 1, s: e.note }]).slice(-6); ch.push('задание обновлено: ' + q2.title); } break; }
+      case 'questdone': case 'questfail': { var qk = G.QI.key(st, e.id), q = st.quests[qk]; if (q && q.state === 'active') { q.state = e.k === 'questdone' ? 'done' : 'failed'; q.endDay = st.day || 1; if (e.note) q.outcome = e.note; if (e.k === 'questdone') { var tk = G.QI.finish(st, qk); if (tk.length) ch.push('Отдано: ' + tk.join(', ')); if (q.line && G.QL) G.QL.finish(st, qk, e.end, ch); } else { G.QI.release(st, qk); if (q.line && G.QL) G.QL.failed(st, qk); } st.journal.push({ t: 'quest', s: (e.k === 'questdone' ? 'Выполнено: ' : 'Провалено: ') + q.title }); ch.push((e.k === 'questdone' ? 'выполнено: ' : 'провалено: ') + q.title); } break; }
       case 'mapreveal': { if (G.MAP && G.MAP.reveal(st, e.id)) { ch.push('🗺 На карте: ' + G.MAP.NODES[e.id].name); st.journal.push({ t: 'ms', s: 'Узнал о месте: ' + G.MAP.NODES[e.id].name + '.' }); } break; }
       case 'scene': { if (e.region !== st.region) { st.region = e.region; st.visited[e.region] = 1; ch.push('→ ' + G.W.regions[e.region].name); } if (e.loc) st.place = e.loc; break; }
-      case 'milestone': { st.milestones[e.id] = st.turn; var ms = G.W.acts[0].milestones.filter(function (m) { return m.id === e.id; })[0]; st.journal.push({ t: 'ms', s: 'Веха: ' + ms.title }); ch.push('ВЕХА: ' + ms.title); var ups2 = G.E.addXP(c, ms.xp); ch.push('+' + ms.xp + ' опыта'); ups2.forEach(function (u) { ch.push(G.E.upLabel(u)); st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); }); break; }
+      case 'milestone': { st.milestones[e.id] = Math.max(1, st.turn || 0); // v0.6.1.2: a milestone on turn 0 used to read as «not reached»
+        var ms = G.W.acts[0].milestones.filter(function (m) { return m.id === e.id; })[0]; st.journal.push({ t: 'ms', s: 'Веха: ' + ms.title }); ch.push('ВЕХА: ' + ms.title); var ups2 = G.E.addXP(c, ms.xp); ch.push('+' + ms.xp + ' опыта'); ups2.forEach(function (u) { ch.push(G.E.upLabel(u)); st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); });
+        if (G.QL) { if (!G.QL.plagueKey(st)) G.QL.take(st, G.QL.PLAGUE, ch, true); G.QL.plagueSync(st, ch); } break; } // v0.6.2d: a milestone means the hero is on the plague line
+      case 'plagueend': { var pk = G.QL.take(st, G.QL.PLAGUE, ch, true), pq = pk && st.quests[pk]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, pk, e.e, ch); st.journal.push({ t: 'quest', s: 'Выполнено: ' + pq.title }); ch.push('выполнено: ' + pq.title); } break; }
       case 'cond+': { if (G.E.addCond(c, e.c)) ch.push('состояние: ' + G.R.CONDITIONS[e.c]); break; }
       case 'cond-': { if (G.E.delCond(c, e.c)) ch.push('снято: ' + G.R.CONDITIONS[e.c]); break; }
-      case 'rest': { if (e.kind === 'long') { G.E.longRest(c); if (st.div) st.div.miracles = 0; st.lastLongRest = st.turn; st.clock = Math.min(G.W.clock.max, st.clock + 1); st.day++; ch.push('долгий отдых; часы мора ' + st.clock + '/8'); } else { G.E.shortRest(c).forEach(function (s) { ch.push(s); }); } break; }
+      case 'rest': { if (e.kind === 'long') { G.E.longRest(c); if (st.div) st.div.miracles = 0; st.lastLongRest = st.turn; st.day++; if (G.QL && G.QL.plagueClock(st, ch)) ch.push('долгий отдых; часы мора ' + st.clock + '/' + G.W.clock.max); else ch.push('долгий отдых'); } else { G.E.shortRest(c).forEach(function (s) { ch.push(s); }); } break; }
+      case 'outfit': { G.DR.applyTag(st, e, ch, v.rejected); break; } // v0.6.3
+      case 'companion': { G.PT.applyTag(st, e, ch, v.rejected); break; } // v0.6.3
     }
   });
-  if (v.notes) { st.dmNotes = v.notes; st.noteLog = (st.noteLog || []).concat([v.notes]).slice(-4); }
+  if (v.notes) { st.dmNotes = v.notes; st.noteLog = (st.noteLog || []).concat([v.notes]).slice(-(G.PR.NOTES_KEEP || 4)); }
   if (v.actions) st.actions = v.actions;
   return ch;
 };

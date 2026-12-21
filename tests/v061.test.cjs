@@ -25,8 +25,8 @@ Object.keys(R.RACES).forEach(race => { const subs = (CL.RACES && CL.RACES[race] 
   ok(CL.resLine(tp).join(' ').indexOf('выжив') < 0, 'resource line of a tiefling paladin/warlock has no «выживший» trait: ' + CL.resLine(tp).join(' | ')); }
 // ===== fixes (a) + (c): portraits
 { const ho = mk('barbarian', 'halforc', { gender: 'm' }); ho.look = Object.assign({}, ho.look || {}, { hairStyle: 'short', hairLen: 'short' }); const s = G.AP.svg(ho);
-  ok(/#f1e8cf/.test(s) && /prominent lower tusks/.test(fs.readFileSync(__dirname + '/../src/a1xz_portrait.js', 'utf8')), 'half-orc portrait draws prominent tusks');
-  ok(!/dh"/.test(s) && !/ellipse cx="[\d.]+" cy="[\d.]+" rx="6.5"/.test(s), 'half-orc portrait has no dragon crest');
+  ok(/data-px="[^"]*\btusks\b/.test(s) && /prominent lower tusks/.test(fs.readFileSync(__dirname + '/../src/a1xz_portrait.js', 'utf8')), 'half-orc portrait draws prominent tusks');
+  ok(!/data-px="[^"]*\bdragon\b/.test(s) && /data-px="[^"]*\bdragon\b/.test(G.AP.svg(mk('fighter', 'dragonborn'))), 'half-orc portrait has no dragon crest');
   const db = mk('fighter', 'dragonborn'); const d = G.AP.svg(db), src = fs.readFileSync(__dirname + '/../src/a1xzz_dragon.js', 'utf8');
   ok(!/back-swept horns|stop-color="#d9ccb0"|l1\.6 3\.6 l1\.6 -3\.4/.test(src + d), 'dragonborn: goat horns and fangs removed');
   ok(/Frills|frills/.test(src) && /crest of overlapping scutes/.test(src) && /long snout/.test(src), 'dragonborn: frills, scute crest and long snout drawn');

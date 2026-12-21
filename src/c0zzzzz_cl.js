@@ -36,7 +36,8 @@ G.UI.clFeats = function (c) {
 };
 var ARM = { light: 'лёгкие', medium: 'средние', heavy: 'тяжёлые', shield: 'щиты' };
 G.UI.clBox = function (c, st) {
-  var h = '<h3>Класс</h3><p>' + esc(CL.label(c)) + (CL.subLabel(c) ? ' · ' + esc(CL.subLabel(c)) : '') + '</p>';
+  var ls0 = CL.list(c), gn = (G.GN && G.GN.cls ? G.GN.cls(c) : CL.label(c)).split('/'), lab = ls0.length < 2 ? gn[0] : ls0.map(function (k, i) { return (gn[i] || R.CLASSES[k].name) + ' ' + CL.lv(c, k); }).join(' / '); // feminine class names, as in the header
+  var h = '<h3>Класс</h3><p>' + esc(lab) + (CL.subLabel(c) ? ' · ' + esc(CL.subLabel(c)) : '') + '</p>';
   var P = CL.pending(c); if (P.length) h += '<p><button class="btn small red" id="bCl">★ Выборы класса: ' + P.length + '</button></p>';
   var cl = CL.choiceLine(c); if (cl.length) h += '<p style="font-size:.85em">' + cl.map(esc).join(' · ') + '</p>';
   var pr = CL.profs(c); h += '<p class="muted" style="font-size:.8em">Доспехи: ' + (Object.keys(pr.armor || {}).map(function (k) { return ARM[k] || k; }).join(', ') || 'нет') + ' · оружие: ' + (Object.keys(pr.weapons || {}).map(function (k) { return k === 'simple' ? 'простое' : k === 'martial' ? 'воинское' : (R.ITEMS[k] ? R.ITEMS[k].name.toLowerCase() : k); }).join(', ') || 'нет') + '</p>';

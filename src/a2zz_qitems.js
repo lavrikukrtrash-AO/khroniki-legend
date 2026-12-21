@@ -17,7 +17,8 @@ G.QI.pick = function (st, it, explicit, skip) {
   var is = G.QI.stems(it.name + ' ' + (it.desc || '')), best = '', bs = 0;
   act.forEach(function (k) { var s = G.QI.overlap(is, G.QI.stems(st.quests[k].title + ' ' + k)); if (s > bs) { bs = s; best = k; } });
   if (bs >= 1) return best;
-  return G.QI.WORDS.test(G.QI.lc(it.name + ' ')) ? act[act.length - 1] : '';
+  var loose = act.filter(function (k) { return !st.quests[k].line; }); // v0.6.2d: a «Хроники» line gets items only by name or quest=, never by the delivery-word guess
+  return loose.length && G.QI.WORDS.test(G.QI.lc(it.name + ' ')) ? loose[loose.length - 1] : '';
 };
 G.QI.tag = function (st, it, explicit, keep, skip) { var q = G.QI.pick(st, it, explicit, skip); if (q) { it.quest = q; if (keep) it.keep = true; else delete it.keep; } return q; };
 // the best matching item in the inventory for a name the master wrote

@@ -1,8 +1,10 @@
-// a4y_sandbox (v0.5): the plague plot becomes an optional background; the wider realm (capital, frontier), sandbox endings, ambition-driven context.
-G.W.subtitle = 'Вельмарка. Песочница';
+// a4y_sandbox (v0.5): the plague plot becomes an optional line (v0.6.2d: one of the seven «Хроники» lines); the wider realm (capital, frontier), sandbox endings, ambition-driven context.
 G.W.regions.capital = { name: 'Аурель, столица Вельмарки', kind: 'cathedral', desc: 'Столица в двух днях пути на запад: белые стены, Тронный зал Казимиров, рынок, где продают всё — от пряностей до голосов в Совете. Мор сюда ещё не дошёл, но страх уже здесь: двор делит власть над стареющим королём.', sights: ['Тронный зал', 'Совет баронов', 'Монетный двор', 'казармы Гвардии Короны', 'Нижний рынок и гильдейские дома'], encounters: ['royal_guard', 'guard', 'assassin', 'court_mage', 'thug'], links: ['upper', 'frontier'], npcs: ['kazimir', 'irena'] };
 G.W.regions.frontier = { name: 'Пограничье (Пустошь Двух Знамён)', kind: 'barrow', desc: 'Выжженные войной земли между Вельмаркой и соседями: брошенные остроги, банды дезертиров, ничьи сёла, которые платят дань тому, у кого больше копий. Здесь власть берут, а не наследуют.', sights: ['острог Чёрного Богдана', 'брошенная крепость Сторожа', 'ничьи сёла', 'старый тракт'], encounters: ['bandit', 'captain', 'veteran', 'dire_wolf', 'warlord', 'troll'], links: ['olkhovka', 'capital'], npcs: ['bogdan'] };
 G.W.ALIAS = { aurel: 'capital', aurel_capital: 'capital', throne: 'capital', palace: 'capital', stolica: 'capital', 'столица': 'capital', 'аурель': 'capital', borderlands: 'frontier', border: 'frontier', wastes: 'frontier', 'пограничье': 'frontier' };
+// v0.6.4: tables looked up by ids the model writes have no prototype, so «constructor», «__proto__» or «toString» are never found as a
+// region, alias, person, faction, item, monster or spell (the tag fuzzer found «[SCENE constructor]» crashing the world slice)
+[G.W.regions, G.W.ALIAS, G.W.npcs, G.W.factions, G.R.ITEMS, G.R.MONSTERS, G.R.SPELLS].forEach(function (o) { if (o && Object.getPrototypeOf(o)) Object.setPrototypeOf(o, null); });
 G.W.regions.upper.links.push('capital'); G.W.regions.olkhovka.links.push('frontier');
 G.W.npcs.kazimir = { name: 'Король Казимир IV', role: 'король Вельмарки, старый и больной', voice: 'Тихий, усталый, говорит медленно и метко; любит проверять людей вопросом, на который нет правильного ответа.', wants: 'передать трон так, чтобы страна не утонула в крови', secret: 'Наследника нет: принц умер от мора, и двор об этом ещё не знает.', age: 67 };
 G.W.npcs.irena = { name: 'Канцлер Ирена Валь', role: 'канцлер, фактически правит двором', voice: 'Холодная вежливость, безупречные манеры, ни одного лишнего слова; угрожает улыбкой.', wants: 'власти — для себя или для того, кто будет ей полезен', secret: 'Готовит переворот вместе с бароном Сторожем и ищет «лицо» для народа.', age: 41 };
@@ -33,9 +35,9 @@ G.W.endingNeed = function (st, e) {
 // ---- extra context for the master: ambition, alignment reactions, holdings, divine track
 G.W._slice0 = G.W.slice;
 G.W.slice = function (st) {
-  var s = G.W._slice0(st).replace('СЮЖЕТНЫЙ ХРЕБЕТ: ', 'ФОНОВАЯ ЛИНИЯ МОРА (необязательна: мир тикает сам, но игрока к ней НЕ ведёшь): ');
+  var s = G.W._slice0(st);
   var out = [s], c = st.pc, p = st.power || G.PW.make(), d = st.div || G.DV.make();
-  out.push('ЦЕЛЬ ИГРОКА: ' + (st.ambition ? '«' + st.ambition + '» — веди сцены, слухи и варианты действий к ней.' : 'не заявлена — предлагай разные пути (власть, деньги, вера, месть, мор), не только сюжет мора.'));
+  out.push('ЦЕЛЬ ИГРОКА: ' + (st.ambition ? '«' + st.ambition + '» — веди сцены, слухи и варианты действий к ней.' : 'не заявлена — мир открыт: семь легенд «Хроник» (ни одна не главная), власть, деньги, вера, месть. Не тяни героя ни к одной из них; пусть выбирает сам.'));
   out.push('МИРОВОЗЗРЕНИЕ ГЕРОЯ: ' + G.AL.name(c.al) + ' (закон/хаос ' + G.sgn(c.al.lc) + ', добро/зло ' + G.sgn(c.al.ge) + '; выбрано: ' + G.AL.LIST[c.al.start] + '). Отношение фракций: ' + Object.keys(G.W.factions).map(function (f) { return G.W.factions[f].name + ' — ' + G.AL.reaction(st, f); }).join('; ') + '.' + (c.oath ? ' Клятва «' + c.oath.name + '»: ' + (G.AL.oathKept(c) ? 'держится' : 'нарушена') + '.' : '') + (c.cls === 'cleric' && !G.AL.faithOk(c) ? ' Вера жреца пошатнулась: божество молчит (нет Божественного канала).' : ''));
   var pw = [];
   if (p.titles.length) pw.push('титулы: ' + p.titles.map(function (t) { return t.name || t; }).join(', ') + ' (ранг ' + p.rank + ' — ' + G.PW.RANK[p.rank] + ')');

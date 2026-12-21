@@ -43,7 +43,7 @@ import java.util.concurrent.ExecutorService;
 import java.util.concurrent.Executors;
 
 /**
- * «Мор и Ладан» — WebView host for the single-file game plus the DQNative bridge
+ * «Хроники Легенд» (formerly «Мор и Ладан») — WebView host for the single-file game plus the DQNative bridge
  * for the cloud AI game master. The API key lives only in private SharedPreferences
  * (allowBackup=false), is sent only in the Authorization header to the chosen
  * provider and is never logged or returned to JavaScript.
@@ -54,6 +54,16 @@ public class MainActivity extends AppCompatActivity {
     private static final String GEMINI_NATIVE = "https://generativelanguage.googleapis.com/v1beta";
     private static final String OR_URL = "https://openrouter.ai/api/v1/chat/completions";
     private static final String BACKUP_URL = "https://text.pollinations.ai/openai";
+    /** Named "own key" presets: the stored key may only go to the provider's own host (a page cannot redirect it). "custom" is free. */
+    private static final java.util.Map<String, String> PRESET_HOSTS = new java.util.HashMap<>();
+    static {
+        PRESET_HOSTS.put("xai", "api.x.ai");
+        PRESET_HOSTS.put("openai", "api.openai.com");
+        PRESET_HOSTS.put("anthropic", "api.anthropic.com");
+        PRESET_HOSTS.put("gemini", "generativelanguage.googleapis.com");
+        PRESET_HOSTS.put("mistral", "api.mistral.ai");
+        PRESET_HOSTS.put("openrouter", "openrouter.ai");
+    }
     private WebView web;
     private final Handler ui = new Handler(Looper.getMainLooper());
 
@@ -141,7 +151,10 @@ public class MainActivity extends AppCompatActivity {
 
         private String clean(String p) { return p == null ? "custom" : p.replaceAll("[^a-z0-9_]", ""); }
 
-        @JavascriptInterface public boolean hasKey(String preset) { if ("builtin".equals(preset)) return Embedded.key().length() > 0; if ("backup".equals(preset)) return true; return prefs.getString("k_" + clean(preset), "").length() > 0; }
+        @JavascriptInterface public boolean hasKey(String preset) { if ("builtin".equals(preset)) return Embedded.key().length() > 0; if ("backup".equals(preset)) return true; if ("orbuiltin".equals(preset)) return orKey().length() > 0; return prefs.getString("k_" + clean(preset), "").length() > 0; }
+        // v0.6.3.1: the key for the explicit-scene models: the player's own OpenRouter key from the settings if one is saved, else the one built
+        // into the APK. Either way it goes only to the fixed OpenRouter endpoint (OR_URL), the host the "openrouter" preset is pinned to.
+        private String orKey() { String k = prefs.getString("k_openrouter", ""); if (k == null || k.isEmpty()) { try { k = EmbeddedOr.key(); } catch (Exception ignored) { k = ""; } } return k == null ? "" : k; }
         @JavascriptInterface public void setKey(String preset, String key) { prefs.edit().putString("k_" + clean(preset), key == null ? "" : key.trim()).apply(); }
         @JavascriptInterface public void clearKey(String preset) { prefs.edit().remove("k_" + clean(preset)).apply(); }
 
@@ -193,7 +206,7 @@ public class MainActivity extends AppCompatActivity {
                     String gm = cfg.optString("model", ""); if (!gm.matches("[a-z0-9][a-z0-9.\\-]{2,59}")) { emit(id, "error", "BAD_MODEL"); return; }
                     url = GEMINI_NATIVE + "/models/" + gm + ":streamGenerateContent?alt=sse"; // key goes in a header, never in the URL
                 } else if ("orbuiltin".equals(preset)) { // embedded OpenRouter key for the explicit-scene model: endpoint fixed natively, JS cannot redirect the key
-                    key = EmbeddedOr.key();
+                    key = orKey();
                     if (key.isEmpty()) { emit(id, "error", "NO_KEY"); return; }
                     url = OR_URL;
                 } else if ("backup".equals(preset)) { // keyless public backup endpoint
@@ -203,8 +216,14 @@ public class MainActivity extends AppCompatActivity {
                     key = prefs.getString("k_" + preset, "");
                     if (key.isEmpty()) { emit(id, "error", "NO_KEY"); return; }
                     String base = cfg.optString("base", "").trim().replaceAll("/+$", "");
-                    boolean local = base.startsWith("http://127.0.0.1") || base.startsWith("http://localhost");
+                    boolean local = base.matches("http://(127\\.0\\.0\\.1|localhost)(:\\d{1,5})?(/.*)?");
                     if (!base.startsWith("https://") && !local) { emit(id, "error", "BAD_URL"); return; }
+                    String pinned = PRESET_HOSTS.get(preset);
+                    if (pinned != null) {
+                        String host;
+                        try { host = new URL(base).getHost(); } catch (Exception e) { host = ""; }
+                        if (!base.startsWith("https://") || !pinned.equalsIgnoreCase(host)) { emit(id, "error", "BAD_URL"); return; }
+                    }
                     url = base + "/chat/completions";
                 }
                 int timeout = Math.max(10000, Math.min(120000, cfg.optInt("timeout", 90000)));
@@ -221,10 +240,10 @@ public class MainActivity extends AppCompatActivity {
                 c.setRequestProperty("Content-Type", "application/json; charset=utf-8");
                 c.setRequestProperty("Accept", "text/event-stream, application/json");
                 if (key != null && "builtin".equals(preset)) c.setRequestProperty("x-goog-api-key", key);
-                else if (key != null && "orbuiltin".equals(preset)) { c.setRequestProperty("Authorization", "Bearer " + key); c.setRequestProperty("HTTP-Referer", "https://lavrik.ua/darkquest"); c.setRequestProperty("X-Title", "Mor i Ladan"); }
+                else if (key != null && "orbuiltin".equals(preset)) { c.setRequestProperty("Authorization", "Bearer " + key); c.setRequestProperty("HTTP-Referer", "https://lavrik.ua/darkquest"); c.setRequestProperty("X-Title", "Khroniki Legend"); }
                 else if (key != null) c.setRequestProperty("Authorization", "Bearer " + key);
                 if ("anthropic".equals(preset)) c.setRequestProperty("x-api-key", key);
-                if ("openrouter".equals(preset)) { c.setRequestProperty("HTTP-Referer", "https://lavrik.ua/darkquest"); c.setRequestProperty("X-Title", "Mor i Ladan"); }
+                if ("openrouter".equals(preset)) { c.setRequestProperty("HTTP-Referer", "https://lavrik.ua/darkquest"); c.setRequestProperty("X-Title", "Khroniki Legend"); }
                 try (OutputStream os = c.getOutputStream()) { os.write(payload); }
                 int code = c.getResponseCode();
                 if (code < 200 || code >= 300) {
@@ -244,11 +263,12 @@ public class MainActivity extends AppCompatActivity {
                 if (ctype.contains("application/json")) {
                     JSONObject j = new JSONObject(readAll(in));
                     JSONArray ch = j.optJSONArray("choices");
-                    String text = ch != null && ch.length() > 0 ? ch.getJSONObject(0).optJSONObject("message").optString("content", "") : "";
+                    JSONObject msg0 = ch != null && ch.length() > 0 ? ch.getJSONObject(0).optJSONObject("message") : null;
+                    String text = msg0 != null ? msg0.optString("content", "") : "";
                     String fin0 = ch != null && ch.length() > 0 ? ch.getJSONObject(0).optString("finish_reason", "") : "";
                     if (fin0.matches("(?i).*(content_filter|safety|prohibit|blocklist|spii).*")) { emit(id, "error", "BLOCKED " + fin0); return; }
                     if (!text.isEmpty()) emit(id, "delta", text);
-                    emit(id, "done", "");
+                    emit(id, "done", fin0); // v0.6.2: finish reason goes to JS ("length" = cut by the output limit -> JS asks the master to go on)
                     return;
                 }
                 if ("builtin".equals(preset)) { // native Gemini SSE: candidates[0].content.parts[].text, finishReason, promptFeedback.blockReason
@@ -273,7 +293,7 @@ public class MainActivity extends AppCompatActivity {
                     if (nfin && !nfr.equals("STOP") && !nfr.equals("MAX_TOKENS")) { emit(id, "error", "BLOCKED " + nfr); return; }
                     if (np.length() > 0) emit(id, "delta", np.toString());
                     if (!nfin) { emit(id, "error", "TRUNC поток оборван"); return; }
-                    emit(id, "done", ""); return;
+                    emit(id, "done", nfr); return; // "MAX_TOKENS" = the reply hit the output limit: JS continues it instead of showing a cut text
                 }
                 BufferedReader br = new BufferedReader(new InputStreamReader(in, StandardCharsets.UTF_8));
                 StringBuilder pending = new StringBuilder();
@@ -302,7 +322,7 @@ public class MainActivity extends AppCompatActivity {
                 if (finishReason.matches("(?i).*(content_filter|safety|prohibit|blocklist|spii|recitation).*")) { emit(id, "error", "BLOCKED " + finishReason); return; }
                 if (pending.length() > 0) emit(id, "delta", pending.toString());
                 if (!finished && "builtin".equals(preset)) { emit(id, "error", "TRUNC поток оборван"); return; }
-                emit(id, "done", "");
+                emit(id, "done", finished ? finishReason : "EOF"); // v0.6.2: "length" / "EOF" (stream closed without its end marker) let JS detect a cut reply
             } catch (java.net.UnknownHostException e) {
                 emit(id, "error", "NET нет связи с сервером");
             } catch (java.net.SocketTimeoutException e) {

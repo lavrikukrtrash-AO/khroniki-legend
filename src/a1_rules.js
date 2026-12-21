@@ -89,7 +89,13 @@ G.R.BACKGROUNDS = {
   convict: { name: 'Беглый каторжник', skills: ['stealth', 'deception'], gold: 5, gear: ['crowbar', 'dark_cloak'], feature: 'Каторжные связи: в любой дыре найдётся тот, кто сидел с тобой на одной цепи.' },
   puppeteer: { name: 'Бродячий кукольник', skills: ['performance', 'sleight'], gold: 12, gear: ['puppet', 'disguise_kit'], feature: 'Ярмарочная слава: в сёлах тебя помнят по представлениям; люди говорят с тобой охотнее, чем с чужаками.' },
   scribe: { name: 'Изгнанный книжник', skills: ['history', 'arcana'], gold: 10, gear: ['ink_quill', 'letter_seal'], feature: 'Читатель запретного: ты знаешь, где в архивах прячут то, что Церковь пометила «сжечь».' },
-  gravedigger: { name: 'Могильщик', skills: ['religion', 'perception'], gold: 8, gear: ['shovel', 'lantern'], feature: 'Друг мёртвых: могильщики, звонари и висельники рассказывают тебе то, о чём молчат живые.' }
+  gravedigger: { name: 'Могильщик', skills: ['religion', 'perception'], gold: 8, gear: ['shovel', 'lantern'], feature: 'Друг мёртвых: могильщики, звонари и висельники рассказывают тебе то, о чём молчат живые.' },
+  // v0.6.1.2
+  smuggler: { name: 'Речной контрабандист', skills: ['athletics', 'deception'], gold: 14, gear: ['rope', 'smuggler_token'], feature: 'Тайные причалы: на любой реке ты знаешь, кому шепнуть, чтобы груз или человек переправился без досмотра — за долю.' },
+  noble: { name: 'Опальный дворянин', skills: ['history', 'persuasion'], gold: 25, gear: ['signet_ring', 'fine_clothes'], feature: 'Остатки имени: мелкие чиновники и стража ещё кланяются гербу на твоём перстне, а старые враги рода ищут этот перстень.' },
+  hunter: { name: 'Лесной охотник', skills: ['survival', 'animal'], gold: 10, gear: ['hunting_trap', 'rations'], feature: 'Лесная тропа: ты находишь дичь, воду и ночлег там, где другие голодают, и читаешь следы — звериные и не только.' },
+  informer: { name: 'Бывший осведомитель Инквизиции', skills: ['investigation', 'insight'], gold: 12, gear: ['informer_badge', 'ink_quill'], feature: 'Списки доносов: ты помнишь пароли и тайные дома Инквизиции; старые кураторы могут помочь — или вспомнить о твоём побеге.' },
+  urchin: { name: 'Чумной сирота', skills: ['stealth', 'sleight'], gold: 4, gear: ['plague_map', 'torch'], feature: 'Дети улиц: беспризорники и нищие делятся с тобой слухами, прячут тебя и водят крышами и подвалами.' }
 };
 
 // ---------- items ----------
@@ -156,7 +162,14 @@ G.R.ITEMS = {
   lantern: { name: 'Фонарь', kind: 'gear', cost: 5 },
   rope: { name: 'Пеньковая верёвка (50 футов)', kind: 'gear', cost: 1 },
   torch: { name: 'Факел', kind: 'gear', cost: 0 },
-  rations: { name: 'Сухой паёк (день)', kind: 'gear', cost: 1 }
+  rations: { name: 'Сухой паёк (день)', kind: 'gear', cost: 1 },
+  // v0.6.1.2: gear of the new backgrounds (keepsakes are worth nothing to traders, like the older ones)
+  smuggler_token: { name: 'Подпиленная бляха Соляной гильдии', kind: 'trinket', cost: 0 },
+  signet_ring: { name: 'Перстень с гербом опального рода', kind: 'trinket', cost: 0 },
+  fine_clothes: { name: 'Поношенный дворянский камзол', kind: 'gear', cost: 2 },
+  hunting_trap: { name: 'Охотничий капкан', kind: 'gear', cost: 3 },
+  informer_badge: { name: 'Медный знак осведомителя', kind: 'trinket', cost: 0 },
+  plague_map: { name: 'Самодельная карта лазов и крыш', kind: 'trinket', cost: 0 }
 };
 
 // ---------- spells (subset of SRD 5.1) ----------

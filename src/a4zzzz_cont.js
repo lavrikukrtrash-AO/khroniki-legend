@@ -24,8 +24,10 @@ G.CT.addCast = function (st, o) {
   G.CT.ensure0(st); var k = G.CT.key(o.name); if (!k || k.length < 2) return null; var c = st.cast[k], added = false;
   if (!c) { c = st.cast[k] = { name: String(o.name).slice(0, 40), role: String(o.role || '').slice(0, 80), look: String(o.look || '').slice(0, 80), att: String(o.att || '').slice(0, 40), node: o.node || (G.MAP ? G.MAP.here(st) : ''), venue: o.venue || '', facts: [], first: st.turn || 0, last: st.turn || 0, seed: !!o.seed }; added = true; }
   else { if (!c.role && o.role) c.role = String(o.role).slice(0, 80); if (!c.look && o.look) c.look = String(o.look).slice(0, 80); if (o.att) c.att = String(o.att).slice(0, 40); if (!c.venue && o.venue) c.venue = o.venue; c.last = st.turn || 0; if (o.role && c.role && G.CT.key(o.role) !== G.CT.key(c.role)) G.CT.log(st, 'роль ' + c.name + ' не изменена («' + o.role + '»)'); }
+  if ((o.g === 'f' || o.g === 'm') && !c.seed) c.g = o.g;
+  if (o.age > 0 && (!(c.age > 0) || o.age < 18)) c.age = Math.min(c.age > 0 ? c.age : 999, Math.floor(o.age)); // the first named age stays; under 18 always sticks
   if (o.fact) { var f = String(o.fact).slice(0, 140); if (c.facts.indexOf(f) < 0) c.facts.push(f); if (c.facts.length > 6) c.facts.shift(); }
-  var ks = Object.keys(st.cast); if (ks.length > 80) { ks.sort(function (a, b) { return (st.cast[a].last || 0) - (st.cast[b].last || 0); }); delete st.cast[ks[0]]; }
+  var ks = Object.keys(st.cast); if (ks.length > (G.CT.MAX || 80)) { ks.sort(function (a, b) { return (st.cast[a].last || 0) - (st.cast[b].last || 0); }); delete st.cast[ks[0]]; }
   return { c: c, added: added };
 };
 G.CT.log = function (st, s) { st.ctLog = st.ctLog || []; st.ctLog.push({ turn: st.turn, s: s }); if (st.ctLog.length > 30) st.ctLog.shift(); };
@@ -44,7 +46,7 @@ G.CT.beforeTurn = function (st, text) {
   var note = '[ДВИЖОК] Игрок идёт в уже известное место: ' + G.CT.kindRu(t.kind) + ' «' + t.name + '» (' + (G.W.regions[t.region] ? G.W.regions[t.region].name : '') + ')' + (kp ? ', хозяин(ка): ' + kp.name : '') + (people.length ? '. Люди там: ' + people.join('; ') : '') + '. Это ТО ЖЕ заведение и те же люди: не переименовывай их и не подменяй другими.' + (t.region !== st.region ? ' Это другой район — поставь [SCENE region=' + t.region + '].' : '');
   st.history.push({ role: 'user', content: note }); return t;
 };
-G.CT.who = function (c) { return c.name + (c.role ? ' — ' + c.role : '') + (c.look ? '; вид: ' + c.look : '') + (c.att ? '; к герою: ' + c.att : '') + (c.facts.length ? '; уже сказал(а) герою: ' + c.facts.slice(-3).join(' / ') : ''); };
+G.CT.who = function (c) { return c.name + (c.age > 0 ? ' (' + c.age + ' л.)' : '') + (c.role ? ' — ' + c.role : '') + (c.look ? '; вид: ' + c.look : '') + (c.att ? '; к герою: ' + c.att : '') + (c.facts.length ? '; уже сказал(а) герою: ' + c.facts.slice(-3).join(' / ') : ''); };
 // after the master turn: register venues and keepers named in the prose; overwrite a new name given to the targeted venue
 G.CT.after = function (st, v, prose) {
   G.CT.ensure(st); var node = G.MAP ? G.MAP.here(st) : 'velgrad', target = st.ctTarget ? G.CT.venueId(st, st.ctTarget) : null, txt = String(prose || '');
@@ -70,15 +72,17 @@ G.CT.after = function (st, v, prose) {
       if (G.CT.fem(first) === G.CT.fem(tk.name)) { txt = txt.split(on).join(tk.name).split(first).join(tk.name.split(' ')[0]); G.CT.log(st, 'в «' + target.name + '» хозяин — ' + tk.name + ', не ' + on + ' — исправлено'); }
       else { v.rejected.push('в «' + target.name + '» хозяин(ка) — ' + tk.name + ', а не ' + on + ' (' + on + ' — в «' + o.name + '»); исправь это в следующем ответе'); G.CT.log(st, 'в «' + target.name + '» появилась ' + on + ' — замечание мастеру'); } }); }
   // [NPC] tags with role/look/att/fact
-  (v.cast || []).forEach(function (t) { G.CT.addCast(st, { name: t.name, role: t.role, look: t.look, att: t.att, fact: t.fact, venue: t.venue ? ((G.CT.venueBy(st, node, t.venue) || {}).id || '') : (cur ? cur.id : ''), node: node }); });
+  (v.cast || []).forEach(function (t) { G.CT.addCast(st, { name: t.name, role: t.role, look: t.look, att: t.att, fact: t.fact, age: t.age, g: t.g, venue: t.venue ? ((G.CT.venueBy(st, node, t.venue) || {}).id || '') : (cur ? cur.id : ''), node: node }); });
   st.ctTarget = null; return txt;
 };
+// v0.6.8.1: (ж)/(м) after a person, the same as the portrait, so the master writes her as a woman when she is drawn as one
+G.CT.sexMark = function (st, c) { try { if (!G.NP || !G.NP.get) return ''; var p = G.NP.get(st, { name: c.name, role: c.role, look: c.look, age: c.age }); return p && !p.none ? (p.gender === 'f' ? ' (ж)' : ' (м)') : ''; } catch (e) { return ''; } };
 // master context: the venues and people of this place (current venue first)
 G.CT.context = function (st) {
   G.CT.ensure(st); var node = G.MAP ? G.MAP.here(st) : 'velgrad', l = G.CT.list(st, node), cur = st.ctVenue ? G.CT.venueId(st, st.ctVenue) : null, out = [];
   if (l.length) out.push('ЗАВЕДЕНИЯ ЭТОГО МЕСТА (названия постоянны, не переименовывай и не подменяй): ' + l.slice(-8).map(function (v) { var kp = v.keeper && st.cast[v.keeper]; return G.CT.kindRu(v.kind) + ' «' + v.name + '» (' + (G.W.regions[v.region] ? G.W.regions[v.region].name : v.region) + (kp ? ', хозяин(ка) ' + kp.name : '') + ')' + (cur && cur.id === v.id ? ' — герой здесь или был тут последним' : ''); }).join('; ') + '.');
   var people = Object.keys(st.cast).map(function (k) { return st.cast[k]; }).filter(function (c) { return c.node === node && !(c.seed && c.last <= (c.first || 0) && !(cur && c.venue === cur.id)); });
   people.sort(function (a, b) { var ca = cur && a.venue === cur.id ? 1 : 0, cb = cur && b.venue === cur.id ? 1 : 0; return cb - ca || (b.last || 0) - (a.last || 0); });
-  if (people.length) out.push('ЛЮДИ ЗДЕСЬ (имена, роли и сказанное постоянны; каждую реплику подписывай именем говорящего; NPC знает только то, что сам видел или слышал; не путай, кто что сказал):\n' + people.slice(0, 8).map(function (c) { var v = c.venue && G.CT.venueId(st, c.venue); return '- ' + G.CT.who(c) + (v ? ' [«' + v.name + '»]' : ''); }).join('\n'));
+  if (people.length) out.push('ЛЮДИ ЗДЕСЬ (имена, роли и сказанное постоянны; каждую реплику подписывай именем говорящего; NPC знает только то, что сам видел или слышал; не путай, кто что сказал):\n' + people.slice(0, 8).map(function (c) { var v = c.venue && G.CT.venueId(st, c.venue); return '- ' + G.CT.who(c) + G.CT.sexMark(st, c) + (v ? ' [«' + v.name + '»]' : ''); }).join('\n'));
   return out.join('\n');
 };

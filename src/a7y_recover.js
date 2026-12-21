@@ -20,15 +20,21 @@ G.RC.bad = function (prose, model) {
 G.RC.PAY_RE = /(пла[чт]|запла|заплач|деньг|золот|монет|за ночь|цен[аеуы]|сколько (?:стоит|возьм)|покуп|купи)/i;
 G.RC.PRICE = { ilsa: 12 };
 // partner named in the player's words: a bible NPC (by id or by any word of the name, declined forms allowed) or an ad-hoc adult met before
+// v0.6.1.2: names are matched at the START of a word (declined forms: Агата → Агате, Агату). Substring matching found «ага» inside «предлагаю»,
+// so «Предлагаю Ильзе…» had two candidates and no partner.
+G.RC.words = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е').split(/[^a-zа-я0-9]+/).filter(Boolean); };
+// stem of a name for declined forms: one final vowel / ь / й goes (Агата → агат-е, Мария → мари-и, Лазарь → лазар-я); consonant endings stay whole (Остап → Остапу, not «остаться»)
+G.RC.stem = function (w) { var s = w.replace(/[аяоеиыуюьй]$/, ''); return s.length >= 3 ? s : w; };
+G.RC.named = function (ws, w) { var stm = G.RC.stem(w); return ws.some(function (x) { return x.indexOf(stm) === 0 && x.length <= stm.length + 4; }); };
 G.RC.partner = function (st, input) {
-  var t = G.P.norm(String(input || '')), hits = [];
+  var ws = G.RC.words(input), hits = [];
   Object.keys(G.W.npcs).forEach(function (id) {
-    var n = G.W.npcs[id], words = String(n.name).split(/[\s-]+/).map(function (x) { return G.P.norm(x); }).filter(function (w) { return w.length >= 4 && !/^(капитан|доктор|брат|сестра|мать|старуха|матушка|князь|архидьякон)$/.test(w); });
-    if (t.indexOf(id) >= 0 || words.some(function (w) { var k = Math.max(3, w.length - 2); for (var L = w.length; L >= k; L--) if (t.indexOf(w.slice(0, L)) >= 0) return true; return false; })) hits.push({ id: id, name: n.name, age: n.age, adult: !!n.adult, trade: !!n.trade });
+    var n = G.W.npcs[id], words = G.RC.words(n.name).filter(function (w) { return w.length >= 4 && !/^(капитан|доктор|брат|сестра|мать|старуха|матушка|князь|архидьякон)$/.test(w); });
+    if (ws.indexOf(id) >= 0 || words.some(function (w) { return G.RC.named(ws, w); })) hits.push({ id: id, name: n.name, age: n.age, adult: !!n.adult, trade: !!n.trade });
   });
   if (hits.length === 1) return hits[0];
   if (hits.length > 1) return null;
-  var mk = Object.keys(st.minor || {}).filter(function (nm) { var w = G.P.norm(nm); return w.length >= 3 && t.indexOf(w.slice(0, Math.max(3, w.length - 2))) >= 0; });
+  var mk = Object.keys(st.minor || {}).filter(function (nm) { var w = G.RC.words(nm)[0] || ''; return w.length >= 3 && G.RC.named(ws, w); });
   if (mk.length === 1) { var mi = st.minor[mk[0]], ag = mi.age || 0; return { id: '', name: mk[0], age: ag, adult: ag >= 18 && ag < 120, trade: false }; }
   return null;
 };

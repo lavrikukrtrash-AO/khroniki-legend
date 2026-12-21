@@ -1,5 +1,5 @@
 #!/usr/bin/env python3
-"""Launcher icons for «Мор и Ладан»: a blood-red d20 before a plague bell tower, censer smoke over a dark sky."""
+"""Launcher icons for «Хроники Легенд» (formerly «Мор и Ладан»): a blood-red d20 before a plague bell tower, censer smoke over a dark sky."""
 from pathlib import Path
 from PIL import Image, ImageDraw, ImageFilter
 import math, random
@@ -49,6 +49,20 @@ def die():
         r = 10 + 30 * t; sd.ellipse([x - r, y - r, x + r, y + r], fill=(200, 190, 170, int(70 * (1 - t))))
     im = Image.alpha_composite(smoke.filter(ImageFilter.GaussianBlur(8)), im)
     return im
+# v0.6.2: the icon art is rendered by the game's own engraving engine (node tools/render_icon.cjs -> icon-art-*.png).
+# When those files are present they are used as is; the procedural d20 above stays as the fallback.
+FULL, ADAPT = ROOT / 'icon-art-full.png', ROOT / 'icon-art-adaptive.png'
+if FULL.exists() and ADAPT.exists():
+    full, adapt = Image.open(FULL).convert('RGBA'), Image.open(ADAPT).convert('RGBA')
+    def rnd_mask(im, size):
+        im = im.resize((size, size), Image.LANCZOS); m = Image.new('L', (size, size), 0); ImageDraw.Draw(m).ellipse([0, 0, size - 1, size - 1], fill=255); im.putalpha(m); return im
+    for name, px in {'mdpi': 48, 'hdpi': 72, 'xhdpi': 96, 'xxhdpi': 144, 'xxxhdpi': 192}.items():
+        p = RES / f'mipmap-{name}'; p.mkdir(parents=True, exist_ok=True)
+        full.resize((px, px), Image.LANCZOS).save(p / 'ic_launcher.png'); rnd_mask(full, px).save(p / 'ic_launcher_round.png')
+        fp = int(px * 2.25)
+        adapt.resize((fp, fp), Image.LANCZOS).save(p / 'ic_launcher_background.png'); Image.new('RGBA', (fp, fp), (0, 0, 0, 0)).save(p / 'ic_launcher_foreground.png')
+    full.save(ROOT / 'icon-512.png')
+    raise SystemExit(0)
 BG, FG = background(), die()
 def draw(size, bg=True, fg=True, round_=False):
     if bg and fg: im = Image.alpha_composite(BG, FG)

@@ -14,6 +14,7 @@ const noOverflow = async () => page.evaluate(() => { const m = [...document.quer
 const until = async (fn, ms = 6000) => { const t = Date.now(); while (Date.now() - t < ms) { if (await page.evaluate(fn)) return true; await sleep(100); } return false; };
 await page.goto('file://' + root + '/index.html?mock=1', { waitUntil: 'load' }); await sleep(800);
 await page.evaluate(() => { G.UI.closeModals(); const pc = G.E.newChar({ name: 'Лиэль', race: 'elf', cls: 'wizard', bg: 'scribe', gender: 'f', base: G.E.suggestArray('wizard', [15, 14, 13, 12, 10, 8]), skills: G.R.CLASSES.wizard.skillList.slice(0, 2) }); pc.look = G.AP.norm(Object.assign(pc.look, { hairColor: 'white', hairLen: 'long', eyes: 'green', marks: 'tattoo_face' }), 'f'); G.E.addItem(pc, 'rations', 2, true); const st = G.DM.newState(pc, 7); G.UI.st = st; G.UI.game();
+  G.TV.chance = function () { return 0; }; // v0.6.2d: a random road encounter (≈16%) used to start a fight and block the typed-travel check
   window.__calls = 0; G.LLM.mock = function (msgs) { window.__calls++; const u = msgs[msgs.length - 1].content; if (/Движок уже переместил/.test(u)) return 'Западный тракт тянется вдоль реки. К вечеру показывается паром Бродища и корчма «Мокрый грош».\n\nГерой прибыл в Бродище. Часы мора: 0/8. Угроза: мытарь.'; return 'Дождь шуршит по пеплу.'; }; });
 await sleep(400);
 ok(await page.evaluate(() => !!document.querySelector('#tAv svg.portrait') && !!document.querySelector('#bMap')), 'header portrait and map button'); await shot('header'); ok(await noOverflow(), 'header fits 360px');

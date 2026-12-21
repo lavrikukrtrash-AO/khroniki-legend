@@ -1,7 +1,7 @@
 // a8_dm: game state + the DM turn loop (UI-agnostic; the UI passes hooks for streaming, dice animation and combat).
 G.DM = {};
 G.DM.newState = function (pc, seed) {
-  var st = { v: 3, power: G.PW.make(), div: G.DV.make(), rep: {}, ambition: '', scene: null, lastClockTick: 0, seed: seed || 1, pc: pc, region: 'gate', place: 'у карантинных ворот', turn: 0, day: 1, clock: 0, flags: {}, npcRel: {}, bond: {}, npcNotes: {}, met: {}, minor: {}, quests: {}, milestones: {}, visited: { gate: 1 },
+  var st = { v: 3, power: G.PW.make(), div: G.DV.make(), rep: {}, ambition: '', scene: null, lastClockTick: 0, qlv: 1, seed: seed || 1, pc: pc, region: 'gate', place: 'у карантинных ворот', turn: 0, day: 1, clock: 0, flags: {}, npcRel: {}, bond: {}, npcNotes: {}, met: {}, minor: {}, quests: {}, milestones: {}, visited: { gate: 1 },
     history: [], log: [], journal: [], summary: '', dmNotes: 'Начало. Грета у ворот берёт 10 зол. за проход; Тиша знает лаз через Клоаку. Пусть игрок выберет путь.', actions: [], combat: null, ended: null, engineNote: '', created: Date.now() };
   var op = G.W.opening(pc);
   st.log.push({ t: 'dm', s: op }); st.history.push({ role: 'assistant', content: op });
@@ -30,12 +30,15 @@ G.DM.player = async function (st, text, hooks) {
 };
 G.DM.regenerate = async function (st, hooks) { if (!st.undo || !st.lastInput) return { ok: false }; var snap = st.undo, t = st.lastInput; G.DM.restore(st, snap); return G.DM.player(st, t, hooks); };
 G.DM.continue = async function (st, hooks) { st.needContinue = false; return G.DM.run(st, hooks, false); };
-G.DM.call = async function (st, msgs, hooks, opts) { var r = await hooks.llm(msgs, Object.assign({ maxTokens: 1800 }, opts || {}), function (t) { if (hooks.onStream) hooks.onStream(G.P.parse(t).prose); }); return r; };
+G.DM.MAX_TOKENS = 4096; // v0.6.2: was 1800 — with «thinking» models (own Gemini / GPT keys) the hidden reasoning ate the budget and the visible text was cut
+G.DM.call = async function (st, msgs, hooks, opts) { var r = await hooks.llm(msgs, Object.assign({ maxTokens: G.DM.MAX_TOKENS }, opts || {}), function (t) { if (hooks.onStream) hooks.onStream(G.P.parse(t).prose); }); return r; };
 // did the reply actually stage an intimate scene (tags) or use unmistakably intimate wording?
 G.DM.sexualReply = function (p) { var all = [p].concat([(p.branches || {}).ok, (p.branches || {}).fail].filter(Boolean)); return all.some(function (x) { return (x.tags || []).some(function (t) { return t.tag === 'INTIMATE' || t.tag === 'BOND'; }) || /(поцелу[йеяю]|губы (находят|накрывают)|ложится рядом|в постел[ьи]|падает на (охапку|сено|солому|лежак))/i.test(x.prose || ''); }); };
 G.DM.cheap = function () { if (G.LLM.mock) return false; var p = G.LLM.PRESETS[G.LLM.cfg().preset] || {}; return !!(p.builtin || p.free); }; // free-tier mode: exactly one request per turn, no repair round
 G.DM.needSummary = function (st) { return st.history.length > G.PR.K + G.DM.SUMMARY_EVERY; };
-G.DM.keepTags = function (parsed) { return parsed.tags.filter(function (t) { return t.tag !== 'NOTES' && t.tag !== 'SUMMARY'; }).map(function (t) { return t.raw.replace(/\]?$/, ']'); }).join('\n'); };
+G.DM.trim = function (st, keep) { st.history = st.history.slice(-keep); }; // after a summary: keep the last `keep` messages (v0.7: G.MEM archives the rest)
+G.DM.cap = function (st) { if (st.history.length > 46) st.history = st.history.slice(-30); }; // no summary came: hard cap
+G.DM.keepTags = function (parsed) { return parsed.tags.filter(function (t) { return t.tag !== 'NOTES' && t.tag !== 'SUMMARY' && t.tag !== 'CHAPTER'; }).map(function (t) { return t.raw.replace(/\]?$/, ']'); }).join('\n'); };
 G.DM.run = async function (st, hooks, fresh, start) {
   var pending = start || null, from = null;
   for (var step = 0; step < G.DM.CHAIN; step++) {
@@ -73,11 +76,12 @@ G.DM.run = async function (st, hooks, fresh, start) {
     var ie = v.apply.filter(function (x) { return x.k === 'intimate'; })[0], defer = !!(ie && G.SC && G.SC.can(st, ie));
     if (defer) v.apply = v.apply.filter(function (x) { return x !== ie; }); // v0.5: the night's effect is applied once, when the scene ends
     var changes = G.P.apply(st, v);
+    if (G.QD) G.QD.fill(st, prose); // v0.6.1.2: a quest without desc= gets its description from this turn's text
     if (!ie && G.RC && r) { // v0.4.1: the master refused / deflected / moralised on a consensual adult intimacy turn -> engine checks the partner itself
       try { var rw = G.RC.want(st, parsed, prose, ie, r.model);
-        if (rw) { var rv = G.P.validate(st, G.P.parse(rw.partner.id ? '[INTIMATE id=' + rw.partner.id + ' paid=' + (rw.paid || 0) + ']' : '[INTIMATE name= + String(rw.partner.name).replace(/"/g, ) +  age=' + rw.partner.age + ' paid=' + (rw.paid || 0) + ']').tags);
+        if (rw) { var rv = G.P.validate(st, G.P.parse(rw.partner.id ? '[INTIMATE id=' + rw.partner.id + ' paid=' + (rw.paid || 0) + ']' : '[INTIMATE name="' + String(rw.partner.name).replace(/["\[\]«»]/g, '') + '" age=' + rw.partner.age + ' paid=' + (rw.paid || 0) + ']').tags);
           var rie = rv.apply.filter(function (x) { return x.k === 'intimate'; })[0];
-          if (rie) { if (G.SC && G.SC.can(st, rie)) { rv.apply = rv.apply.filter(function (x) { return x !== rie; }); defer = true; } changes = changes.concat(G.P.apply(st, rv)); ie = rie; prose = G.unc() ? G.RC.lead(rie, rie.paid) : G.EX.FADE; st.rescued = (st.rescued || 0) + 1; st.rescueWhy = rw.why; if (!rv.actions) st.actions = ['Остаться до утра', 'Поговорить, пока не рассвело', 'Собраться и идти дальше']; } }
+          if (rie) { if (G.SC && G.SC.can(st, rie)) { rv.apply = rv.apply.filter(function (x) { return x !== rie; }); defer = true; } changes = changes.concat(G.P.apply(st, rv)); ie = rie; prose = G.unc() ? G.RC.lead(rie, rie.paid) : G.EX.FADE; st.rescued = (st.rescued || 0) + 1; st.rescueWhy = rw.why; } }
       } catch (e) {}
     }
     var scened = false;
@@ -94,13 +98,13 @@ G.DM.run = async function (st, hooks, fresh, start) {
     st.engineNote = ((v.rejected.length ? 'отклонено/исправлено: ' + v.rejected.join('; ') + '.' : '') + ' ' + (st.lintNote || '')).trim(); if (r) st.lintNote = '';
     st.history.push({ role: 'assistant', content: scened ? '[ДВИЖОК] Сцена близости с ' + ie.name + ' идёт в отдельном режиме (подробности за кадром).' : prose + (G.DM.keepTags(parsed) ? '\n' + G.DM.keepTags(parsed) : '') });
     var entry = { t: 'dm', s: prose, chips: changes }; if (scened) entry.scene = 1; if (G.LLM.state && G.LLM.state.backup && r) entry.bk = 1; st.log.push(entry); if (G.NP && G.NP.scan) G.NP.scan(st, v, prose);
-    if (v.summary) { st.summary = v.summary.replace(/\[[^\]]*\]/g, ''); st.history = st.history.slice(-G.PR.K); }
-    else if (st.history.length > 46) st.history = st.history.slice(-30);
+    if (v.summary) { st.summary = v.summary.replace(/\[[^\]]*\]/g, ''); G.DM.trim(st, G.PR.K, v); }
+    else G.DM.cap(st, v);
     st.actions = [];
     if (scened) { if (hooks.onUpdate) hooks.onUpdate(); break; }
     if (v.shop && G.TR && !st.combat) { var mid = G.TR.resolve(st, v.shop); if (mid) st.shopOpen = mid; }
     if (hooks.onUpdate) hooks.onUpdate();
-    if (v.end) { st.ended = v.end; st.journal.push({ t: 'end', s: 'Финал акта: ' + G.W.endings[v.end].name }); if (hooks.onUpdate) hooks.onUpdate(); break; }
+    if (v.end) { st.ended = v.end; st.journal.push({ t: 'end', s: 'Финал истории: ' + G.W.endings[v.end].name }); if (hooks.onUpdate) hooks.onUpdate(); break; }
     var b = v.block;
     if (!b && v.skipCheck && parsed.branches && parsed.branches.ok && parsed.branches.ok.prose && parsed.branches.ok.prose.length > 15) { pending = parsed.branches.ok; st.history.push({ role: 'user', content: '[ДВИЖОК] Бросок не нужен: действие без риска, исход очевиден. Продолжай без броска и не решай за героя.' }); continue; }
     if (!b) break;
@@ -150,27 +154,88 @@ G.DM.cancelPending = function (st) {
 };
 G.DM.fallbackActions = function (st) { var reg = G.W.regions[st.region]; return ['Осмотреться внимательнее', 'Поговорить с кем-нибудь рядом', 'Идти дальше: ' + G.W.regions[reg.links[0]].name]; };
 G.DM.maybeSummarize = async function () {}; // summary is now requested inside the regular turn ([SUMMARY] tag)
-G.DM.ooc = async function (st, q, hooks) { st.log.push({ t: 'oocq', s: q }); var r = await hooks.llm(G.PR.buildOOC(st, q), { maxTokens: 500, temperature: 0.5 }, function (t) { if (hooks.onStream) hooks.onStream(t); }); if (r.ok) st.log.push({ t: 'ooc', s: r.text.replace(/\[[^\]]*\]/g, '').trim() }); else st.log.pop(); return r; };
+G.DM.ooc = async function (st, q, hooks) { st.log.push({ t: 'oocq', s: q }); var r = await hooks.llm(G.PR.buildOOC(st, q), { maxTokens: 1200, temperature: 0.5 }, function (t) { if (hooks.onStream) hooks.onStream(t); }); if (r.ok) st.log.push({ t: 'ooc', s: r.text.replace(/\[[^\]]*\]/g, '').trim() }); else st.log.pop(); return r; };
 G.DM.SLOTS = ['auto', 's1', 's2', 's3'];
 G.DM.autosave = function (st) { G.DM.save(st, 'auto'); };
-G.DM.save = function (st, slot) { var s = G.DM.snapshot(st); s.log = s.log.slice(-300); s.savedAt = Date.now(); return G.setJSON('dq_save_' + slot, s); };
+G.DM.onSaveFail = null; // UI hook: function(slot) when even the compact copy could not be written
+G.DM.save = function (st, slot) {
+  var s = G.DM.snapshot(st); s.log = (s.log || []).slice(-300); s.savedAt = Date.now();
+  if (G.setJSON('dq_save_' + slot, s)) { G.DM.saveFailed = false; return true; }
+  // storage full: a smaller copy (last 60 story entries, 200 journal lines, no stale history) is better than losing the save
+  s.log = s.log.slice(-60); if (s.journal && s.journal.length > 200) s.journal = s.journal.slice(-200); if (s.history && s.history.length > 30) s.history = s.history.slice(-30); if (s.mem && Array.isArray(s.mem.arch) && s.mem.arch.length > 60) s.mem.arch = s.mem.arch.slice(-60); s.compact = 1;
+  var ok = G.setJSON('dq_save_' + slot, s); G.DM.saveFailed = !ok;
+  if (!ok && typeof G.DM.onSaveFail === 'function') { try { G.DM.onSaveFail(slot); } catch (e) {} }
+  return ok;
+};
 G.DM.load = function (slot) { var s = G.getJSON('dq_save_' + slot, null); return s ? G.DM.migrate(s) : s; };
+// v0.6.1.2: repair the containers of a damaged or very old save so that loading never throws on a wrong type or a null entry
+G.DM.sanitize = function (st) {
+  var isO = function (v) { return !!v && typeof v === 'object' && !Array.isArray(v); }, num = function (v, d) { v = Number(v); return isFinite(v) ? v : d; };
+  ['history', 'log', 'journal', 'actions', 'agency', 'noteLog'].forEach(function (k) { if (!Array.isArray(st[k])) st[k] = []; });
+  ['flags', 'npcRel', 'bond', 'npcNotes', 'met', 'minor', 'quests', 'milestones', 'visited', 'rep', 'shops', 'npcp', 'npcMet', 'cast', 'venues'].forEach(function (k) { if (st[k] !== undefined && !isO(st[k])) st[k] = {}; });
+  ['flags', 'npcRel', 'bond', 'npcNotes', 'met', 'minor', 'quests', 'milestones', 'visited'].forEach(function (k) { if (!isO(st[k])) st[k] = {}; });
+  ['power', 'div', 'map'].forEach(function (k) { if (st[k] !== undefined && st[k] !== null && !isO(st[k])) delete st[k]; });
+  st.history = st.history.filter(function (h) { return isO(h) && (h.role === 'user' || h.role === 'assistant') && typeof h.content === 'string'; });
+  st.log = st.log.filter(function (l) { return isO(l) && typeof l.t === 'string'; }).map(function (l) { if (typeof l.s !== 'string') l.s = String(l.s == null ? '' : l.s); if (l.chips && !Array.isArray(l.chips)) delete l.chips; return l; });
+  st.journal = st.journal.filter(function (j) { return isO(j) && typeof j.s === 'string'; });
+  st.noteLog = st.noteLog.filter(function (x) { return typeof x === 'string' || isO(x); });
+  if (isO(st.cast)) Object.keys(st.cast).forEach(function (n) { if (!isO(st.cast[n])) delete st.cast[n]; });
+  if (isO(st.venues)) Object.keys(st.venues).forEach(function (n) { if (!Array.isArray(st.venues[n])) delete st.venues[n]; else st.venues[n] = st.venues[n].filter(isO); });
+  Object.keys(st.quests).forEach(function (q) { if (!isO(st.quests[q])) delete st.quests[q]; });
+  if (isO(st.power)) { ['titles', 'territory'].forEach(function (k) { if (!Array.isArray(st.power[k])) st.power[k] = []; }); st.power.titles = st.power.titles.filter(function (t) { return typeof t === 'string' || isO(t); }); st.power.territory = st.power.territory.filter(function (t) { return typeof t === 'string'; }); ['followers', 'influence', 'treasury', 'rank'].forEach(function (k) { st.power[k] = num(st.power[k], 0); }); }
+  if (isO(st.map)) ['known', 'visited'].forEach(function (k) { if (st.map[k] !== undefined && !isO(st.map[k])) st.map[k] = {}; });
+  ['summary', 'dmNotes', 'ambition', 'place', 'engineNote'].forEach(function (k) { if (st[k] != null && typeof st[k] !== 'string') st[k] = String(st[k]); });
+  if (!G.W.regions[st.region]) st.region = 'gate';
+  ['turn', 'day', 'clock'].forEach(function (k) { st[k] = num(st[k], k === 'day' ? 1 : 0); });
+  if (st.scene !== null && st.scene !== undefined && (!isO(st.scene) || !isO(st.scene.e) || !Array.isArray(st.scene.turns))) st.scene = null;
+  if (st.combat !== null && st.combat !== undefined && (!isO(st.combat) || !Array.isArray(st.combat.enemies))) st.combat = null;
+  if (st.ended && !G.W.endings[st.ended]) st.ended = null;
+  if (G.PT) G.PT.sanitize(st);
+  var c = st.pc; if (!isO(c)) return st;
+  if (!G.R.RACES[c.race]) c.race = 'human'; if (!G.R.BACKGROUNDS[c.bg]) c.bg = Object.keys(G.R.BACKGROUNDS)[0]; if (!G.R.CLASSES[c.cls]) c.cls = 'fighter';
+  if (typeof c.name !== 'string' || !c.name.trim()) c.name = 'Безымянный';
+  ['skills', 'expertise', 'inv', 'cond', 'cantrips', 'spells', 'epic'].forEach(function (k) { if (!Array.isArray(c[k])) c[k] = []; });
+  ['slots', 'slotsMax', 'book'].forEach(function (k) { if (c[k] !== undefined && !Array.isArray(c[k])) c[k] = []; });
+  ['res', 'effects'].forEach(function (k) { if (!isO(c[k])) c[k] = {}; });
+  ['skills', 'expertise', 'cond', 'cantrips', 'spells', 'epic'].forEach(function (k) { c[k] = c[k].filter(function (x) { return typeof x === 'string' && x; }); });
+  c.skills = c.skills.filter(function (x) { return !!G.R.SKILLS[x]; }); c.expertise = c.expertise.filter(function (x) { return !!G.R.SKILLS[x]; });
+  if (Array.isArray(c.inv)) c.inv = c.inv.filter(function (it) { return isO(it) && typeof it.id === 'string' && it.id; });
+  if (Array.isArray(c.book)) c.book = c.book.filter(function (x) { return typeof x === 'string' || isO(x); });
+  ['base', 'abil', 'res', 'effects', 'classes', 'sub', 'ch', 'hdBy', 'raceCh', 'spk', 'cantk', 'sk', 'deathSaves'].forEach(function (k) { if (c[k] !== undefined && c[k] !== null && !isO(c[k])) c[k] = {}; });
+  ['gold', 'xp', 'temp'].forEach(function (k) { c[k] = Math.max(0, num(c[k], 0)); });
+  c.lvl = G.clamp(Math.floor(num(c.lvl, 1)), 1, 20); c.hpMax = Math.max(1, num(c.hpMax, 10)); c.hp = G.clamp(num(c.hp, c.hpMax), 0, c.hpMax);
+  return st;
+};
 // v0.5: old saves (v1) get the alignment, power, divine and sandbox fields
 G.DM.migrate = function (st) {
-  if (!st || !st.pc) return st;
+  if (!st || typeof st !== 'object' || !st.pc || typeof st.pc !== 'object') return null;
+  G.DM.sanitize(st);
   if (!st.power) st.power = G.PW.make(); if (!st.div) st.div = G.DV.make(); if (!st.rep) st.rep = {}; if (st.ambition === undefined) st.ambition = ''; if (st.scene === undefined) st.scene = null; if (st.lastClockTick === undefined) st.lastClockTick = st.turn || 0;
   st.power.titles = (st.power.titles || []).map(function (t) { return typeof t === 'string' ? { name: t, rank: 1 } : t; });
-  var c = st.pc; if (c.gender !== 'm' && c.gender !== 'f' && c.gender !== 'n') { c.gender = 'm'; st.askLook = true; } if (!c.look || typeof c.look !== 'object') c.look = {}; c.look = G.AP.norm(c.look, c.gender); if (G.SK) G.SK.ensure(c); if (G.IS) G.IS.migrate(c); if (G.CL) G.CL.migrate(c); if (st.pendingRoll && (!st.pendingRoll.b || !st.pendingRoll.b.tag)) st.pendingRoll = null; if (!st.shops || typeof st.shops !== 'object') st.shops = {}; (c.inv || []).forEach(function (it) { if (!G.R.ITEMS[it.id] && !it.desc && G.N.itemInfo) it.desc = G.N.itemInfo(it).what.slice(0, 200); }); if (!c.al) c.al = G.AL.make('nn'); if (!c.epic) c.epic = []; if (c.oath === undefined) c.oath = null;
-  if (st.ended && G.W.endings[st.ended] && !G.W.endings[st.ended].sandbox && st.v < 2) { /* finished act-I saves stay finished */ }
-  if (G.MAP) G.MAP.ensure(st); if (G.CT) G.CT.ensure(st); if (st.travelEnc) st.travelEnc = null; if (G.QI) G.QI.migrate(st); if (!st.npcp) st.npcp = {}; if (!st.npcMet) st.npcMet = {};
+  var c = st.pc; if (c.gender !== 'm' && c.gender !== 'f' && c.gender !== 'n') { c.gender = 'm'; st.askLook = true; } if (!c.look || typeof c.look !== 'object') c.look = {}; c.look = G.AP.norm(c.look, c.gender); if (c.dressPrev && (typeof c.dressPrev !== 'object' || !G.DR || !G.DR.BY[c.dressPrev.clothes])) c.dressPrev = null; if (c.dressPrev) c.dressPrev = { clothes: c.dressPrev.clothes, clothCol: G.DR.colOk && G.DR.colOk(c.dressPrev.clothCol) ? c.dressPrev.clothCol : 'auto' }; if (G.SK) G.SK.ensure(c); if (G.IS) G.IS.migrate(c); if (G.CL) G.CL.migrate(c); if (st.pendingRoll && (!st.pendingRoll.b || !st.pendingRoll.b.tag)) st.pendingRoll = null; if (!st.shops || typeof st.shops !== 'object') st.shops = {}; (c.inv || []).forEach(function (it) { if (!G.R.ITEMS[it.id] && !it.desc && G.N.itemInfo) it.desc = G.N.itemInfo(it).what.slice(0, 200); }); if (!c.al) c.al = G.AL.make('nn'); if (!c.epic) c.epic = []; if (c.oath === undefined) c.oath = null;
+  if (!st.qlv && G.QL) { // v0.6.2d: the plague became one of the «Хроники» lines
+    var pe = st.ended && G.W.endings[st.ended] && !G.W.endings[st.ended].sandbox && st.ended !== 'fallen' ? st.ended : '';
+    if (pe || Object.keys(st.milestones || {}).length) { G.QL.take(st, G.QL.PLAGUE, null, true); G.QL.plagueSync(st); if (st.clock >= G.W.clock.max) G.QL.plagueFall(st); }
+    if (pe) { var pq = st.quests[G.QL.plagueKey(st)]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, G.QL.plagueKey(st), pe, null); } st.ended = null; st.journal.push({ t: 'ms', s: 'Мор позади, но летопись продолжается: впереди другие легенды Вельмарки.' }); }
+  }
+  st.qlv = 1;
+  if (G.MAP) G.MAP.ensure(st); if (G.CT) G.CT.ensure(st); if (st.travelEnc) st.travelEnc = null; if (G.QI) G.QI.migrate(st); if (G.QD) G.QD.migrate(st); if (!st.npcp) st.npcp = {}; if (!st.npcMet) st.npcMet = {};
+  if (G.MX && st.pc) G.MX.sanitize(st.pc); // v0.6.3: last, after the class lists are rebuilt
   st.v = 3; return st;
 };
-// v0.5 sandbox: the plague clock ticks on its own (every 18 turns without a long rest advancing it); at max the city falls, the game goes on
+// v0.5 sandbox: the plague clock ticks on its own (every 18 turns without a long rest advancing it); at max the city falls, the game goes on.
+// v0.6.2d: only while the «Пепельный мор» line is active; the fall fails that line
 G.DM.TICK = 18;
 G.DM.tick = function (st) {
   if (st.combat) return; if (st.lastClockTick === undefined) st.lastClockTick = st.turn;
   var last = Math.max(st.lastClockTick, st.lastLongRest || 0);
   if (st.turn - last < G.DM.TICK) return; st.lastClockTick = st.turn;
-  if (st.clock < G.W.clock.max) { st.clock++; var b = G.W.clock.beats[st.clock]; if (b) { st.journal.push({ t: 'ms', s: 'Мир меняется: ' + b }); st.log.push({ t: 'sys', s: '⏳ ' + b }); st.history.push({ role: 'user', content: '[ДВИЖОК] Мир сдвинулся сам по себе (часы мора ' + st.clock + '/' + G.W.clock.max + '): ' + b + ' Вплети это фоном, если уместно.' }); } if (st.clock >= G.W.clock.max) st.flags.city_fallen = '1'; }
+  if (G.QL && !G.QL.plagueOn(st)) return; // v0.6.2d: the plague clock runs only while the hero is on the «Пепельный мор» line
+  if (st.clock < G.W.clock.max) { st.clock++; var b = G.W.clock.beats[st.clock]; if (b) { st.journal.push({ t: 'ms', s: 'Мир меняется: ' + b }); st.log.push({ t: 'sys', s: '⏳ ' + b }); st.history.push({ role: 'user', content: '[ДВИЖОК] Мир сдвинулся сам по себе (часы мора ' + st.clock + '/' + G.W.clock.max + '): ' + b + ' Вплети это фоном, если уместно.' }); } if (G.QL) G.QL.plagueFall(st); else if (st.clock >= G.W.clock.max) st.flags.city_fallen = '1'; }
 };
-G.DM.slotInfo = function (slot) { var s = G.DM.load(slot); if (!s || !s.pc) return null; return { name: s.pc.name, cls: G.R.CLASSES[s.pc.cls].name, lvl: s.pc.lvl, region: G.W.regions[s.region].name, turn: s.turn, at: s.savedAt }; };
+G.DM.slotInfo = function (slot) {
+  var raw = G.store.get('dq_save_' + slot); if (!raw) return null;
+  try { var s = G.DM.load(slot); if (!s || !s.pc) return { broken: true, name: 'повреждённое сохранение', cls: '', lvl: 0, region: '—', turn: 0, at: 0 };
+    return { name: s.pc.name, cls: G.GN && G.GN.cls ? G.GN.cls(s.pc) : G.R.CLASSES[s.pc.cls].name, lvl: s.pc.lvl, region: G.W.regions[s.region].name, turn: s.turn, at: s.savedAt, compact: !!s.compact }; }
+  catch (e) { return { broken: true, name: 'повреждённое сохранение', cls: '', lvl: 0, region: '—', turn: 0, at: 0 }; }
+};

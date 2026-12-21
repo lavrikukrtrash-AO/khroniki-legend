@@ -17,7 +17,7 @@ INFO="$KSDIR/signing.txt"; KS="$KSDIR/lisa.jks"
 storePass=$(awk -F= '/^storePassword=/{print substr($0,index($0,"=")+1)}' "$INFO")
 keyPass=$(awk -F= '/^keyPassword=/{print substr($0,index($0,"=")+1)}' "$INFO")
 alias=$(awk -F= '/^alias=/{print $2}' "$INFO")
-OUT="$ROOT/../release/Mor-i-Ladan-v0.6.1.1.apk"; mkdir -p "$(dirname "$OUT")"
+OUT="$ROOT/../release/Khroniki-Legend-v0.9.2.apk"; mkdir -p "$(dirname "$OUT")"
 zipalign -f -p 4 "$UNSIGNED" "$OUT.aligned"
 apksigner sign --v1-signing-enabled false --v2-signing-enabled true --v3-signing-enabled true --ks "$KS" --ks-key-alias "$alias" --ks-pass "pass:$storePass" --key-pass "pass:$keyPass" --out "$OUT" "$OUT.aligned"
 unset storePass keyPass; rm -f "$OUT.aligned" "$OUT.idsig"

@@ -21,7 +21,7 @@ const pr = await page.evaluate(() => { G.UI.closeModals && G.UI.closeModals();
   add('halforc', 'f', { hairLen: 'long', hairColor: 'brown', hairStyle: 'braid' }, null, 'Полуорк (ж)'); add('halforc', 'm', { hairLen: 'short', hairColor: 'grey', face: 'beard' }, null, 'Полуорк (борода)');
   ['red', 'blue', 'green', 'gold', 'white', 'black'].forEach((a, i) => add('dragonborn', i % 2 ? 'f' : 'm', {}, { ancestry: a }, 'Драконорождённый: ' + a));
   G.UI.app().innerHTML = '<div style="background:#111;padding:4px">' + tiles.map(t => '<div class="ptile" data-race="' + t.race + '" style="display:inline-block;text-align:center;font-size:9px;line-height:1.1;color:#ccc;width:86px;vertical-align:top;margin-bottom:3px">' + t.svg + '<br><span class="plab">' + t.label + '</span></div>').join('') + '</div>';
-  return tiles.map(t => ({ race: t.race, label: t.label, tusk: /#f1e8cf/.test(t.svg), dragon: /dragon-head/.test(t.svg), horn: /stop-color="#d9ccb0"/.test(t.svg) })); });
+  return tiles.map(t => ({ race: t.race, label: t.label, tusk: /data-px="[^"]*\btusks\b/.test(t.svg), dragon: /data-px="[^"]*\bdragon\b/.test(t.svg), horn: /data-px="[^"]*\bhorns\b/.test(t.svg) })); });
 await sleep(300);
 ok(await page.evaluate(() => document.querySelectorAll('svg.portrait').length === 17), '17 portraits rendered');
 ok(pr.length === 17 && pr.every(t => t.label), 'labels present');

@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.6.1.1';
+G.VERSION = '0.9.2';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -32,10 +32,11 @@ G.esc = function (s) { return String(s == null ? '' : s).replace(/[&<>"']/g, fun
 G.uid = function () { return Math.random().toString(36).slice(2, 10); };
 // guarded storage (WebView may refuse localStorage)
 G.mem = {};
+G.memNewer = {}; // keys whose last localStorage write failed (quota): the in-memory copy is newer than the stored one
 G.store = {
-  get: function (k) { try { if (typeof localStorage !== 'undefined') { var v = localStorage.getItem(k); if (v !== null) return v; } } catch (e) {} return G.mem[k] === undefined ? null : G.mem[k]; },
-  set: function (k, v) { G.mem[k] = v; try { if (typeof localStorage !== 'undefined') localStorage.setItem(k, v); return true; } catch (e) { return false; } },
-  del: function (k) { delete G.mem[k]; try { if (typeof localStorage !== 'undefined') localStorage.removeItem(k); } catch (e) {} }
+  get: function (k) { if (G.memNewer[k] && G.mem[k] !== undefined) return G.mem[k]; try { if (typeof localStorage !== 'undefined') { var v = localStorage.getItem(k); if (v !== null) return v; } } catch (e) {} return G.mem[k] === undefined ? null : G.mem[k]; },
+  set: function (k, v) { G.mem[k] = v; try { if (typeof localStorage !== 'undefined') { localStorage.setItem(k, v); delete G.memNewer[k]; } return true; } catch (e) { G.memNewer[k] = 1; return false; } },
+  del: function (k) { delete G.mem[k]; delete G.memNewer[k]; try { if (typeof localStorage !== 'undefined') localStorage.removeItem(k); } catch (e) {} }
 };
 G.getJSON = function (k, def) { try { var v = G.store.get(k); return v ? JSON.parse(v) : def; } catch (e) { return def; } };
 G.setJSON = function (k, v) { return G.store.set(k, JSON.stringify(v)); };
