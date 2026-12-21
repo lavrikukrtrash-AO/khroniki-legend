@@ -189,6 +189,47 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.3 — a fight is never left hanging (versionCode 40)
+- Report: «Бой завершился, но игра этого не засчитала и теперь я не могу перемещаться».
+- Cause:
+  - The end of a fight was closed by the turn that started it. `G.DM.run` waited for the fight screen's promise, then called
+    `G.C.finish`.
+  - A fight saved mid-way has nobody waiting for its end. Two ways to get there: Android unloads the page in the background, or
+    «В главное меню» → «Продолжить» opens a new copy of the game. Either way, the won fight stayed in `st.combat`: no outcome, no
+    XP, and «идёт бой» blocked the map, the hideout, crafting and turn-ins for ever.
+  - After a reload, the bottom bar was even left empty.
+  - From the menu it was worse. The new copy's last blow fired the old copy's promise, so the old turn closed its own stale fight,
+    cleared «busy» and overwrote the autosave with the old state.
+- Engine (`src/a8_dm.js`):
+  - `G.DM.endFight` is the end of a fight in one place (was inline in `G.DM.run`): XP and loot (`G.C.finish` and its trophy,
+    death and hideout wrappers), level-ups, the journal and story lines, and the engine's facts for the master. With `force` (the
+    screen gave the fight back) an unfinished fight is closed as «герой сбежал» (or a victory if nobody stands) — never as
+    «undefined».
+  - `G.DM.fightOn` checks whether a fight is still going (it notices a fight whose enemies are all down).
+  - `G.DM.settleFight` closes a won fight on the spot. `G.DM.fallen` is the hero's death turn.
+  - `G.DM.resumeFight` plays an open fight to the end through `hooks.onCombat`, closes it, and the master narrates the outcome. If
+    the master is offline, the fight stays counted and «Повторить» continues.
+  - A player's turn (`G.DM.player`) and the road (`G.TV.go`) close a won fight first. `G.TV.can` no longer blocks on a won fight.
+  - `G.DM.stale` (a UI hook) stops a dropped turn of another game from overwriting the autosave.
+- Screen (`src/c0_ui.js`, `c0zz_trade.js`, `c0zzz_map.js`):
+  - `G.UI.st` is now an accessor. Opening another game drops what the previous one waited for: its fight promise, «busy», the
+    stream.
+  - Each turn's hooks belong to their game. When the game is no longer in hand, the dropped turn stops where it stands: no master
+    call, no stream, no fight. The fight promise carries its owner.
+  - `G.UI.game` takes up an open fight nobody waits for (`G.UI.resumeFight`). `renderCombat` does the same for a fight that ends with
+    no owner.
+  - The tails of send / retry / regen / roll / travel leave the screen alone when another game was opened meanwhile.
+  - Saves already stuck in a won fight (v0.9.2 and older) heal on «Продолжить»: the outcome and XP are counted, the master narrates
+    it, and the road is open.
+- Tests:
+  - `tests/v093.test.cjs` (43 checks): a fight in a turn unchanged; a won fight left in a save, through save → load → resume (counted
+    once, XP, journal, narration, the road); all enemies down but not marked; reopened mid-fight played to the end; a player's turn
+    and the road close it first; the hero fell; the master offline; an unfinished fight given back; trophies; the stale autosave
+    guard; junk fight records.
+  - `tests/v093.browser.mjs` (18 checks): reload mid-fight → «Продолжить»; «В главное меню» → «Продолжить» (the old copy neither
+    finishes the fight nor overwrites the save); a stuck save heals; the hero travels after; the normal fight; 360 px; no page
+    errors.
+
 ## v0.9.2 — «Сдать квест»: the game judges a quest done or failed (versionCode 39)
 - Request: «Добавь под активным квестом кнопку "сдать квест", чтобы при нажатии квест считался выполненным или не выполнены, игра
   сама решает анализируя пройденный путь и информацию».

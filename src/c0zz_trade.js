@@ -12,7 +12,7 @@ G.UI.rollCardHtml = function (st) {
 };
 G.UI.bindRollCard = function () {
   var st = G.UI.st, b = $('#bRoll'), n = $('#bNoRoll');
-  if (b) b.onclick = async function () { if (G.UI.busy) return; G.UI.busy = true; G.UI.stream = ''; var r; try { r = await G.DM.rollPending(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } G.UI.busy = false; G.UI.stream = null; if (!r.ok && r.error) st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); G.DM.autosave(st); G.UI.renderGame(); };
+  if (b) b.onclick = async function () { if (G.UI.busy) return; G.UI.busy = true; G.UI.stream = ''; var r; try { r = await G.DM.rollPending(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } if (G.UI.st !== st) return; G.UI.busy = false; G.UI.stream = null; if (!r.ok && r.error) st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); G.DM.autosave(st); G.UI.renderGame(); };
   if (n) n.onclick = function () { if (G.UI.busy) return; G.DM.cancelPending(st); G.UI.toast('Ты передумал — ничего не произошло'); G.UI.renderGame(); };
 };
 // ---- trade screen ----

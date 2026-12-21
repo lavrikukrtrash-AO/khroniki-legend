@@ -99,10 +99,12 @@ G.TV.encounter = function (st, leg) {
   var k = fit[Math.floor(G.rng() * fit.length)], xp = G.R.MONSTERS[k].xp, max = G.clamp(Math.floor(budget / Math.max(1, xp)), 1, 3), n = 1 + Math.floor(G.rng() * max);
   var out = []; for (var i = 0; i < n; i++) out.push(k); return out;
 };
-G.TV.can = function (st) { if (st.ended) return 'игра окончена'; if (st.combat) return 'идёт бой'; if (st.scene) return 'сначала закончи сцену'; if (st.pendingRoll) return 'сначала реши с броском'; return ''; };
+G.TV.can = function (st) { if (st.ended) return 'игра окончена'; if (st.combat && (!G.DM.fightOn || G.DM.fightOn(st))) return 'идёт бой'; // v0.9.3: a won fight left open does not block the road (G.TV.go closes it)
+  if (st.scene) return 'сначала закончи сцену'; if (st.pendingRoll) return 'сначала реши с броском'; return ''; };
 G.TV.preview = function (st, dest) { G.MAP.ensure(st); var rt = G.MAP.route(st, G.MAP.here(st), dest); if (!rt) return null; var c = G.TV.cost(st, rt); return { route: rt, cost: c, names: [G.MAP.NODES[rt.from].name].concat(rt.legs.map(function (l) { return G.MAP.label(st, l.to); })) }; };
 G.TV.go = async function (st, dest, hooks) {
   var why = G.TV.can(st); if (why) return { ok: false, why: why };
+  if (st.combat && G.DM.settleFight) G.DM.settleFight(st); // v0.9.3
   G.MAP.ensure(st); var from = G.MAP.here(st), rt = G.MAP.route(st, from, dest); if (!rt) return { ok: false, why: 'дороги туда ты не знаешь' };
   st.undo = G.DM.snapshot(st); st.travelAsk = null; st.travelHint = null; st.failedInput = null;
   var done = [], enc = null, stop = dest, days = 0, event = null;

@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.2';
+G.VERSION = '0.9.3';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -4746,10 +4746,12 @@ G.TV.encounter = function (st, leg) {
   var k = fit[Math.floor(G.rng() * fit.length)], xp = G.R.MONSTERS[k].xp, max = G.clamp(Math.floor(budget / Math.max(1, xp)), 1, 3), n = 1 + Math.floor(G.rng() * max);
   var out = []; for (var i = 0; i < n; i++) out.push(k); return out;
 };
-G.TV.can = function (st) { if (st.ended) return 'игра окончена'; if (st.combat) return 'идёт бой'; if (st.scene) return 'сначала закончи сцену'; if (st.pendingRoll) return 'сначала реши с броском'; return ''; };
+G.TV.can = function (st) { if (st.ended) return 'игра окончена'; if (st.combat && (!G.DM.fightOn || G.DM.fightOn(st))) return 'идёт бой'; // v0.9.3: a won fight left open does not block the road (G.TV.go closes it)
+  if (st.scene) return 'сначала закончи сцену'; if (st.pendingRoll) return 'сначала реши с броском'; return ''; };
 G.TV.preview = function (st, dest) { G.MAP.ensure(st); var rt = G.MAP.route(st, G.MAP.here(st), dest); if (!rt) return null; var c = G.TV.cost(st, rt); return { route: rt, cost: c, names: [G.MAP.NODES[rt.from].name].concat(rt.legs.map(function (l) { return G.MAP.label(st, l.to); })) }; };
 G.TV.go = async function (st, dest, hooks) {
   var why = G.TV.can(st); if (why) return { ok: false, why: why };
+  if (st.combat && G.DM.settleFight) G.DM.settleFight(st); // v0.9.3
   G.MAP.ensure(st); var from = G.MAP.here(st), rt = G.MAP.route(st, from, dest); if (!rt) return { ok: false, why: 'дороги туда ты не знаешь' };
   st.undo = G.DM.snapshot(st); st.travelAsk = null; st.travelHint = null; st.failedInput = null;
   var done = [], enc = null, stop = dest, days = 0, event = null;
@@ -7495,6 +7497,7 @@ G.DM.snapshot = function (st) { var s = G.clone(st); delete s.undo; return s; };
 G.DM.restore = function (st, snap) { Object.keys(st).forEach(function (k) { delete st[k]; }); Object.keys(snap).forEach(function (k) { st[k] = snap[k]; }); };
 G.DM.player = async function (st, text, hooks) {
   text = String(text || '').trim().slice(0, 1200); if (!text || st.ended) return { ok: false };
+  if (st.combat) G.DM.settleFight(st); // v0.9.3: a won fight left open is closed before the turn
   if (st.pendingRoll) { if (G.AG.rollWord(text) || st.pendingRoll.b.tag === 'SAVE') { if (!G.AG.rollWord(text)) st.failedInput = text; return G.DM.rollPending(st, hooks || {}); } G.DM.cancelPending(st); st.failedInput = null; }
   if (G.TR && !st.scene && !st.combat && G.TR.wantsShop(text) && G.TR.here(st).length) { st.undo = G.DM.snapshot(st); st.lastInput = text; st.log.push({ t: 'pl', s: text }); G.TR.openFor(st, text); return { ok: true, shop: true }; }
   if (G.MAP && !st.scene && !st.combat) { var dst = G.MAP.intent(st, text); if (dst) { st.undo = G.DM.snapshot(st); st.lastInput = text; st.log.push({ t: 'pl', s: text }); st.travelAsk = dst; st.log.push({ t: 'sys', s: '🗺 Путь в «' + G.MAP.label(st, dst) + '» — подтверди на карте.' }); return { ok: true, travelAsk: dst }; } }
@@ -7519,6 +7522,25 @@ G.DM.needSummary = function (st) { return st.history.length > G.PR.K + G.DM.SUMM
 G.DM.trim = function (st, keep) { st.history = st.history.slice(-keep); }; // after a summary: keep the last `keep` messages (v0.7: G.MEM archives the rest)
 G.DM.cap = function (st) { if (st.history.length > 46) st.history = st.history.slice(-30); }; // no summary came: hard cap
 G.DM.keepTags = function (parsed) { return parsed.tags.filter(function (t) { return t.tag !== 'NOTES' && t.tag !== 'SUMMARY' && t.tag !== 'CHAPTER'; }).map(function (t) { return t.raw.replace(/\]?$/, ']'); }).join('\n'); };
+// v0.9.3: the end of a fight in one place (it was inline in G.DM.run): XP and loot (G.C.finish), level-ups, the fight line in the
+// journal and the story, and the engine's facts for the master. Returns null while the fight is still on, unless `force` (G.DM.run:
+// the screen gave the fight back, so it is closed whatever its state)
+G.DM.fightOn = function (st) { var cb = st && st.combat; if (!cb) return false; if (!Array.isArray(cb.enemies)) return false; if (!cb.over) G.C.checkEnd(st); return !cb.over; };
+G.DM.endFight = function (st, force) {
+  var cb = st && st.combat; if (!cb) return null;
+  if (!Array.isArray(cb.enemies)) { st.combat = null; return null; }
+  if (G.DM.fightOn(st) && !force) return null;
+  if (!cb.over || !cb.result) { cb.over = true; cb.result = cb.result || (st.pc.dead ? 'dead' : G.C.alive(cb).length ? 'fled' : cb.enemies.some(function (e) { return e.dead; }) ? 'victory' : 'routed'); }
+  var fin = G.C.finish(st), ups = Array.isArray(fin.ups) ? fin.ups : [];
+  ups.forEach(function (u) { st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); });
+  st.journal.push({ t: 'fight', s: fin.summary }); st.lastFightTurn = st.turn;
+  st.log.push({ t: 'sys', s: fin.summary, chips: ups.map(function (u) { return G.E.upLabel(u); }) });
+  st.history.push({ role: 'user', content: '[ДВИЖОК] ' + fin.summary + (fin.result === 'dead' ? ' Опиши гибель героя и заверши игру тегом [END ending=fallen].' : ' Опиши, чем закончилась схватка, строго по этим фактам движка (позиции, отступления, сработавшие приёмы) — исход не меняй, за героя не решай и его слов не придумывай, — и продолжи.') });
+  return fin;
+};
+// a fight that is over but was never closed (see G.DM.resumeFight) is closed on the spot — no master call; his next turn tells it
+G.DM.settleFight = function (st) { return st && st.combat && !G.DM.fightOn(st) ? G.DM.endFight(st) : null; };
+G.DM.fallen = async function (st, hooks) { st.ended = 'fallen'; var rd = await G.DM.call(st, G.PR.build(st), hooks); if (rd.ok) { st.log.push({ t: 'dm', s: G.P.stripOptions(G.P.parse(rd.text).prose) }); } if (hooks.onUpdate) hooks.onUpdate(); };
 G.DM.run = async function (st, hooks, fresh, start) {
   var pending = start || null, from = null;
   for (var step = 0; step < G.DM.CHAIN; step++) {
@@ -7593,12 +7615,9 @@ G.DM.run = async function (st, hooks, fresh, start) {
       st.log.push({ t: 'sys', s: '⚔ Бой: ' + cb.enemies.map(function (e) { return e.name; }).join(', ') });
       if (hooks.onUpdate) hooks.onUpdate();
       await hooks.onCombat(st);
-      var fin = G.C.finish(st);
-      fin.ups.forEach(function (u) { st.journal.push({ t: 'lvl', s: 'Достигнут уровень ' + u.lvl + ': ' + u.feats.join('; ') }); });
-      st.journal.push({ t: 'fight', s: fin.summary }); st.lastFightTurn = st.turn;
-      st.log.push({ t: 'sys', s: fin.summary, chips: fin.ups.map(function (u) { return G.E.upLabel(u); }) });
-      st.history.push({ role: 'user', content: '[ДВИЖОК] ' + fin.summary + (fin.result === 'dead' ? ' Опиши гибель героя и заверши игру тегом [END ending=fallen].' : ' Опиши, чем закончилась схватка, строго по этим фактам движка (позиции, отступления, сработавшие приёмы) — исход не меняй, за героя не решай и его слов не придумывай, — и продолжи.') });
-      if (fin.result === 'dead') { st.ended = 'fallen'; var rd = await G.DM.call(st, G.PR.build(st), hooks); if (rd.ok) { st.log.push({ t: 'dm', s: G.P.stripOptions(G.P.parse(rd.text).prose) }); } if (hooks.onUpdate) hooks.onUpdate(); break; }
+      var fin = G.DM.endFight(st, true); // v0.9.3: one place for the end of a fight (G.DM.endFight)
+      if (!fin) break;
+      if (fin.result === 'dead') { await G.DM.fallen(st, hooks); break; }
       continue;
     }
     if (!hooks.autoRoll) { st.pendingRoll = { b: G.clone(b), branches: parsed.branches ? G.clone(parsed.branches) : null, turn: st.turn }; if (hooks.onUpdate) hooks.onUpdate(); break; } // v0.5.6: the player rolls with a button
@@ -7612,6 +7631,21 @@ G.DM.run = async function (st, hooks, fresh, start) {
   }
   G.DM.autosave(st);
   return { ok: true, pending: !!st.pendingRoll };
+};
+// v0.9.3: a fight the screen lost track of — the game was reopened mid-fight (Android unloads the page in the background, «В главное
+// меню» → «Продолжить»), so nobody waited for its end — is played to the end, closed the normal way (XP, loot, the outcome in the
+// journal) and the master narrates the outcome. Before, the won fight stayed in the save: «идёт бой» blocked the map and the outcome
+// was never counted
+G.DM.resumeFight = async function (st, hooks) {
+  hooks = hooks || {}; var cb = st && st.combat; if (!cb) return { ok: true, none: true };
+  if (G.DM.fightOn(st)) {
+    if (typeof hooks.onCombat !== 'function') return { ok: false, open: true, error: 'бой ещё идёт' };
+    await hooks.onCombat(st); if (st.combat !== cb) return { ok: true, none: true };
+  }
+  var fin = G.DM.endFight(st); if (!fin) return { ok: false, open: true, error: 'бой ещё идёт' };
+  if (hooks.onUpdate) hooks.onUpdate();
+  if (fin.result === 'dead') { await G.DM.fallen(st, hooks); G.DM.autosave(st); return { ok: true, fight: fin }; }
+  var r = await G.DM.run(st, hooks, false); r.fight = fin; return r;
 };
 // v0.5.6: controlled rolls. «Бросить» resolves the pending check and continues with the branch; «Передумать» undoes the attempt
 G.DM.rollPending = async function (st, hooks) {
@@ -7636,7 +7670,8 @@ G.DM.fallbackActions = function (st) { var reg = G.W.regions[st.region]; return 
 G.DM.maybeSummarize = async function () {}; // summary is now requested inside the regular turn ([SUMMARY] tag)
 G.DM.ooc = async function (st, q, hooks) { st.log.push({ t: 'oocq', s: q }); var r = await hooks.llm(G.PR.buildOOC(st, q), { maxTokens: 1200, temperature: 0.5 }, function (t) { if (hooks.onStream) hooks.onStream(t); }); if (r.ok) st.log.push({ t: 'ooc', s: r.text.replace(/\[[^\]]*\]/g, '').trim() }); else st.log.pop(); return r; };
 G.DM.SLOTS = ['auto', 's1', 's2', 's3'];
-G.DM.autosave = function (st) { G.DM.save(st, 'auto'); };
+G.DM.stale = null; // v0.9.3, UI hook: function(st) → true when the page has moved on to another game (a dropped turn must not overwrite its save)
+G.DM.autosave = function (st) { if (typeof G.DM.stale === 'function' && G.DM.stale(st)) return false; return G.DM.save(st, 'auto'); };
 G.DM.onSaveFail = null; // UI hook: function(slot) when even the compact copy could not be written
 G.DM.save = function (st, slot) {
   var s = G.DM.snapshot(st); s.log = (s.log || []).slice(-300); s.savedAt = Date.now();

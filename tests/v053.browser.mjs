@@ -17,7 +17,7 @@ const mkChar = (cls) => page.evaluate((cls) => {
   const st = G.DM.newState(pc, 3); G.UI.st = st; G.UI.game();
   return st.pc.inv.map(i => i.id + 'x' + i.qty);
 }, cls);
-const startFight = (enemies) => page.evaluate((enemies) => { const st = G.UI.st; G.UI.closeModals(); G.C.start(st, enemies); st.combat.playerFirst = true; st.combat.actionUsed = false; st.combat.bonusUsed = false; G.UI.tgt = 0; G.UI.renderTop(); G.UI.renderGame(false); G.UI.renderCombat(); return st.combat.enemies.map(e => e.name); }, enemies);
+const startFight = (enemies) => page.evaluate((enemies) => { const st = G.UI.st; G.UI.closeModals(); G.C.start(st, enemies); G.UI.combatDone = { st: st, res: function () {} }; /* v0.9.3: like a real turn, something waits for the fight's end (else the game closes it itself) */ st.combat.playerFirst = true; st.combat.actionUsed = false; st.combat.bonusUsed = false; G.UI.tgt = 0; G.UI.renderTop(); G.UI.renderGame(false); G.UI.renderCombat(); return st.combat.enemies.map(e => e.name); }, enemies);
 const q = sel => page.evaluate(s => !!document.querySelector(s), sel);
 const state = () => page.evaluate(() => { const st = G.UI.st, cb = st.combat; return { over: !cb || cb.over, round: cb && cb.round, actionUsed: cb && cb.actionUsed, hp: st.pc.hp, enemies: cb ? cb.enemies.map(e => ({ name: e.name, hp: e.hp, dead: e.dead })) : [], inv: st.pc.inv.map(i => i.id + 'x' + i.qty), log: cb ? cb.log.map(l => l.s).slice(-4) : [], tgt: G.UI.tgt, hidden: cb && cb.hidden, sw: st.pc.res.secondWind }; });
 const closeModal = () => page.evaluate(() => { const m = [...document.querySelectorAll('.modal')].pop(); if (m) m.querySelector('[data-x]').click(); });

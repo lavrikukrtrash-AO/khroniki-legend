@@ -250,6 +250,7 @@ G.UI.travelGo = async function (dest) {
   var st = G.UI.st; if (G.UI.busy) return; if (!G.LLM.online()) { G.UI.needKey('offline', G.UI.game); return; }
   G.UI.closeModals(); G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame(); var r;
   try { r = await G.TV.go(st, dest, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+  if (G.UI.st !== st) return; // v0.9.3
   G.UI.busy = false; G.UI.stream = null;
   if (!r.ok) { if (r.error) st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); G.UI.toast(r.why || 'Путь не начат'); }
   G.DM.autosave(st); G.UI.renderGame(); G.UI.renderTop();

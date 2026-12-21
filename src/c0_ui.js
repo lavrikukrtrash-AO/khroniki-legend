@@ -1,5 +1,9 @@
 // c0_ui: screens (title, AI setup, character creation, game, combat, sheet, journal, saves, settings, credits)
 G.UI = { st: null, busy: false, ooc: false, stream: null };
+// v0.9.3: the game in hand. Opening another one (a save, «Продолжить», a new hero) drops what the previous one was waiting for — its
+// master's turn, its fight — so the old turn can neither finish the new game's fight nor clear its «busy» nor overwrite its save
+(function () { var cur = null; Object.defineProperty(G.UI, 'st', { configurable: true, enumerable: true, get: function () { return cur; }, set: function (v) { if (v !== cur) { G.UI.combatDone = null; G.UI.busy = false; G.UI.combatBusy = false; G.UI.stream = null; } cur = v; } }); })();
+G.DM.stale = function (st) { return !!G.UI.st && !!st && st !== G.UI.st; };
 var $ = function (s, r) { return (r || document).querySelector(s); };
 var esc = G.esc;
 G.UI.app = function () { return document.getElementById('app'); };
@@ -104,7 +108,7 @@ G.UI.game = function () {
     '<div class="scroll" id="sc"><canvas id="vig" width="720" height="270"></canvas><div id="regName" class="tt center" style="margin-top:8px;color:#cfc3aa"></div><div id="story"></div></div><div id="bottom"></div></div>';
   $('#bSheet').onclick = G.UI.sheet; $('#tAv').onclick = G.UI.sheet; $('#bMap').onclick = function () { G.UI.map(); }; $('#bJour').onclick = G.UI.journal; $('#bMenu').onclick = G.UI.menu;
   G.UI.lastRegion = null; G.UI.renderGame(true);
-  if (st.combat && !st.combat.over) G.UI.renderCombat();
+  if (st.combat) { if (G.UI.busy || G.UI.combatDone) { if (!st.combat.over) G.UI.renderCombat(); } else G.UI.resumeFight(); } // v0.9.3: reopened mid-fight
 };
 G.UI.renderTop = function () { var st = G.UI.st, c = st.pc; if (G.UI.renderAvatar) G.UI.renderAvatar(); $('#tNm').textContent = c.name + ' · ' + G.GN.cls(c) + ' ' + c.lvl + (c.al ? ' · ' + G.AL.SHORT[G.AL.key(c.al)] : '') + (st.div && st.div.rank ? ' · ✦' + st.div.rank : st.power && st.power.rank ? ' · ♛' + st.power.rank : ''); $('#tHp').style.width = Math.max(0, 100 * c.hp / c.hpMax) + '%'; $('#tStat').innerHTML = '♥ ' + Math.max(0, c.hp) + '/' + c.hpMax + (c.temp ? '+' + c.temp : '') + '<br>КД ' + G.E.ac(c) + ' · ' + c.gold + ' зол.'; };
 G.UI.renderGame = function (scroll) {
@@ -157,11 +161,12 @@ G.UI.powerLine = function (st) { var pw = st.power || G.PW.make(), dv = st.div |
 G.UI.waitMsg = function () { return (G.UI.wait || G.UI.scene) ? 'Мастер переводит дух…' : 'Мастер размышляет…'; };
 G.LLM.status = function (k) { G.UI.wait = (k === 'wait'); G.UI.scene = (k === 'scene'); if (k === 'scene') { var c0 = document.querySelector('#story .cursor'); if (c0 && !G.UI.stream) c0.textContent = G.UI.waitMsg(); } else if (k === 'ok') { var c1 = document.querySelector('#story .cursor.wait'); if (c1 && !G.UI.stream) c1.textContent = G.UI.waitMsg(); } var cur = document.querySelector('#story .cursor.wait'); if (cur) cur.textContent = G.UI.waitMsg(); };
 G.UI.hooks = function () {
-  return { llm: function (m, o, onD) { return G.LLM.chat(m, Object.assign({}, o, { onDelta: onD })); },
-    onStream: function (t) { G.UI.stream = t; var s = $('#story'); if (!s) return; var cur = s.querySelector('.cursor'); if (cur) { cur.textContent = t || G.UI.waitMsg(); cur.className = 'p-dm cursor' + (t ? '' : ' wait'); var sc = $('#sc'); sc.scrollTop = sc.scrollHeight; } else G.UI.renderGame(); },
-    onRoll: function (roll) { G.UI.stream = null; G.UI.renderGame(); return G.DICE.show(roll).then(function () { G.UI.stream = ''; }); },
-    onCombat: function () { G.UI.stream = null; return new Promise(function (res) { G.UI.combatDone = res; G.UI.renderGame(); G.UI.renderCombat(); }); },
-    onUpdate: function () { G.UI.renderGame(); } };
+  var st0 = G.UI.st, live = function () { return G.UI.st === st0; }, never = function () { return new Promise(function () {}); }; // v0.9.3
+  return { llm: function (m, o, onD) { if (!live()) return never(); return G.LLM.chat(m, Object.assign({}, o, { onDelta: onD })); },
+    onStream: function (t) { if (!live()) return; G.UI.stream = t; var s = $('#story'); if (!s) return; var cur = s.querySelector('.cursor'); if (cur) { cur.textContent = t || G.UI.waitMsg(); cur.className = 'p-dm cursor' + (t ? '' : ' wait'); var sc = $('#sc'); sc.scrollTop = sc.scrollHeight; } else G.UI.renderGame(); },
+    onRoll: function (roll) { if (!live()) return never(); G.UI.stream = null; G.UI.renderGame(); return G.DICE.show(roll).then(function () { G.UI.stream = ''; }); },
+    onCombat: function () { if (!live()) return never(); G.UI.stream = null; return new Promise(function (res) { G.UI.combatDone = { st: st0, res: res }; G.UI.renderGame(); G.UI.renderCombat(); }); },
+    onUpdate: function () { if (live()) G.UI.renderGame(); } };
 };
 G.UI.send = async function (text) {
   var st = G.UI.st; text = String(text || '').trim(); if (!text || G.UI.busy) return;
@@ -169,20 +174,32 @@ G.UI.send = async function (text) {
   st.failedInput = null; G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame();
   var r;
   try { r = G.UI.ooc ? await G.DM.ooc(st, text, G.UI.hooks()) : await G.DM.player(st, text, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+  if (G.UI.st !== st) return; // v0.9.3: another game was opened meanwhile
   G.UI.busy = false; G.UI.stream = null;
   if (!r.ok && /NO_KEY/.test(r.error || '')) { G.UI.needKey('nokey', G.UI.game); return; }
   if (!r.ok) { st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); }
   else st.log = st.log.filter(function (l) { return l.t !== 'err'; });
   G.DM.autosave(st); G.UI.renderGame();
 };
-G.UI.retry = async function () { var st = G.UI.st; if (G.UI.busy) return; st.log = st.log.filter(function (l) { return l.t !== 'err'; }); if (st.needContinue) { if (!G.LLM.online()) { G.UI.needKey('offline', G.UI.game); return; } G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame(); var r; try { r = await G.DM.continue(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } G.UI.busy = false; G.UI.stream = null; if (!r.ok) st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); G.DM.autosave(st); G.UI.renderGame(); } else if (st.failedInput) G.UI.send(st.failedInput); else G.UI.renderGame(); };
-G.UI.regen = async function () { var st = G.UI.st; if (G.UI.busy || !st.undo) return; if (!G.LLM.online()) { G.UI.needKey('offline', G.UI.game); return; } G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame(); var r; try { r = await G.DM.regenerate(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } G.UI.busy = false; G.UI.stream = null; if (!r.ok) st.log.push({ t: 'err', s: G.LLM.explain(r.error || 'нет ответа') }); G.DM.autosave(st); G.UI.renderGame(); };
+G.UI.retry = async function () { var st = G.UI.st; if (G.UI.busy) return; st.log = st.log.filter(function (l) { return l.t !== 'err'; }); if (st.needContinue) { if (!G.LLM.online()) { G.UI.needKey('offline', G.UI.game); return; } G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame(); var r; try { r = await G.DM.continue(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } if (G.UI.st !== st) return; G.UI.busy = false; G.UI.stream = null; if (!r.ok) st.log.push({ t: 'err', s: G.LLM.explain(r.error) }); G.DM.autosave(st); G.UI.renderGame(); } else if (st.failedInput) G.UI.send(st.failedInput); else G.UI.renderGame(); };
+G.UI.regen = async function () { var st = G.UI.st; if (G.UI.busy || !st.undo) return; if (!G.LLM.online()) { G.UI.needKey('offline', G.UI.game); return; } G.UI.busy = true; G.UI.stream = ''; G.UI.renderGame(); var r; try { r = await G.DM.regenerate(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; } if (G.UI.st !== st) return; G.UI.busy = false; G.UI.stream = null; if (!r.ok) st.log.push({ t: 'err', s: G.LLM.explain(r.error || 'нет ответа') }); G.DM.autosave(st); G.UI.renderGame(); };
+// v0.9.3: a fight nobody waits for (the game was reopened mid-fight, or the fight was won after that) is played to the end and closed
+// the normal way: the outcome, XP and loot are counted, the master narrates it, and the map no longer says «идёт бой»
+G.UI.resumeFight = async function () {
+  var st = G.UI.st; if (!st || !st.combat || G.UI.busy || st.ended) return;
+  G.UI.busy = true; G.UI.stream = null; var r;
+  try { r = await G.DM.resumeFight(st, G.UI.hooks()); } catch (e) { r = { ok: false, error: String(e && e.message || e) }; }
+  if (G.UI.st !== st) return;
+  G.UI.busy = false; G.UI.stream = null;
+  if (!r.ok && r.error && !r.open) st.log.push({ t: 'err', s: G.LLM.explain(r.error) });
+  G.DM.autosave(st); G.UI.renderGame(); if (st.combat && !st.combat.over && !G.UI.combatDone) G.UI.renderCombat();
+};
 // ---------------- combat
 G.UI.tgt = 0;
 // v0.5.3: combat buttons of v0.5.1 restored (attack, spell, inventory, talk, flee, end turn, death save, class features, tap-to-target) plus the typed input of v0.5.2.
 G.UI.renderCombat = function () {
   var st = G.UI.st, cb = st.combat, c = st.pc, b = $('#bottom'); if (!cb || !b) return;
-  if (cb.over) { var done = G.UI.combatDone; G.UI.combatDone = null; b.innerHTML = ''; if (done) done(); return; }
+  if (cb.over) { var done = G.UI.combatDone; b.innerHTML = ''; if (done && done.st === st) { G.UI.combatDone = null; done.res(); } else if (!G.UI.busy) { G.UI.combatDone = null; setTimeout(G.UI.resumeFight, 0); } return; } // v0.9.3: nobody waits (reopened mid-fight) → G.UI.resumeFight
   var al = G.C.alive(cb); if (!cb.enemies[G.UI.tgt] || cb.enemies[G.UI.tgt].dead || cb.enemies[G.UI.tgt].fled) G.UI.tgt = cb.enemies.indexOf(al[0]);
   var en = cb.enemies.map(function (e, i) { return '<div class="enemy' + (i === G.UI.tgt ? ' tg' : '') + (e.dead || e.fled ? ' dead' : '') + '" data-t="' + i + '"><canvas width="88" height="88" data-look="' + G.R.MONSTERS[e.key].look + '" data-hurt="' + (e.hp < e.max / 2 ? 1 : 0) + '"></canvas><div style="flex:1"><div>' + esc(e.name) + (e.dead ? ' ✝' : e.fled ? ' (бежал)' : '') + (e.cond.length ? ' <span class="chip">' + e.cond.map(function (k) { return G.R.CONDITIONS[k]; }).join(',') + '</span>' : '') + '</div><div class="hpbar"><i style="width:' + (100 * Math.max(0, e.hp) / e.max) + '%"></i></div></div><div class="muted" style="font-size:.8em">КД ' + e.ac + '</div></div>'; }).join('');
   var btns;
