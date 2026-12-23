@@ -29,12 +29,12 @@ const lastDm = st => (st.log.filter(l => l.t === 'dm').slice(-1)[0] || {}).s;
   // 1. no key anywhere (the APKs built without OPENROUTER_API_KEY): the chain is skipped, not tried five times
   ok(G.LLM.orKeyState() === 'none', 'no key: state none');
   calls.length = 0; let r = await G.LLM.explicit([{ role: 'user', content: 'x' }], Date.now() + 5000);
-  ok(!r.ok && /NO_KEY/.test(r.why) && calls.length === 0 && G.LLM.orNoKey === true, 'no key: no requests, flagged: ' + JSON.stringify(r) + ' calls ' + calls.length);
+  ok(!r.ok && /NO_KEY/.test(r.why) && calls.filter(c => c.preset === 'orbuiltin').length === 0 && G.LLM.orNoKey === true, 'no key: no OpenRouter requests (v0.9.8: the main master is asked instead), flagged: ' + JSON.stringify(r) + ' calls ' + JSON.stringify(calls.map(c => c.preset)));
   G.LLM.orNoKey = false;
 
   // 2. through the real turn: the night is applied, the fade is shown, and the player is told why (once per turn)
   let st = st0(); await G.DM.player(st, 'иду к Грете', hk);
-  ok(lastDm(st) === G.EX.FADE, 'no key: the fade, as before');
+  ok(lastDm(st) === G.EX.FADE, 'no key and the main master fails too: the last-resort fade');
   ok(hint(st).length === 1, 'no key: one line explains the missing OpenRouter key: ' + JSON.stringify(st.log.slice(-3)));
   ok(st.bond.greta >= 5, 'the night itself still counts');
   ok(G.LLM.orNoKey === false, 'flag cleared after the turn');

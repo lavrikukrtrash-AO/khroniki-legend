@@ -49,9 +49,9 @@ const LONG = 'Ты стоишь у двери, и дождь за стеной �
   st = st0(); st.bond.greta = 0; G.LLM.mockExplicit = async () => ({ ok: true, text: LONG + ' ОТКРОВЕННАЯ СЦЕНА.', model: 'stub' });
   await G.DM.player(st, 'иду к Грете', hooks); ok(!st.log.some(l => /ОТКРОВЕННАЯ/.test(l.s)) && !st.explicitUsed, 'engine-rejected INTIMATE (no consent earned) -> explicit model not used');
   st = st0(); st.bond.greta = 5; G.LLM.mockExplicit = async () => ({ ok: true, text: LONG + ' Она выглядела как девочка.', model: 'stub' });
-  await G.DM.player(st, 'иду к Грете', hooks); ok(st.log[st.log.length - 1].s === G.EX.FADE && st.explicitFaded === 1, 'flagged output -> fade in the log');
+  await G.DM.player(st, 'иду к Грете', hooks); ok(st.log.filter(l => l.t === 'dm').slice(-1)[0].s === G.EX.FADE && st.explicitFaded === 1 && /Сцену не написал ни один ИИ/.test(st.log[st.log.length - 1].s), 'flagged output (every model) -> last-resort fade, and the player is told it is a failure');
   st = st0(); st.bond.greta = 5; G.LLM.mockExplicit = async () => { throw new Error('boom'); };
-  await G.DM.player(st, 'иду к Грете', hooks); ok(st.log[st.log.length - 1].s === G.EX.FADE, 'exception -> engine fade (toggle ON), no error');
+  await G.DM.player(st, 'иду к Грете', hooks); ok(st.log.filter(l => l.t === 'dm').slice(-1)[0].s === G.EX.FADE, 'exception -> engine fade (toggle ON), no error');
   G.setJSON('dq_unc', false); st = st0(); st.bond.greta = 5; let called = 0; G.LLM.mockExplicit = async () => { called++; return { ok: true, text: LONG + ' ОТКРОВЕННАЯ', model: 'stub' }; };
   await G.DM.player(st, 'иду к Грете', hooks); ok(called === 0, 'toggle OFF -> explicit model never called');
   console.log(bad ? 'EXPLICIT FAILED ' + bad + '/' + n : 'EXPLICIT OK ' + n); process.exit(bad ? 1 : 0);

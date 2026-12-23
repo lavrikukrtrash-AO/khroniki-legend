@@ -189,6 +189,28 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.8 — intimate scenes written in full, not cut to black (versionCode 45)
+- Request: «Интимные сцены не должны обрываться затмением и вообще как либо обрываться, должны быть анатомические детали и
+  особенности и минимум цензуры» (seen on the credits screen, which still said «обрываются затемнением»).
+- Why scenes were cut: with «Без цензуры 18+» on, a validated night went only to the OpenRouter scene models. With no OpenRouter
+  key (the local APKs carry none) or when those models failed, the engine put its fade in place of the scene — the main master's
+  own text was dropped too. Mid-scene, one failed reply ended the night with the same fade. The master's rules also said «if the
+  provider cuts the text — go to the fade».
+- Engine (`src/a8zzzzzzzzzzzzzzzzzzzzzzzz_open.js`, `src/a7zz_scene.js`, `src/a6_prompt.js`):
+  - When the scene models cannot write the scene, the main master (the player's own model) gets the same scene request (prose only).
+    Its text passes the same hard-limit check; a refusal is never shown.
+  - The fade is left only for the case when every model failed; the player gets a line saying it is a failure, not a rule.
+  - A failed reply mid-scene keeps the scene going («write the move again»); three failures in a row close the night warmly.
+  - Both bodies go into the scene request: gender, race, build, chest, muscles, scars, tattoos, the race's features (horns and a
+    tail, tusks, scales, pointed ears). Sizes of small peoples are never stressed.
+  - The master's rules (toggle on): a full scene with anatomy and direct words, the bodies' features, no fade, no ellipsis; if the
+    provider cuts the text, play up to `[INTIMATE]` and the engine writes the scene. The tag is no longer called «затемнение».
+  - Unchanged: the toggle off still means the fade; the hard limits (adults only, consent, no coercion, no helpless or unconscious
+    partners, the output check) are exactly as before.
+- UI: the credits and the settings follow the toggle («пишутся полностью и откровенно, с анатомическими подробностями» / «обрываются
+  затемнением»); the OpenRouter card says the main master writes the scenes without a key.
+- Tests: `tests/v098.test.cjs` (33 checks), `tests/v098.browser.mjs` (6 checks); `explicit`, `v05`, `v0631` follow the new behaviour.
+
 ## v0.9.7 — one standing for the rank and the court; a finer appearance editor (versionCode 44)
 - Request: «В вкладке с рангом персонажа … нет смысла с учётом появления вкладки двора, попробуй грамотно объединить их вместе, чтобы
   не было такого, чтобы я условно основал фракцию, культ и тд, а ранг по прежнему оставался "никто", а ещё поправь редактор персонажа…

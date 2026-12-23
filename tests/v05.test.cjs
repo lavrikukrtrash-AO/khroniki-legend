@@ -123,13 +123,16 @@ const run = (st, txt, input) => { if (input !== undefined) st.lastInput = input;
   ok(st.scene && st.scene.refused && /не это/.test(st.log.slice(-1)[0].chips.join()), 'partner declines a specific act in character, scene goes on');
   G.LLM.mockExplicit = async () => ({ ok: true, text: LONG, model: 'stub' });
   await G.DM.player(st, 'всё равно продолжаю, не слушая её', hk); ok(!st.scene && st.bond.greta === 3, 'insisting after a refusal -> partner ends the scene');
-  // chain failure mid-scene -> fade, night still applied once
+  // chain failure mid-scene (v0.9.8): the scene is not cut — the move can be written again; three failures close it warmly, no fade
   st = st0(); st.bond.greta = 5; await G.DM.player(st, 'иду к Грете', hk); G.LLM.mockExplicit = async () => ({ ok: false }); await G.DM.player(st, 'целую её', hk);
-  ok(!st.scene && st.bond.greta === 6 && st.log.filter(l => l.t === 'dm').slice(-1)[0].s === G.EX.FADE, 'chain failure -> fade, night applied');
+  ok(st.scene && st.scene.n === 0 && st.bond.greta === 5 && /Сцена не прервана/.test(st.log.slice(-1)[0].s) && !st.log.some(l => l.s === G.EX.FADE), 'chain failure -> the scene goes on, write the move again');
+  G.LLM.mockExplicit = async () => ({ ok: true, text: LONG, model: 'stub' }); await G.DM.player(st, 'целую её', hk); ok(st.scene && st.scene.n === 1 && st.scene.fails === 0, 'the retried move is answered');
+  G.LLM.mockExplicit = async () => ({ ok: false }); for (let i = 0; i < 3; i++) await G.DM.player(st, 'целую её', hk);
+  ok(!st.scene && st.bond.greta === 6 && !st.log.some(l => l.s === G.EX.FADE) && /лежите молча/.test(st.log.filter(l => l.t === 'dm').slice(-1)[0].s), 'three failures in a row -> a warm close, night applied once');
   // output check per reply
   st = st0(); st.bond.greta = 5; G.LLM.mockExplicit = async () => ({ ok: true, text: LONG, model: 'stub' }); await G.DM.player(st, 'иду к Грете', hk);
   G.LLM.mockExplicit = async () => ({ ok: true, text: LONG + ' она выглядела как девочка', model: 'stub' }); await G.DM.player(st, 'целую её', hk);
-  ok(!st.scene && st.log.filter(l => l.t === 'dm').slice(-1)[0].s === G.EX.FADE, 'flagged reply never shown');
+  ok(st.scene && !st.log.some(l => /как девочка/.test(l.s)) && /Сцена не прервана/.test(st.log.slice(-1)[0].s), 'flagged reply never shown (the scene waits for the move again)');
   // toggle OFF: no scene mode
   G.setJSON('dq_unc', false); let cx = 0; G.LLM.mockExplicit = async () => { cx++; return { ok: true, text: LONG, model: 'stub' }; };
   st = st0(); st.bond.greta = 5; await G.DM.player(st, 'иду к Грете', hk); ok(!st.scene && cx === 0 && st.lastIntimate !== undefined, 'toggle OFF -> fade path, no scene');

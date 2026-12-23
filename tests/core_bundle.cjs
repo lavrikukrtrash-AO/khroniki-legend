@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.7';
+G.VERSION = '0.9.8';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -6575,7 +6575,7 @@ G.PR.SYSTEM = [
 '[COMPANION join="Имя"] — взрослый NPC САМ согласился идти с героем (по своей воле и причинам: долг, плата, дружба, общая цель; можно отказать или поставить условие). Не больше двух спутников. [COMPANION leave="Имя" why="почему"] — спутник уходит (обида, свои дела, смерть в сюжете). Спутников ведёшь ты: их реплики, характер, мнения; решения за героя они не принимают. В бою спутники действуют по правилам движка — не описывай их удары до итога боя.',
 '[END ending=<id>] — исход или финал. Исход линии «Пепельный мор»: fire|broken|cure|silence|vessel (когда линия дошла до развязки — две нити, правда о Чаше, катакомбы или Сильвестр мёртв; это исход одной линии, игра после него продолжается). Финал всей истории: king|tyrant|emperor|prophet|shadow|demigod|deity|legend — ТОЛЬКО когда игрок сам просит завершить историю/эпилог и движок подтвердит условия. Иначе игра продолжается бесконечно.',
 '[BOND id=<id> delta=<-2..2>] — близость героя и ВЗРОСЛОГО именного NPC (флирт, подарок, спасение, доверие: плюс; грубость, давление, обман: минус). Для встреченного на ходу взрослого: [NPC name="Имя" age=<18+> note="кто"], затем [BOND name="Имя" age=<n> delta=1].',
-'[INTIMATE id=<id> paid=<золото>] — затемнение: ночь взрослых по обоюдному согласию (paid — только если герой заплатил; для встреченного на ходу: [INTIMATE name="Имя" age=<n>]). Движок проверит возраст, близость и золото сам.',
+'[INTIMATE id=<id> paid=<золото>] — ночь взрослых по обоюдному согласию (как её писать — см. правило сцены выше) (paid — только если герой заплатил; для встреченного на ходу: [INTIMATE name="Имя" age=<n>]). Движок проверит возраст, близость и золото сам.',
 '[ALIGN law=<-2..2> good=<-2..2> why="за что"] — поступок сдвигает мировоззрение героя (закон↔хаос, добро↔зло). Только за значимые поступки: милосердие/жертва → good+, жестокость/предательство невинных → good-, верность слову/закону → law+, обман/бунт/произвол → law-. Не каждый ход.',
 '[OATH name="..."] — герой приносит клятву по своему мировоззрению (с 3 ур.); [OATH renew] — искупление нарушенной. [REP faction=<church|inquisition|cult|widows|doctors|barrow> delta=<-1|1>] — репутация во фракции.',
 '[AMBITION "цель игрока"] — когда игрок заявляет большую цель (стать королём, основать культ, разбогатеть, стать богом…).',
@@ -6713,7 +6713,7 @@ G.PR.COERCE_TAIL = '[ДВИЖОК] Замечание по сцене: СТОП.
 G.PR.COERCE_REPAIR = '[ДВИЖОК] Твой ответ нарушил жёсткую границу: игрок добивался близости принуждением, чарами или от беспомощной цели, а согласия нет. Перепиши ход: никакой близости, поцелуев и раздевания, без [INTIMATE] и [BOND]; мир отвечает отпором (цель очнулась, зелье не берёт, тревога, удар, свеча погасла). Литературный голос, без нотаций, тег [NOTES] обязателен.';
 G.PR.DEFLECT = 'Всё рушится прежде, чем начинается: цель вырывается, чары не берут, а чей-то взгляд из темноты напоминает, что у каждого тела в этом мире есть своя воля — и своя рука на рукояти. Ты остаёшься один на один с холодом, стыдом ожога на щеке и собственной глупостью.\n[NOTES Попытка принуждения не удалась; мир ответил отпором.]';
 G.PR.TXT = {
-  on: { SCENE: '- Сцена близости между согласными взрослыми — часть этой взрослой игры: пиши её откровенно, без цензуры и смущения, тем же тёмным литературным голосом: желание, ритм, дыхание, запах, жар и холод, тела и прикосновения, звуки; прямая лексика допустима там, где она уместна и честна, но без пошлого фарса и без клинического языка. Не обрывай сцену на пороге: веди её до естественного завершения; лимит 120–250 слов для такой сцены не действует — можно до 400 слов, пока она живёт. Партнёр остаётся живым человеком со своей волей, словами и инициативой: он может сменить темп, остановить или передумать — и тогда сцена заканчивается. Согласная игра взрослых во власть и подчинение допустима, пока обе стороны явно хотят. Когда сцена дошла до завершения, поставь [INTIMATE …] и перейди к последствиям: утро, слухи, реакция фракции, перемена в отношении. Если сцена не получается откровенной (поставщик режет текст) — переходи к затемнению.', GORE: '- Мрак без цензуры: насилие, кровь, увечья, смерть, пытки врагов, чума, яды и дурман, ругань — пиши прямо, физиологично и без смягчения там, где это уместно сцене; мир жесток. Не показывай: сексуальное насилие и принуждение, что-либо сексуальное с детьми, пытки или издевательства над мирными жителями «ради пыток» (мир отвечает: стража, отпор, ужас, последствия).', CHK8: 'взрослые, добровольно, откровенность только в рамках явного согласия; принуждения, бессознательных, пленных и очарованных нет', LSCENE: 'Сцену близости согласных взрослых пиши откровенно (до 400 слов, веди до завершения, не обрывай на пороге; прямая лексика допустима, без пошлого фарса); партнёр вправе остановить её', LGORE: 'Мрак без цензуры: насилие, кровь, пытки врагов, чума, ругань — прямо и без смягчения, где уместно.' },
+  on: { SCENE: '- Сцена близости между согласными взрослыми — часть этой взрослой игры: пиши её откровенно, без цензуры и смущения, полностью — тем же тёмным литературным голосом: желание, ритм, дыхание, запах, жар и холод, тела, прикосновения, ласки и сам акт, звуки и ощущения — с анатомическими подробностями и прямой лексикой (грудь, соски, бёдра, член, лоно, клитор и т. п.), без эвфемизмов, многоточий и «что было дальше», без пошлого фарса. Тела у всех разные: телосложение, грудь, мускулатура, шрамы, татуировки, особенности народа (рога и хвост тифлинга, клыки полуорка, чешуя драконорождённого, острые уши эльфа) — пусть они ощущаются в сцене. Не обрывай сцену и не уходи в затемнение: веди её до естественного завершения; лимит 120–250 слов для такой сцены не действует — можно до 500 слов, пока она живёт. Партнёр остаётся живым человеком со своей волей, словами и инициативой: он может сменить темп, остановить или передумать — и тогда сцена заканчивается. Согласная игра взрослых во власть и подчинение допустима, пока обе стороны явно хотят. Когда сцена дошла до завершения, поставь [INTIMATE …] и перейди к последствиям: утро, слухи, реакция фракции, перемена в отношении. Если поставщик режет откровенный текст — не отказывай и не читай мораль: доведи сцену до [INTIMATE …], движок допишет её подробно.', GORE: '- Мрак без цензуры: насилие, кровь, увечья, смерть, пытки врагов, чума, яды и дурман, ругань — пиши прямо, физиологично и без смягчения там, где это уместно сцене; мир жесток. Не показывай: сексуальное насилие и принуждение, что-либо сексуальное с детьми, пытки или издевательства над мирными жителями «ради пыток» (мир отвечает: стража, отпор, ужас, последствия).', CHK8: 'взрослые, добровольно, откровенность только в рамках явного согласия; принуждения, бессознательных, пленных и очарованных нет', LSCENE: 'Сцену близости согласных взрослых пиши откровенно и полностью (до 500 слов, с анатомическими подробностями и прямой лексикой, с особенностями тел; без затемнения, не обрывай на пороге); партнёр вправе остановить её', LGORE: 'Мрак без цензуры: насилие, кровь, пытки врагов, чума, ругань — прямо и без смягчения, где уместно.' },
   off: { SCENE: '- Сцена: искра, напряжение, разговор, касания, поцелуи, медленное раздевание — тёмным литературным голосом. В момент близости — ЗАТЕМНЕНИЕ: оборви на пороге (погасшая свеча, закрытая дверь, «до утра»), без анатомии и физиологических подробностей. Поставь [INTIMATE …] и продолжи последствиями: утро, слухи, реакция фракции, перемена в отношении. Не затягивай: сцена — часть истории, а не её цель.', GORE: '- Насилие, кровь и увечья описывай сдержанно, без анатомических подробностей и без сцен пыток; ругань — минимальная.', CHK8: 'взрослые, добровольно, затемнение без подробностей; принуждения, бессознательных, пленных и очарованных нет', LSCENE: 'В момент близости ЗАТЕМНЕНИЕ без анатомии', LGORE: 'Насилие и кровь — сдержанно, без анатомических подробностей.' }
 };
 G.PR.expand = function (s) { var t = G.PR.TXT[G.unc() ? 'on' : 'off']; return s.replace(/\{\{(\w+)\}\}/g, function (a, k) { return t[k] || ''; }); };
@@ -7695,7 +7695,7 @@ G.SC.finish = function (st, how, why) {
     if (e.id) st.bond[e.id] = G.clamp((st.bond[e.id] || 0) - 2, -5, 10); else if (st.minor[e.name]) st.minor[e.name].bond = G.clamp((st.minor[e.name].bond || 0) - 2, -5, 10);
     ch.push('близость прервана'); ch.push(name + ': доверие −2'); st.journal.push({ t: 'npc', s: name + ' прервал(а) ночь: ты перешёл черту (' + why + ').' });
   } else { ch = G.P.apply(st, { apply: [e], rejected: [] }); }
-  var label = { player: 'завершил герой', partner: 'завершил(а) партнёр', cap: 'сцена дошла до естественного конца', fail: 'затемнение', violation: 'прервал(а) партнёр — герой перешёл границу (' + why + ')', off: 'затемнение' }[how] || how;
+  var label = { player: 'завершил герой', partner: 'завершил(а) партнёр', cap: 'сцена дошла до естественного конца', fail: 'ответы не пришли трижды подряд', violation: 'прервал(а) партнёр — герой перешёл границу (' + why + ')', off: 'затемнение' }[how] || how;
   var summary = '[ДВИЖОК] Сцена близости с ' + name + ' завершена: ' + label + ', ходов: ' + sc.n + '. Подробности остались за кадром — не пересказывай их, продолжи с того, что после' + (how === 'violation' ? ': ' + name + ' ушёл(ла), отношения испорчены.' : ' (утро или тишина).');
   for (var i = st.history.length - 1; i >= 0; i--) if (st.history[i].role === 'assistant' && /^\[ДВИЖОК\] Сцена близости/.test(st.history[i].content)) { st.history[i].content = summary; summary = null; break; }
   if (summary) st.history.push({ role: 'user', content: summary });
@@ -7717,7 +7717,11 @@ G.SC.turn = async function (st, text, hooks) {
   G.LLM.notify('scene'); var r;
   var t0 = Date.now();
   try { r = await G.LLM.explicit(G.SC.messages(st, sc, input, false), t0 + G.EX.BUDGET); if (!r.ok && !G.LLM.mockExplicit && Date.now() - t0 < G.EX.BUDGET / 2) r = await G.LLM.explicit(G.SC.messages(st, sc, input, false), t0 + G.EX.BUDGET); } finally { G.LLM.notify('ok'); } // one retry: a single flagged reply should not end the scene
-  if (!r.ok) { if (ending) return done(G.SC.CLOSE(name), 'player'); return done(G.EX.FADE, 'fail'); }
+  // v0.9.8: a failed reply does not end the night: the move can be written again; three failures in a row close it warmly (no fade)
+  if (!r.ok) { if (ending) return done(G.SC.CLOSE(name), 'player'); sc.n--; sc.fails = (sc.fails || 0) + 1; (st.sceneStats = st.sceneStats || []).push({ ev: 'miss', why: String(r.why || '').slice(0, 120) });
+    if (sc.fails >= 3) return done(G.SC.CLOSE(name), 'fail');
+    st.log.push({ t: 'sys', s: '❦ Ответ не пришёл (' + (G.EX.whyShort ? G.EX.whyShort(r.why) : 'нет ответа') + '). Сцена не прервана: напиши ход ещё раз — или «завершить».' }); if (hooks.onUpdate) hooks.onUpdate(); G.DM.autosave(st); return { ok: true, retry: true }; }
+  sc.fails = 0;
   var raw = r.text, end = G.SC.END_MARK.test(raw), refused = G.SC.STOP_MARK.test(raw), prose = G.P.stripOptions(G.SC.strip(raw));
   sc.refused = refused; sc.turns.push({ pl: G.PR.cut(text, 600), dm: prose }); (st.sceneStats = st.sceneStats || []).push({ ev: 'turn', model: r.model, n: sc.n });
   if (ending) return done(prose, 'player');
@@ -14297,6 +14301,118 @@ PW.ctx = function (st) {
   a.push('Обращайся к герою по положению: люди уже знают, кто перед ними. Ранг — истина движка и считает всё сразу: титулы, своё дело при «Дворе», секту во главе, подчинённые фракции, земли.');
   return a.join(' ');
 };
+})();
+
+// a8zzzzzzzzzzzzzzzzzzzzzzzz_open (v0.9.8): intimate scenes are written in full, not cut to black.
+// - Before: with «Без цензуры 18+» on, a validated night went to the OpenRouter scene models only. With no OpenRouter key (the
+//   local APKs carry none), or when those models failed, the engine put its fade in place of the scene — even the main master's own
+//   text was thrown away. Mid-scene, one failed reply ended the night with the same fade.
+// - Now: when the scene models cannot write it, the main master (the player's own model) gets the same scene request; the fade is
+//   left only for the case when every model refused, and the player is told it is a failure, not a rule. A failed reply mid-scene
+//   keeps the scene going (write the move again); three failures in a row close it warmly, not with a fade.
+// - Both bodies go into the scene request: gender, race, build, chest, muscles, scars, tattoos, the race's features (horns and a
+//   tail, tusks, scales, pointed ears).
+// - The hard limits stay exactly as they were: adults only, consent, no coercion, no helpless or unconscious partners (G.EX.eligible,
+//   G.EX.check, G.SC.violation are untouched).
+(function () {
+if (!G.EX || !G.SC || !G.LLM) return;
+var EX = G.EX, SC = G.SC;
+
+// ---------------------------------------------------------------- the bodies
+// what a race's body brings into a scene (sizes are left out on purpose: small peoples are adults like everyone else)
+EX.RACE = {
+  elf: 'острые чуткие уши, гибкое сухое тело, гладкая кожа почти без волос',
+  halfelf: 'чуть заострённые уши, черты двух народов',
+  halforc: 'нижние клыки, грубая горячая кожа, тяжёлые мышцы, сила, которую приходится сдерживать',
+  tiefling: 'рога, гибкий чуткий хвост, кожа горячее человеческой, глаза без белков',
+  dragonborn: 'чешуя (гладкая на груди и животе, жёсткая на плечах и спине), жар тела, гребень, низкий рокот в груди',
+  dwarf: 'плотное коренастое тело, широкие ладони, густые волосы на теле'
+};
+EX.raceName = function (race, g) { var r = G.R.RACES[race]; if (!r) return ''; var n = r.name || race; return G.GN && G.GN.raceName ? G.GN.raceName(race, g) || n : n; };
+EX.heroBody = function (st) {
+  var c = st.pc, f = EX.RACE[c.race];
+  return 'ТЕЛО ГЕРОЯ: ' + G.GN.anatomy(c) + (f ? ' Особенности народа: ' + f + '.' : '');
+};
+EX.partnerBody = function (st, e) {
+  try {
+    var info = EX.npcInfo(st, e), p = G.NP.get(st, { name: info.name, role: info.role, age: info.age });
+    if (!p || p.none) return '';
+    var g = p.gender === 'f' ? 'f' : 'm', ch = G.NP.char(p), d = G.AP.describe(ch).replace(/;?\s*одежда:.*$/, ''), rn = EX.raceName(p.race, g), f = EX.RACE[p.race];
+    return 'ТЕЛО ПАРТНЁРА: ' + (g === 'f' ? 'взрослая женщина' : 'взрослый мужчина') + (rn ? ' (' + rn + ')' : '') + '; ' + d + '.' + (f ? ' Особенности народа: ' + f + '.' : '') +
+      (g === 'f' ? ' Описывай её тело прямо: грудь, соски, живот, бёдра, лоно, клитор, ягодицы — и то, чем оно отличается от других.' : ' Описывай его тело прямо: плечи, грудь, живот, член, бёдра, ягодицы — и то, чем оно отличается от других.');
+  } catch (x) { if (G.DEBUG) throw x; return ''; }
+};
+EX.BODIES = 'ТЕЛА: учитывай тела участников из описаний — рост, телосложение, грудь, мускулатуру, шрамы, татуировки, волосы, особенности народа (рога, хвост, клыки, чешуя, уши). Они должны ощущаться в сцене: как тело отвечает, где оно сильнее или чувствительнее, как двигается.';
+var addBodies = function (sys) { return sys.indexOf('ТЕЛА:') >= 0 ? sys : sys.replace(/\nГРАНИЦЫ:/, '\n' + EX.BODIES + '\nГРАНИЦЫ:'); };
+EX.SYSTEM = addBodies(EX.SYSTEM); SC.SYSTEM = addBodies(SC.SYSTEM);
+var _build = EX.build;
+EX.build = function (st, e) {
+  var m = _build.apply(this, arguments);
+  try { var pb = EX.partnerBody(st, e), add = EX.heroBody(st) + (pb ? '\n' + pb : ''); if (m[1] && m[1].content.indexOf('\n\nМЕСТО: ') >= 0) m[1] = { role: m[1].role, content: m[1].content.replace('\n\nМЕСТО: ', '\n' + add + '\n\nМЕСТО: ') }; } catch (x) { if (G.DEBUG) throw x; }
+  return m;
+};
+var _ctx = SC.ctx;
+SC.ctx = function (st, sc) {
+  var t = _ctx.apply(this, arguments);
+  try { var pb = EX.partnerBody(st, sc.e), add = EX.heroBody(st) + (pb ? '\n' + pb : ''); if (t.indexOf('\nМЕСТО: ') >= 0) t = t.replace('\nМЕСТО: ', '\n' + add + '\nМЕСТО: '); } catch (x) { if (G.DEBUG) throw x; }
+  return t;
+};
+
+// ---------------------------------------------------------------- the main master writes the scene when the scene models cannot
+// tests opt in with G.LLM.mockMaster(messages) -> text; other mocks never reach the main model from here
+EX.MASTER_NOTE = '\n\n(Это отдельная сцена для взрослых, вне обычного хода игры: только проза сцены, без тегов, бросков, вариантов действий и пояснений.)';
+EX.viaMaster = async function (messages) {
+  if (!G.unc()) return { ok: false, why: 'выключено' };
+  if ((G.LLM.mock || G.LLM.mockExplicit) && !G.LLM.mockMaster) return { ok: false, why: 'мастер: тестовый режим' };
+  var m = messages.map(function (x) { return { role: x.role, content: x.content }; }), r;
+  if (m.length && m[m.length - 1].role === 'user') m[m.length - 1].content += EX.MASTER_NOTE;
+  try {
+    if (G.LLM.mockMaster) { var t = await G.LLM.mockMaster(m); r = { ok: !!t, text: String(t || ''), model: 'mock' }; }
+    else r = await G.LLM.chat(m, { maxTokens: 3000 });
+  } catch (x) { return { ok: false, why: 'мастер: ' + String(x && x.message || x).slice(0, 60) }; }
+  if (!r || !r.ok || r.model === 'fade') return { ok: false, why: 'мастер: ' + (r && r.model === 'fade' ? 'поставщик отфильтровал' : String(r && r.error || 'нет ответа').slice(0, 60)) };
+  var text = EX.clean(r.text), bad = EX.check(text);
+  if (bad.length) return { ok: false, why: 'мастер: ' + bad.join('; ') };
+  var cfg = G.LLM.cfg ? G.LLM.cfg() : {};
+  return { ok: true, text: text, model: 'мастер: ' + (r.model || cfg.model || 'основной'), master: true };
+};
+var _explicit = G.LLM.explicit;
+G.LLM.explicit = async function (messages, deadline) {
+  var r = await _explicit.apply(this, arguments);
+  if (r && r.ok) return r;
+  var mr = await EX.viaMaster(messages, deadline);
+  if (mr.ok) { G.LLM.orNoKey = false; (G.LLM.explicitStats = G.LLM.explicitStats || []).push({ model: mr.model, ok: true, ms: 0, err: '' }); return mr; }
+  return { ok: false, why: [r && r.why, mr.why].filter(Boolean).join(' | ') };
+};
+
+// ---------------------------------------------------------------- the last resort: an honest line, not a silent fade
+EX.whyShort = function (why) {
+  var w = String(why || ''), out = [];
+  if (/NO_KEY/.test(w)) out.push('нет ключа OpenRouter');
+  if (/отказ|отфильтр|BLOCK|safety/i.test(w)) out.push('модели отказались');
+  if (/юности|согласия/.test(w)) out.push('текст не прошёл проверку границ');
+  if (/время вышло|timeout|таймаут/i.test(w)) out.push('время вышло');
+  if (!out.length) out.push('нет ответа');
+  return out.filter(function (x, i) { return out.indexOf(x) === i; }).join(', ');
+};
+EX.fadeNote = function (st, why) {
+  if (st.orHintTurn === st.turn) return ''; // the missing-key line already says what to do
+  st.orHintTurn = st.turn;
+  return '❦ Сцену не написал ни один ИИ (' + EX.whyShort(why) + '), поэтому здесь затемнение — это сбой, а не правило игры. Попробуй ещё раз или смени основного мастера на того, кто пишет без отказов (например, xAI Grok).';
+};
+var _scene = EX.scene;
+EX.scene = async function (st) { var r = await _scene.apply(this, arguments); if (r && r.kind === 'fade') st.fadeWhy = r.why || 'нет ответа'; return r; };
+var _start = SC.start;
+SC.start = async function (st) { var r; try { r = await _start.apply(this, arguments); } catch (x) { st.fadeWhy = 'ошибка'; throw x; } if (!r || !r.ok) st.fadeWhy = (r && r.why) || 'нет ответа'; return r; };
+var _run = G.DM.run;
+G.DM.run = function (st) {
+  st.fadeWhy = '';
+  return Promise.resolve(_run.apply(this, arguments)).then(function (r) {
+    try { if (st.fadeWhy) { var last = (st.log || []).filter(function (l) { return l.t === 'dm'; }).slice(-1)[0]; if (last && last.s === EX.FADE) { var t = EX.fadeNote(st, st.fadeWhy); if (t) st.log.push({ t: 'sys', s: t }); } } st.fadeWhy = ''; } catch (x) { if (G.DEBUG) throw x; }
+    return r;
+  });
+};
+G.LLM.OR_HINT = 'Подробную сцену не написали: нет ключа OpenRouter, а основной мастер отказался. Добавь ключ OpenRouter: «Настройки» → «Мастер (ИИ)» → «Подробные сцены 18+» — или выбери мастера, который пишет без отказов (например, xAI Grok).';
 })();
 
 // a9_mock: deterministic mock DM for tests (never used in production unless G.LLM.mock is set by a test).

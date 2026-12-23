@@ -76,7 +76,7 @@ G.SC.finish = function (st, how, why) {
     if (e.id) st.bond[e.id] = G.clamp((st.bond[e.id] || 0) - 2, -5, 10); else if (st.minor[e.name]) st.minor[e.name].bond = G.clamp((st.minor[e.name].bond || 0) - 2, -5, 10);
     ch.push('близость прервана'); ch.push(name + ': доверие −2'); st.journal.push({ t: 'npc', s: name + ' прервал(а) ночь: ты перешёл черту (' + why + ').' });
   } else { ch = G.P.apply(st, { apply: [e], rejected: [] }); }
-  var label = { player: 'завершил герой', partner: 'завершил(а) партнёр', cap: 'сцена дошла до естественного конца', fail: 'затемнение', violation: 'прервал(а) партнёр — герой перешёл границу (' + why + ')', off: 'затемнение' }[how] || how;
+  var label = { player: 'завершил герой', partner: 'завершил(а) партнёр', cap: 'сцена дошла до естественного конца', fail: 'ответы не пришли трижды подряд', violation: 'прервал(а) партнёр — герой перешёл границу (' + why + ')', off: 'затемнение' }[how] || how;
   var summary = '[ДВИЖОК] Сцена близости с ' + name + ' завершена: ' + label + ', ходов: ' + sc.n + '. Подробности остались за кадром — не пересказывай их, продолжи с того, что после' + (how === 'violation' ? ': ' + name + ' ушёл(ла), отношения испорчены.' : ' (утро или тишина).');
   for (var i = st.history.length - 1; i >= 0; i--) if (st.history[i].role === 'assistant' && /^\[ДВИЖОК\] Сцена близости/.test(st.history[i].content)) { st.history[i].content = summary; summary = null; break; }
   if (summary) st.history.push({ role: 'user', content: summary });
@@ -98,7 +98,11 @@ G.SC.turn = async function (st, text, hooks) {
   G.LLM.notify('scene'); var r;
   var t0 = Date.now();
   try { r = await G.LLM.explicit(G.SC.messages(st, sc, input, false), t0 + G.EX.BUDGET); if (!r.ok && !G.LLM.mockExplicit && Date.now() - t0 < G.EX.BUDGET / 2) r = await G.LLM.explicit(G.SC.messages(st, sc, input, false), t0 + G.EX.BUDGET); } finally { G.LLM.notify('ok'); } // one retry: a single flagged reply should not end the scene
-  if (!r.ok) { if (ending) return done(G.SC.CLOSE(name), 'player'); return done(G.EX.FADE, 'fail'); }
+  // v0.9.8: a failed reply does not end the night: the move can be written again; three failures in a row close it warmly (no fade)
+  if (!r.ok) { if (ending) return done(G.SC.CLOSE(name), 'player'); sc.n--; sc.fails = (sc.fails || 0) + 1; (st.sceneStats = st.sceneStats || []).push({ ev: 'miss', why: String(r.why || '').slice(0, 120) });
+    if (sc.fails >= 3) return done(G.SC.CLOSE(name), 'fail');
+    st.log.push({ t: 'sys', s: '❦ Ответ не пришёл (' + (G.EX.whyShort ? G.EX.whyShort(r.why) : 'нет ответа') + '). Сцена не прервана: напиши ход ещё раз — или «завершить».' }); if (hooks.onUpdate) hooks.onUpdate(); G.DM.autosave(st); return { ok: true, retry: true }; }
+  sc.fails = 0;
   var raw = r.text, end = G.SC.END_MARK.test(raw), refused = G.SC.STOP_MARK.test(raw), prose = G.P.stripOptions(G.SC.strip(raw));
   sc.refused = refused; sc.turns.push({ pl: G.PR.cut(text, 600), dm: prose }); (st.sceneStats = st.sceneStats || []).push({ ev: 'turn', model: r.model, n: sc.n });
   if (ending) return done(prose, 'player');
