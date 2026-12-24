@@ -8,7 +8,7 @@ const turn = (st, text) => { const v = G.P.validate(st, G.P.parse(text).tags); c
 
 // ---------- backgrounds
 const NEW = ['smuggler', 'noble', 'hunter', 'informer', 'urchin'];
-ok(Object.keys(G.R.BACKGROUNDS).length === 12, 'twelve backgrounds');
+ok(Object.keys(G.R.BACKGROUNDS).length >= 12, 'twelve backgrounds (v0.9.9: more, a few retired for new heroes)');
 NEW.forEach(b => {
   const d = G.R.BACKGROUNDS[b];
   ok(d && d.skills.length === 2 && d.skills.every(s => G.R.SKILLS[s]) && d.feature.length > 40 && d.gear.every(g => G.R.ITEMS[g] && G.R.ITEM_INFO[g]), 'background data ' + b);

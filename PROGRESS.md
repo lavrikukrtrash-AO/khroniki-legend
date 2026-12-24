@@ -189,6 +189,47 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.9 — backgrounds of one's own, backgrounds per people, every person and faction in its own place (versionCode 46)
+Backgrounds (`src/a1w_bg.js`, `src/a8zzzzzzzzzzzzzzzzzzzzzzzzz_bg.js`, `src/c1zz_bgedit.js`):
+- Retired for new heroes: «Бродячий кукольник», «Могильщик», «Чумной сирота» (`old: true`; old saves keep theirs).
+- New for everyone (9): «Ученик лесной ведьмы», «Моряк с разбитого корабля», «Боец бойцовских ям», «Паломник», «Беглец из секты»,
+  «Охотник на нечисть», «Беженец из сожжённого края», «Картёжник-шулер», «Странствующий певец».
+- One per non-human people (8, `races`): «Изгнанник подгорного клана», «Последний из лесного дома», «Повар караванов»,
+  «Часовщик-изобретатель», «Дитя двух кровей», «Отмеченный Пеклом», «Наследник павшего клана», «Дитя двух миров».
+- «Послушник» and «Осведомитель Инквизиции» are not offered to tieflings (`notFor`).
+- Every background now has a female name, a story (the editor's starting text), an opening line, a personal story thread with a
+  hint for the master, and a keepsake (17 new items with descriptions). `R.bgList(race)` puts the people's own one first.
+- A background of one's own: `c.bg = 'custom'`, `c.bgx = {name, origin, story, feature, tie, goal, secret, skills[2], kit, from}`.
+  `G.BG.norm` cleans it (no tags or markup, length caps, two valid skills). Ten starting kits, or the kit of the built-in one it
+  started from. `R.bgOf(c)` reads both kinds.
+- The master sees one line «ПРЕДЫСТОРИЯ ГЕРОЯ (написал игрок…)», only for a background of one's own. The secret is marked as the
+  master's only. The goal becomes the personal story thread, and the opening says it. The backup prompt shortens the line.
+- Creation, step «Предыстория»: only the backgrounds that fit the people (★ marks the people's own one), a «Своя предыстория» card,
+  and «✎ Изменить под себя» on a chosen one. The editor has seven fields with counters, two skills, a kit, «🎲 Набросать случайно»
+  (fits the people) and «взять за основу готовую».
+- In play, the hero sheet has a «Предыстория» card and a «✎ Предыстория» button. The story fields can be edited; skills and kit
+  are locked. `G.BG.edit` turns a built-in background into one's own, keeps skills and items, tells the master
+  («[ДВИЖОК] Игрок уточнил предысторию героя…») and rewrites the personal thread.
+- The encyclopedia hides retired backgrounds and marks those tied to one people.
+
+Every person and faction in its own place (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzz_place.js`, `src/a6_prompt.js`):
+- Cause of «Грета and her Псы Вдовы at the gate of Aurel»: every request carried a calibration example of the Velgrad gate (the
+  captain Грета, the pass, the boy with the ash sack). On the Aurel gate start the master copied it. The prompt also listed all
+  world residents (Velgrad's gate first) and all twelve factions as if they were present.
+- The example is now a made-up roadside inn. A rule «У КАЖДОГО СВОЁ МЕСТО» was added. «(Грета — женщина)» was taken out of the rules.
+- The context now has: «ЖИТЕЛИ ДРУГИХ МЕСТ … ЗДЕСЬ ИХ НЕТ», grouped by place, nearest first; «Фракции ЗДЕСЬ: …» plus the other
+  factions with where they act; the hero's standing only with the local factions (and those the hero has dealt with); and an
+  acquaintance who lives elsewhere marked «[СЕЙЧАС НЕ ЗДЕСЬ, а в «…»]».
+- Map factions fixed: Aurel has the court, church and Inquisition; the Wastes have Богдан's band; Злотоград has the marauders.
+- Engine guard (after the folk registry's name check). Suppose a world person the hero never met turns up acting in a scene far
+  from home: not in a rumour, not named by the player, with nothing in the text placing them back home. That person becomes a
+  local with a free name of the right gender, in every case form; the full name drops the real one's epithet. The tag by id is
+  dropped, the name sticks for that place, and the master is told why. If the master tags them by id, they stay, and the master is
+  asked to show how they came. A faction acting where it does not act gets a note for the next answer.
+- Tests: v099 (118) and v099.browser (23), added to `tools/run_all.sh`. Updated expectations: v0612b now allows more than twelve
+  backgrounds. In v091, an unmet «Грета Вдовья» at an Ольховка campfire is now a local woman, but stays Грета when the text says she
+  came from Velgrad.
+
 ## v0.9.8 — intimate scenes written in full, not cut to black (versionCode 45)
 - Request: «Интимные сцены не должны обрываться затмением и вообще как либо обрываться, должны быть анатомические детали и
   особенности и минимум цензуры» (seen on the credits screen, which still said «обрываются затемнением»).

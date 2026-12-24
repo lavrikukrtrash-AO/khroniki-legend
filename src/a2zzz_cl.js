@@ -305,11 +305,12 @@ CL.autoFill = function (c, only) {
 CL.topUpRes = function (c) { Object.keys(CL.RES).forEach(function (k) { var m = CL.resMax(c, k); if (m && c.res[k] === undefined) c.res[k] = m; }); };
 // ---- character creation ----
 E.newChar = function (o) {
-  var rd = CL.raceMerged(o.race, o.subrace), cls = R.CLASSES[o.cls], bg = R.BACKGROUNDS[o.bg];
+  var rd = CL.raceMerged(o.race, o.subrace), cls = R.CLASSES[o.cls], bg = R.bgOf ? R.bgOf(o) : R.BACKGROUNDS[o.bg];
   var c = { name: o.name || 'Безымянный', race: o.race, subrace: CL.subOf(o.race, o.subrace), cls: o.cls, bg: o.bg, base: G.clone(o.base), abil: {}, lvl: 1, xp: 0,
     skills: [], expertise: [], inv: [], gold: 0, cond: [], deathSaves: { s: 0, f: 0 }, dead: false, temp: 0,
     res: {}, cantrips: [], spells: [], slots: [], slotsMax: [], conc: null, effects: {}, al: G.AL.make(o.align), epic: [], oath: null, gender: (o.gender === 'f' || o.gender === 'n') ? o.gender : 'm', look: G.AP.norm(o.look, o.gender),
     classes: {}, sub: {}, ch: { style: {} }, hdBy: {}, raceCh: G.clone(o.raceCh || {}), spk: {}, cantk: {} };
+  if (o.bg === 'custom' && G.BG) c.bgx = G.BG.norm(o.bgx); // v0.9.9: a background the player wrote
   c.classes[o.cls] = 1; c.hdBy[o.cls] = 1; if (o.race === 'dragonborn') c.ancestry = CL.DRAGON[o.ancestry] ? o.ancestry : 'red';
   var rdd = CL.raceData(c);
   R.ABIL.forEach(function (a) { c.abil[a] = G.clamp((o.base[a] || 10) + ((rdd.bonus || {})[a] || 0), 3, 20); });

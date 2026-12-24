@@ -67,8 +67,12 @@ const names = (st) => Object.keys(st.npcMet || {}).sort().join(',');
   out = await say(st, 'осматриваюсь', '— Чего надо? — бросает Грета, капитан с ворот.\n[NPC greta]');
   ok(/бросает Грета/.test(out), 'the master tags the world person by id: the name stays: ' + out);
   st = mk({ region: 'olkhovka' });
+  // v0.9.9: a world person the hero never met, put far from home without a word of how, is a local person (each lives in one place)
   out = await say(st, 'осматриваюсь', 'Женщину у костра зовут Грета Вдовья. — Чего уставилась? — бросает Грета Вдовья.');
-  ok(/зовут Грета Вдовья/.test(out) && !(st.folk.ren || []).length, '«Грета Вдовья» is «Капитан Грета Вдовья»: ' + out.slice(0, 80));
+  ok(!/Грета/.test(out) && /МЕСТО: Капитан Грета Вдовья живёт в «Вельград/.test(st.engineNote || ''), 'v0.9.9: «Грета Вдовья» far from home is a local woman: ' + out.slice(0, 80));
+  st = mk({ region: 'olkhovka' });
+  out = await say(st, 'осматриваюсь', 'У костра греется Грета Вдовья, капитан с ворот Вельграда. — Чего уставилась? — бросает Грета.');
+  ok(/Грета Вдовья/.test(out) && /бросает Грета/.test(out), 'v0.9.9: the master says she came from Velgrad: it is her: ' + out.slice(0, 80));
 }
 // ---------------------------------------------------------------- 3. a met resident of Вельград speaking in Ольховка
 {

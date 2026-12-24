@@ -2,7 +2,7 @@
 G.E = {};
 var R = G.R;
 G.E.newChar = function (o) {
-  var race = R.RACES[o.race], cls = R.CLASSES[o.cls], bg = R.BACKGROUNDS[o.bg];
+  var race = R.RACES[o.race], cls = R.CLASSES[o.cls], bg = R.bgOf ? R.bgOf(o) : R.BACKGROUNDS[o.bg];
   var c = { name: o.name || 'Безымянный', race: o.race, cls: o.cls, bg: o.bg, base: G.clone(o.base), abil: {}, lvl: 1, xp: 0,
     skills: [], expertise: [], inv: [], gold: 0, cond: [], deathSaves: { s: 0, f: 0 }, dead: false, temp: 0,
     res: {}, cantrips: (cls.cantrips || []).slice(), spells: [], slots: [], slotsMax: [], conc: null, effects: {}, al: G.AL.make(o.align), epic: [], oath: null, gender: (o.gender === 'f' || o.gender === 'n') ? o.gender : 'm', look: G.AP.norm(o.look, o.gender) };
