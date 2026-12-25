@@ -20,7 +20,7 @@ const SCAR = '— Принеси мне голову Шрама, — говор�
 (async () => {
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[2-9]/.test(G.VERSION), 'version 0.9.2+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 2)); })(G.VERSION), 'version 0.9.2+: ' + G.VERSION);
   ok(G.CX.RULES.some(r => r[0] === 'turnin' && /Сдать квест/.test(r[1])), 'the codex explains «Сдать квест»');
   ok(QV.TEXT('Песня') === 'Сдаю квест «Песня».', 'the turn-in words');
   ok(QV.stems('смена смену сменой').every(x => x === 'смен'), 'case forms share a stem');

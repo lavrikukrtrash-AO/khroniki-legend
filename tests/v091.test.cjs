@@ -23,7 +23,7 @@ const names = (st) => Object.keys(st.npcMet || {}).sort().join(',');
 (async () => {
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[1-9]/.test(G.VERSION), 'version 0.9.1+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 1)); })(G.VERSION), 'version 0.9.1+: ' + G.VERSION);
   const a = G.NP.introIn(mk(), '— Десять золотых, — бросает Грета.'), b = G.NP.introIn(mk(), 'Её зовут Агния.');
   ok(a.length === 1 && a[0].said === true, 'a speaker is marked «said», not introduced');
   ok(b.length === 1 && !b[0].said, '«зовут Агния» is an introduction');

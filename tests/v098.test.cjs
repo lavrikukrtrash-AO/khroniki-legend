@@ -17,7 +17,7 @@ const lastDm = st => (st.log.filter(l => l.t === 'dm').slice(-1)[0] || {}).s || 
 const GRETA = { k: 'intimate', id: 'greta', name: 'Капитан Грета Вдовья', age: 38 };
 (async () => {
   G.setJSON('dq_unc', true); G.LLM.mock = null; G.LLM.mockExplicit = null; G.LLM.mockMaster = null;
-  ok(/^0\.9\.(8|9)/.test(G.VERSION), 'version 0.9.8+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 8)); })(G.VERSION), 'version 0.9.8+: ' + G.VERSION);
   // ---------------------------------------------------------------- 1. the master's rules: a full scene, anatomy, the bodies, no fade
   const on = G.PR.TXT.on;
   ok(/анатомическими подробностями/.test(on.SCENE) && /не уходи в затемнение/.test(on.SCENE) && /рога и хвост тифлинга/.test(on.SCENE) && !/переходи к затемнению/.test(on.SCENE), 'ON: full scene, anatomy, bodies, no fade instruction');

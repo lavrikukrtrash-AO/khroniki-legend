@@ -20,7 +20,7 @@ await page.goto('file://' + root + '/index.html?mock=1', { waitUntil: 'load' });
 const credits = async () => page.evaluate(() => { G.UI.closeModals(); G.UI.credits(); const m = document.querySelector('.modal'); return m ? m.textContent : ''; });
 await page.evaluate(() => { localStorage.clear(); G.setJSON('dq_unc', true); });
 let t = await credits();
-ok(/v0\.9\.(8|9)/.test(t) && /интимные сцены пишутся полностью и откровенно, с анатомическими подробностями/.test(t) && !/обрываются затемнением/.test(t), 'credits, toggle on: full scenes: ' + (t.match(/18\+[^.]*\./) || [''])[0].slice(0, 200));
+ok(/v(0\.9\.(8|9|\d\d)|[1-9]\.\d+\.\d+)/.test(t) && /интимные сцены пишутся полностью и откровенно, с анатомическими подробностями/.test(t) && !/обрываются затемнением/.test(t), 'credits, toggle on: full scenes: ' + (t.match(/18\+[^.]*\./) || [''])[0].slice(0, 200));
 ok(/Принуждения, несовершеннолетних и беспомощных персонажей/.test(t), 'credits keep the hard limits');
 await page.evaluate(() => G.setJSON('dq_unc', false)); t = await credits();
 ok(/интимные сцены обрываются затемнением \(настройка «Без цензуры 18\+» выключена\)/.test(t), 'credits, toggle off: the fade, and why');

@@ -72,7 +72,7 @@ G.DR.armorDraw = function (c) {
 G.DR.armorItem = function (c) { return (c.inv || []).filter(function (i) { var d = G.R.ITEMS[i.id]; return i.eq && d && d.kind === 'armor'; })[0] || null; };
 // what the painter draws for the hero: { arm, kind?, cloth, acc, style }
 G.DR.paint = function (c, a) {
-  var real = G.DR.armorDraw(c), id = G.DR.cur(c, a), s = G.DR.BY[id], col = G.AP.COLORS.clothCol[a.clothCol] || '';
+  var real = G.DR.armorDraw(c), id = G.DR.cur(c, a), s = G.DR.BY[id], col = (a.col && a.col.cloth) || G.AP.COLORS.clothCol[a.clothCol] || '';
   if (real && a.armorVis !== 'hide') return { arm: real, cloth: col, style: id };
   if (!s) return { arm: G.DR.autoStyle(c), cloth: col, style: 'auto' };
   if (s.draw === 'tunic' || s.draw === 'robe') return { arm: s.draw, cloth: col, style: id };
@@ -80,7 +80,7 @@ G.DR.paint = function (c, a) {
 };
 // one line for the master / the sheet: what the hero wears
 G.DR.say = function (c, a) {
-  a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = G.DR.COLSAY[a.clothCol];
+  a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = a.col && a.col.cloth && G.AP.colWord ? G.AP.colWord(a, 'cloth', 'gen') + ' цвета' : G.DR.COLSAY[a.clothCol];
   var out = 'одежда: ' + s.say + (col ? ', ' + col : ''), ar = G.DR.armorItem(c);
   if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
   return out;

@@ -15,7 +15,7 @@ const PW = G.PW;
 
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[7-9]/.test(G.VERSION), 'version 0.9.7+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 7)); })(G.VERSION), 'version 0.9.7+: ' + G.VERSION);
   ['standing', 'nums', 'holds', 'ladder', 'track', 'ctx', 'short', 'rankName'].forEach(k => ok(typeof PW[k] === 'function', 'G.PW.' + k));
   const st = mk(); const s = PW.standing(st);
   ok(s.rank === 0 && s.name === 'никто' && !s.head && PW.short(st) === 'никто', 'a new hero is nobody');

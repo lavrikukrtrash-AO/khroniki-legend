@@ -10,7 +10,7 @@ let n = 0, bad = 0; const ok = (c, m) => { n++; if (!c) { bad++; console.log('FA
 const mk = () => { const cls = 'cleric'; const pc = G.E.newChar({ name: 'Ирис', race: 'human', cls, bg: 'acolyte', gender: 'f', base: G.E.suggestArray(cls, [15, 14, 13, 12, 10, 8]), skills: G.R.CLASSES[cls].skillList.slice(0, 2) }); const st = G.DM.newState(pc, 7); st.turn = 40; st.day = 15; return st; };
 const TXT = 'Жрица Ирис вернулась из Скита Молчальников, где нашла своего учителя Ермия и узнала правду о нулевом пациенте — архидьяконе Сильвестре.';
 // ---------------------------------------------------------------- 0. basics
-ok(/^0\.9\.[4-9]/.test(G.VERSION), 'version 0.9.4+: ' + G.VERSION);
+ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 4)); })(G.VERSION), 'version 0.9.4+: ' + G.VERSION);
 ok(typeof MEM.cleanText === 'function', 'MEM.cleanText');
 // ---------------------------------------------------------------- 1. the words only
 {

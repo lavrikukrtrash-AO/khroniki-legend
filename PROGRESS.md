@@ -189,6 +189,30 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.10 — own colours and fine sliders in the look editor (versionCode 47)
+Engine (`src/a1xzzz_custom.js`, painter hooks in `src/a1xz_portrait.js`, `src/a1xzz_anatomy.js`, `src/a1xy_dress.js`, words in `src/a1x_gender.js`):
+- `look.col`: an own `#rrggbb` per part — hair, brows and beard, skin (scales for dragonborn), eyes, the second eye (odd eyes),
+  lips, clothes, tattoo ink, war paint / the ash mark, tiefling horns. A set colour wins over the ready one and its tone; an NPC's
+  fixed colours (`hx`) still win. `G.AP.norm` keeps only valid hex colours of known parts.
+- `look.fine`: 11 sliders in whole pixels on top of the ready options — height, shoulders, neck, figure relief, face width, chin
+  length, jaw, eye level, the gap between the eyes, nose length, mouth position. Clamped per slider; the mouth never climbs into the
+  nose and the chin keeps room under the mouth; eye patch, glasses and the blind eye follow the eyes; the dragonborn snout keeps only
+  the width.
+- The master reads colours as Russian words (`G.AP.cname`: plural / feminine / genitive — «изумрудные глаза», «синяя кожа»,
+  «одежда винного цвета», «борода и брови рыжие», «разные глаза (зелёные и красные)») and strong slider values as phrases
+  («очень высокий рост», «широко посаженные глаза», «острый подбородок»); small nudges stay quiet.
+Editor (`src/c0yz_lookpro.js`, hooks in `src/c0y_look.js`, `src/c1_create.js`, `src/c0yy_wardrobe.js`):
+- «🎨 свой» in the hair, eye, skin and clothes rows opens a pixel colour picker right there: a palette (natural colours, then
+  uncanny ones), hue / saturation / brightness sliders with live gradients, a hex field, and the word the master will read.
+  The preview follows while dragging; undo works; a ready colour chip takes the own colour off.
+- «Оттенки» became «Цвета»: every part with its swatch, 🎨 and ✕; the old lighter/darker sliders stay for ready colours
+  (switched off for a part with an own colour). Its 🎲 also rolls hair and eye colours.
+- New section «Точная настройка» (tab «Точно»): the sliders by «Тело» and «Лицо» with values, 🎲 and a reset. «Случайно» also
+  nudges a few sliders. The tab row now scrolls instead of cutting the names.
+- The wardrobe shows «свой» for an own cloth colour; picking a ready colour there replaces it.
+- Tests: v0910 (73), v0910.browser (38). Screenshots logs/v0910_*.png.
+- Not verified: a real device (the WebView range sliders and the hex keyboard), a real master reading the new words.
+
 ## v0.9.9 — backgrounds of one's own, backgrounds per people, every person and faction in its own place (versionCode 46)
 Backgrounds (`src/a1w_bg.js`, `src/a8zzzzzzzzzzzzzzzzzzzzzzzzz_bg.js`, `src/c1zz_bgedit.js`):
 - Retired for new heroes: «Бродячий кукольник», «Могильщик», «Чумной сирота» (`old: true`; old saves keep theirs).

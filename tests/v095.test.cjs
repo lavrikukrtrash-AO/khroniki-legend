@@ -18,7 +18,7 @@ G.TV.chance = () => 0;
 (async () => {
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[5-9]/.test(G.VERSION), 'version 0.9.5+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 5)); })(G.VERSION), 'version 0.9.5+: ' + G.VERSION);
   ['plId', 'plScan', 'plReached', 'plThreads', 'plInCity', 'plSilvestrDead', 'plCapped', 'plNeed', 'plEndOk', 'plBossOk', 'plCatacombsOk', 'plPass', 'plagueFacts', 'plStepTo'].forEach(k => ok(typeof G.QL[k] === 'function', 'G.QL.' + k));
   ok(typeof G.P.milestone === 'function' && typeof G.P.plStep === 'function' && typeof G.P.plEnd === 'function', 'G.P.milestone / plStep / plEnd');
   ok(G.QL.plId('m3') === 'm3_threads' && G.QL.plId('m3_threads') === 'm3_threads' && G.QL.plId('threads') === 'm3_threads' && G.QL.plId('«m5_cathedral»') === 'm5_cathedral' && G.QL.plId('zzz') === '', 'milestone ids: exact, prefix, name');

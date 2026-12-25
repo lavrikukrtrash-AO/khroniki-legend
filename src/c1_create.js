@@ -28,7 +28,7 @@ G.CR.render = function () {
       list.filter(function (s) { return fixed.indexOf(s) < 0; }).map(function (s) { var on = d.skills.indexOf(s) >= 0; return '<button class="btn small' + (on ? ' red' : '') + '" data-sk="' + s + '" style="width:100%">' + R.SKILLS[s][0] + ' <span class="muted">' + R.ABIL_SHORT[R.SKILLS[s][1]] + '</span></button>'; }).join('') + '</div>';
     can = d.skills.length === n;
   }
-  if (d.step === 6) { if (!d.look) d.look = G.AP.norm(null, d.gender); body = '<div id="lkBox">' + G.LK.html({ gender: d.gender, look: d.look, cls: d.cls, race: d.race, ancestry: d.ancestry, _lkHist: d._lkHist }) + '</div>'; can = !!d.gender; }
+  if (d.step === 6) { if (!d.look) d.look = G.AP.norm(null, d.gender); body = '<div id="lkBox">' + G.LK.html({ gender: d.gender, look: d.look, cls: d.cls, race: d.race, ancestry: d.ancestry, _lkHist: d._lkHist, _lkPick: d._lkPick, _lkHSV: d._lkHSV }) + '</div>'; can = !!d.gender; }
   if (d.step === 7) {
     if (!d.name) d.name = G.pick(G.rng, G.CR.NAMES[d.race]);
     var pc = G.CR.build(); var s = G.E.summary(pc);

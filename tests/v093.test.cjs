@@ -18,7 +18,7 @@ const engLine = (st) => st.history.filter(h => h.role === 'user' && /^\[ДВИЖ
 (async () => {
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[3-9]/.test(G.VERSION), 'version 0.9.3+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 3)); })(G.VERSION), 'version 0.9.3+: ' + G.VERSION);
   ['endFight', 'settleFight', 'resumeFight', 'fightOn', 'fallen'].forEach(k => ok(typeof G.DM[k] === 'function', 'G.DM.' + k));
   const st = mk(); ok(G.DM.endFight(st) === null && G.DM.settleFight(st) === null && !G.DM.fightOn(st), 'no fight: nothing to close');
 }

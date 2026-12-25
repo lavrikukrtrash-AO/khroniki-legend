@@ -20,7 +20,7 @@ G.TV.chance = () => 0;
 (async () => {
 // ---------------------------------------------------------------- 0. basics
 {
-  ok(/^0\.9\.[6-9]/.test(G.VERSION), 'version 0.9.6+: ' + G.VERSION);
+  ok((function (v) { v = String(v).split('.').map(Number); return v[0] > 0 || (v[1] > 9 || (v[1] === 9 && v[2] >= 6)); })(G.VERSION), 'version 0.9.6+: ' + G.VERSION);
   ['stageNum', 'keeper', 'dupe'].forEach(k => ok(typeof G.QL[k] === 'function', 'G.QL.' + k));
   ok(G.QL.stageNum('3') === 3 && G.QL.stageNum('3 из 4') === 3 && G.QL.stageNum('этап 4') === 4 && G.QL.stageNum('4/4') === 4 && G.QL.stageNum('next') === null && G.QL.stageNum('дальше') === null && G.QL.stageNum('') === null, 'stage numbers in words');
   ok(Object.keys(G.QL.OWN).sort().join(',') === 'gold_guard,gold_prince,salt_husk,salt_maiden,vodyanoy,volkolak', 'the lines\' own creatures: ' + Object.keys(G.QL.OWN).join(','));

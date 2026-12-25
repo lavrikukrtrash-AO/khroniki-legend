@@ -1,7 +1,7 @@
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.9';
+G.VERSION = '0.9.10';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -531,21 +531,29 @@ G.AP.PHRASE = {
   eyes: { odd: 'разные глаза (один карий, другой голубой)' }
 };
 G.AP.describe = function (c) {
-  var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE;
+  var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE, g = G.GN.of(c);
+  var CW = function (k, form) { return G.AP.colWord ? G.AP.colWord(a, k, form) : ''; }; // v0.9.10: the player's own colours, in words
   p.push(a.age + ' ' + G.AP.years(a.age));
-  p.push(G.AP.label('height', a.height) + ' рост');
-  p.push(G.AP.label('body', a.body) + ' телосложение'); if (PH.shoulders[a.shoulders]) p.push(PH.shoulders[a.shoulders]);
+  p.push((G.AP.heightWord ? G.AP.heightWord(a) : G.AP.label('height', a.height)) + ' рост');
+  var shw = G.AP.shWord ? G.AP.shWord(a) : PH.shoulders[a.shoulders];
+  p.push(G.AP.label('body', a.body) + ' телосложение'); if (shw) p.push(shw);
   var fgs = G.AP.FIGSAY ? G.AP.FIGSAY(a, G.GN.of(c)) : ''; if (fgs) p.push(fgs);
   if (a.hairLen === 'bald') p.push('бритая голова');
-  else p.push(G.AP.label('hairColor', a.hairColor) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
-  p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
-  p.push(G.AP.label('skin', a.skin) + ' кожа');
+  else p.push((CW('hair', 'pl') || G.AP.label('hairColor', a.hairColor)) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
+  var eA = CW('eye', 'pl'), eB = CW('eye2', 'pl');
+  if (!eA && !eB) p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
+  else { eA = eA || (a.eyes === 'odd' ? 'карие' : G.AP.label('eyes', a.eyes)); eB = eB || (a.eyes === 'odd' ? 'голубые' : eA); p.push(eA === eB ? eA + ' глаза' : 'разные глаза (' + eA + ' и ' + eB + ')'); }
+  p.push((CW('skin', 'f') || G.AP.label('skin', a.skin)) + ' кожа');
+  if (c.race === 'tiefling' && CW('horns', 'pl')) p.push('рога ' + CW('horns', 'pl'));
   if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(PH.face[a.face] || G.AP.label('face', a.face));
   if (a.beard !== 'none') p.push(G.AP.label('beard', a.beard));
+  if (CW('beard', 'pl')) p.push((a.beard !== 'none' && g !== 'f' ? 'борода и брови ' : 'брови ') + CW('beard', 'pl'));
   ['eyeShape', 'brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
+  if (CW('lips', 'pl')) p.push('губы ' + CW('lips', 'pl'));
+  if (G.AP.fineSay) G.AP.fineSay(a, g).forEach(function (x) { p.push(x); });
   if (a.marks !== 'none') p.push(G.AP.label('marks', a.marks));
-  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo]);
-  if (a.paint !== 'none') p.push(G.AP.label('paint', a.paint));
+  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo] + (CW('ink', 'gen') ? ', чернила ' + CW('ink', 'gen') + ' цвета' : ''));
+  if (a.paint !== 'none') p.push(a.paint === 'ash' && CW('paint', 'gen') ? 'знак на лбу ' + CW('paint', 'gen') + ' цвета' : G.AP.label('paint', a.paint) + (a.paint === 'war' && CW('paint', 'gen') ? ' ' + CW('paint', 'gen') + ' цвета' : ''));
   if (a.head !== 'none') p.push(PH.head[a.head]);
   if (a.acc.length) p.push(G.AP.label('acc', a.acc));
   if (a.custom) p.push('особые приметы: ' + a.custom);
@@ -673,7 +681,7 @@ G.DR.armorDraw = function (c) {
 G.DR.armorItem = function (c) { return (c.inv || []).filter(function (i) { var d = G.R.ITEMS[i.id]; return i.eq && d && d.kind === 'armor'; })[0] || null; };
 // what the painter draws for the hero: { arm, kind?, cloth, acc, style }
 G.DR.paint = function (c, a) {
-  var real = G.DR.armorDraw(c), id = G.DR.cur(c, a), s = G.DR.BY[id], col = G.AP.COLORS.clothCol[a.clothCol] || '';
+  var real = G.DR.armorDraw(c), id = G.DR.cur(c, a), s = G.DR.BY[id], col = (a.col && a.col.cloth) || G.AP.COLORS.clothCol[a.clothCol] || '';
   if (real && a.armorVis !== 'hide') return { arm: real, cloth: col, style: id };
   if (!s) return { arm: G.DR.autoStyle(c), cloth: col, style: 'auto' };
   if (s.draw === 'tunic' || s.draw === 'robe') return { arm: s.draw, cloth: col, style: id };
@@ -681,7 +689,7 @@ G.DR.paint = function (c, a) {
 };
 // one line for the master / the sheet: what the hero wears
 G.DR.say = function (c, a) {
-  a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = G.DR.COLSAY[a.clothCol];
+  a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = a.col && a.col.cloth && G.AP.colWord ? G.AP.colWord(a, 'cloth', 'gen') + ' цвета' : G.DR.COLSAY[a.clothCol];
   var out = 'одежда: ' + s.say + (col ? ', ' + col : ''), ar = G.DR.armorItem(c);
   if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
   return out;
@@ -700,6 +708,7 @@ G.AP._n = 0;
 G.AP.hex = function (h) { h = String(h).replace('#', ''); if (h.length === 3) h = h.split('').map(function (x) { return x + x; }).join(''); return [parseInt(h.slice(0, 2), 16), parseInt(h.slice(2, 4), 16), parseInt(h.slice(4, 6), 16)]; };
 G.AP.rgb = function (a) { return '#' + a.map(function (v) { v = Math.max(0, Math.min(255, Math.round(v))); return (v < 16 ? '0' : '') + v.toString(16); }).join(''); };
 G.AP.mix = function (a, b, t) { var x = G.AP.hex(a), y = G.AP.hex(b); return G.AP.rgb([x[0] + (y[0] - x[0]) * t, x[1] + (y[1] - x[1]) * t, x[2] + (y[2] - x[2]) * t]); };
+G.AP.lum = function (c) { var q = G.AP.hex(c); return (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11) / 255; }; // v0.9.10
 G.AP.lt = function (c, t) { return G.AP.mix(c, '#ffffff', t); };
 G.AP.dk = function (c, t) { return G.AP.mix(c, '#000000', t); };
 G.AP.ink = function () { var t = G.getJSON ? G.getJSON('dq_theme', 'blood') : 'blood'; return t === 'amethyst' ? { acc: '#8550d2', hi: '#d9bcff' } : { acc: '#b3121c', hi: '#ff4a38' }; };
@@ -817,24 +826,31 @@ G.AP.paint = function (c, opts) {
   if (age >= 55 && a.hairColor !== 'white' && a.hairColor !== 'grey') hairH = mix(hairH, '#a9a7a2', age >= 70 ? 0.55 : 0.35);
   var eyeH = C.eyes[a.eyes] || '#8a9099';
   skinH = tone(skinH, tn.skin); hairH = tone(hairH, tn.hair); eyeH = tone(eyeH, tn.eye); var eye2H = a.eyes === 'odd' ? tone(C.eyes.blue, tn.eye) : eyeH;
+  // v0.9.10: the player's own colours (look.col) win over the ready ones and their tone; an NPC's fixed colours (hx) still win over all
+  var CC = a.col || {};
+  if (CC.skin) skinH = CC.skin; if (CC.hair) hairH = CC.hair; if (CC.eye) { eyeH = CC.eye; if (a.eyes !== 'odd') eye2H = CC.eye; } if (CC.eye2) eye2H = CC.eye2;
   if (hx.skin) skinH = hx.skin; if (hx.hair) hairH = hx.hair; if (hx.eye) eyeH = eye2H = hx.eye;
-  if (a.eyes === 'odd' && !hx.eye) feat.push('odd');
+  if ((a.eyes === 'odd' || eye2H !== eyeH) && !hx.eye) feat.push('odd');
   var clothH = (outfit && outfit.cloth) || (dr && dr.cloth) || G.AP.CLASS_TINT[c.cls] || '#3a2a22', accH = (outfit && outfit.acc) || '#b8923e';
   var SK = ramp(skinH, drag ? 0.7 : 0.5), HR = ramp(hairH, 0.7, 7, 0.3 + 0.4 * (function (q) { return (q[0] * 0.3 + q[1] * 0.59 + q[2] * 0.11) / 255; })(G.AP.hex(hairH))), ER = ramp(eyeH, 0.95), ER2 = ramp(eye2H, 0.95), CL = ramp(mix(clothH, '#2b2a31', 0.4), 0.6);
-  var LE = ramp('#6e4733', 0.75), LD = ramp('#4e3a30', 0.55), CM = ramp('#6c6e76', 0.25), ME = ramp('#8e9098', 0.3), GO = ramp('#b8923e', 0.72), AC = ramp(accH, 0.6), LP = ramp(a.paint === 'lips' ? '#8a1626' : mix(skinH, '#a8485a', fem ? 0.55 : 0.42), a.paint === 'lips' ? 0.85 : 0.6);
+  var LE = ramp('#6e4733', 0.75), LD = ramp('#4e3a30', 0.55), CM = ramp('#6c6e76', 0.25), ME = ramp('#8e9098', 0.3), GO = ramp('#b8923e', 0.72), AC = ramp(accH, 0.6), LP = ramp(CC.lips || (a.paint === 'lips' ? '#8a1626' : mix(skinH, '#a8485a', fem ? 0.55 : 0.42)), CC.lips ? 0.75 : a.paint === 'lips' ? 0.85 : 0.6);
+  var BR = CC.beard ? ramp(CC.beard, 0.7, 7, 0.3 + 0.4 * G.AP.lum(CC.beard)) : HR; // brows and beard in their own colour
   var BG = I('#050407');
   // ---- geometry (pixels; centre line between x=39 and x=40)
-  var dy = ({ short: 3, tall: -3 })[a.height] || 0; if (race === 'halfling' || race === 'gnome') dy += 3; if (race === 'dwarf') dy += 2;
+  var FN = a.fine || {}; // v0.9.10: the player's fine sliders (whole pixels)
+  var dy = ({ short: 3, tall: -3 })[a.height] || 0; if (race === 'halfling' || race === 'gnome') dy += 3; if (race === 'dwarf') dy += 2; dy = Math.max(-5, dy - (FN.height || 0));
   var ty = 11 + dy, ey = ty + 19, ny = ey + (fem ? 7 : 8), my = ey + (fem ? 11 : 12), cy = ey + (fem ? 17 : 18); if (drag) { ny = ey + 7; my = ey + 13; cy = ey + 19; }
   var shp = G.AP.BEARDISH && G.AP.BEARDISH[a.face] ? 'plain' : a.face;
   // v0.9.7: seven face shapes that read apart — a long face is two pixels longer, a round one a pixel shorter
   if (!drag) { if (shp === 'long') { ny += 1; my += 1; cy += 2; } else if (shp === 'oval') cy += 1; else if (shp === 'round') cy -= 1; }
+  if (!drag) { ny += FN.nose || 0; my += FN.mouth || 0; cy += FN.faceL || 0; if (my < ny + 3) my = ny + 3; if (cy < my + 4) cy = my + 4; }
   var fw = ({ sharp: 12.6, gaunt: 12.1, broad: 14.8, soft: 13.6, round: 14.2, long: 12.4, square: 14.2, oval: 12.8 })[shp] || 13.2; if (fem) fw -= 1.1; else if (neu) fw -= 0.5;
-  fw += ({ dwarf: 1.4, halforc: 1.2, gnome: 1, halfling: 0.7, elf: -0.6, dragonborn: 1.8 })[race] || 0; fw += ({ full: 0.9, thin: -0.5, muscular: 0.4 })[a.body] || 0;
+  fw += ({ dwarf: 1.4, halforc: 1.2, gnome: 1, halfling: 0.7, elf: -0.6, dragonborn: 1.8 })[race] || 0; fw += ({ full: 0.9, thin: -0.5, muscular: 0.4 })[a.body] || 0; fw += 0.45 * (FN.faceW || 0);
   var chW = fem ? (({ sharp: 2.3, broad: 4.6, soft: 4, gaunt: 2.8, round: 4.8, long: 3, square: 5.2, oval: 2.8 })[shp] || 3.3) : (({ sharp: 3.2, broad: 7, soft: 5.4, gaunt: 4.2, round: 6.6, long: 4.4, square: 8, oval: 4 })[shp] || 5.2);
   var jawP = fem ? (({ sharp: 1.15, broad: 2.4, soft: 1.6, round: 1.3, long: 1.7, square: 3, oval: 1.45 })[shp] || 1.7) : (({ sharp: 1.3, broad: 3.4, soft: 1.8, gaunt: 2, round: 1.45, long: 2.3, square: 4.4, oval: 1.7 })[shp] || 2.5);
   if (race === 'halforc') { chW += 1.4; jawP += 0.6; } if (race === 'dwarf') chW += 1; if (race === 'elf') { chW -= 0.7; jawP -= 0.2; } if (drag) { chW = fw - 4; jawP = 3; }
   if (age < 24) { chW += 0.7; jawP -= 0.25; fw += 0.25; } if (age >= 65) jawP += 0.4;
+  if (!drag && FN.jaw) { chW = G.clamp(chW + 0.75 * FN.jaw, 1.6, fw - 0.6); jawP = Math.max(1, jawP + 0.15 * FN.jaw); }
   var crW = fw + 0.3;
   var hwAt = function (y) {
     if (y < ty || y > cy) return 0; var e1 = ey - 2;
@@ -843,9 +859,9 @@ G.AP.paint = function (c, opts) {
     var u = (y + 0.5 - (ey + 4)) / (cy + 1 - (ey + 4)); return chW + (fw - chW) * (1 - Math.pow(u, jawP));
   };
   var inF = function (x, y) { var w = hwAt(y); return w > 0 && Math.abs(x + 0.5 - 40) < w; };
-  var nw = (fem ? 5 : 6) + (({ strong: 0.8, muscular: 1.7, full: 1.2, thin: -0.8, lean: -0.4 })[a.body] || 0) + (race === 'dwarf' || race === 'halforc' ? 1 : drag ? 1.5 : 0);
+  var nw = (fem ? 5 : 6) + (({ strong: 0.8, muscular: 1.7, full: 1.2, thin: -0.8, lean: -0.4 })[a.body] || 0) + (race === 'dwarf' || race === 'halforc' ? 1 : drag ? 1.5 : 0) + 0.6 * (FN.neck || 0);
   var sw = (({ thin: 25, lean: 27.5, avg: 30, strong: 33, muscular: 36, full: 35.5 })[a.body] || 30) * (fem ? 0.88 : neu ? 0.94 : 1) + (({ dwarf: 3, halforc: 2, dragonborn: 2, halfling: -2.5, gnome: -3.5 })[race] || 0);
-  sw += (({ narrow: -3, broad: 3.2 })[a.shoulders] || 0) * (fem ? 0.85 : 1); // v0.9.7: shoulders apart from the build
+  sw += (({ narrow: -3, broad: 3.2 })[a.shoulders] || 0) * (fem ? 0.85 : 1); sw += 1.2 * (FN.shoulders || 0) * (fem ? 0.85 : 1); // v0.9.7: shoulders apart from the build
   if (GX && GX.body) sw += GX.body.sw || 0; else if (arm === 'plate') sw += 2;
   var sy = cy + 11, y0 = cy + 6;
   // sloping trapezius, then a rounded deltoid, then arms hanging slightly outward
@@ -855,6 +871,7 @@ G.AP.paint = function (c, opts) {
     SK: SK, HR: HR, ER: ER, ER2: ER2, CL: CL, LE: LE, ME: ME, GO: GO, AC: AC, LP: LP, ty: ty, ey: ey, ny: ny, my: my, cy: cy, sy: sy, y0: y0, fw: fw, crW: crW, nw: nw, sw: sw, crease: crease, hwAt: hwAt, twAt: twAt, inF: inF, acc: acc, XS: XS };
 
   // v0.6.3: shading by whole palette steps (the body under the clothes, a1xzz_anatomy); colours from other ramps blend instead
+  K.BR = BR; K.brC = !!CC.beard; K.hairLight = CC.hair ? G.AP.lum(CC.hair) > 0.5 : null; K.INK = CC.ink ? I(CC.ink) : 0x232a44; K.WAR = CC.paint ? I(CC.paint) : 0; K.eyF = ey + (drag ? 0 : FN.eyeY || 0); K.eg = drag ? 0 : FN.eyeGap || 0;
   K.LD = LD; K.CM = CM; K.age = age; K.neu = neu; K.drag = drag; K.GX = GX; K.clothH = clothH; K.hairH = hairH; K.eyeH = eyeH; K.BG = BG; var rmap = null;
   var rm = function () { if (!rmap) { rmap = {}; [SK, CL, LE, LD, CM, ME, AC, GO].forEach(function (R, ri) { R.forEach(function (v, i) { if (rmap[v] === undefined) rmap[v] = [R, i, ri]; }); }); } return rmap; };
   K.shift = function (x, y, amt) { x = x | 0; y = y | 0; if (x < 0 || y < 0 || x >= W || y >= H || !amt) return; var c = buf[y * W + x]; if (c === BG) return; var e = rm()[c], st = Math.round(amt + 0.45 * dith(x, y)); if (!st) return; if (e) { var j = e[1] + st; buf[y * W + x] = e[0][j < 0 ? 0 : j >= e[0].length ? e[0].length - 1 : j]; } else buf[y * W + x] = mixI(c, st > 0 ? 0xe8ddcc : 0x050407, Math.min(0.6, Math.abs(st) * 0.22)); };
@@ -977,11 +994,11 @@ G.AP.paint = function (c, opts) {
   if (acc.amulet || acc.chain) G.AP.pxNeck(K);
   if (GX) G.GP.neck(GX, K);
   // v0.9.7: tattoos — a vine around the side of the neck; on the arm a rolled-up sleeve shows the inked forearm skin
-  if (a.tattoo === 'neck') { [[0, 0], [1, 1], [1, 2], [0, 3], [-1, 4], [0, 5], [1, 6], [-1, 2], [-2, 3], [2, 4], [-1, 6], [-2, 7], [-3, 1], [-3, 0]].forEach(function (p) { var x = 40 + Math.round(nw) - 3 + p[0], y = cy + 1 + p[1]; if (K.isSkin(x, y)) BL(x, y, 0x232a44, 0.75); }); feat.push('tattoo'); }
+  if (a.tattoo === 'neck') { [[0, 0], [1, 1], [1, 2], [0, 3], [-1, 4], [0, 5], [1, 6], [-1, 2], [-2, 3], [2, 4], [-1, 6], [-2, 7], [-3, 1], [-3, 0]].forEach(function (p) { var x = 40 + Math.round(nw) - 3 + p[0], y = cy + 1 + p[1]; if (K.isSkin(x, y)) BL(x, y, K.INK, 0.75); }); feat.push('tattoo'); }
   if (a.tattoo === 'arm' && !(GX && GX.armsCovered)) { var ax = 40 - Math.round(sw) + 1, ax1 = 40 - crease - 1, yt0 = sy + 5;
     for (var ya = yt0; ya < sy + 17; ya++) for (var xa = ax; xa <= ax1; xa++) { if (Math.abs(xa + 0.5 - 40) >= twAt(ya) - 0.5) continue; var u = (xa - ax) / Math.max(1, ax1 - ax), vv = 2.7 - Math.pow(u * 2 - 0.7, 2) * 1.5 - (ya - yt0) * 0.04;
       if (ya < yt0 + 2) { P(xa, ya, cloth(xa, ya, xa + 0.5 - 40, twAt(ya))); K.shift(xa, ya, ya === yt0 ? 1 : -1); continue; } // the rolled cuff
-      P(xa, ya, L(SK, vv, xa, ya)); var yy = ya - yt0 - 2; if (u > 0.1 && u < 0.95 && (yy === 2 || yy === 4 || (yy === 7 && (xa - ax) % 2 === 0) || (yy >= 5 && yy <= 6 && Math.abs(u - 0.5) < 0.2))) BL(xa, ya, 0x232a44, 0.62); }
+      P(xa, ya, L(SK, vv, xa, ya)); var yy = ya - yt0 - 2; if (u > 0.1 && u < 0.95 && (yy === 2 || yy === 4 || (yy === 7 && (xa - ax) % 2 === 0) || (yy >= 5 && yy <= 6 && Math.abs(u - 0.5) < 0.2))) BL(xa, ya, K.INK, 0.62); }
     feat.push('tattoo'); }
 
   // ======== 5. head: ears, face, features
@@ -1012,7 +1029,7 @@ G.AP.paint = function (c, opts) {
         if ((shp === 'square' || shp === 'broad') && y5 >= cy - 4 && ad5 > 0.62) v5 -= y5 >= cy - 1 ? 0.5 : 0.35 + (ad5 > 0.85 ? 0.4 : 0);
         if (shp === 'round' || a.body === 'full') v5 += 0.45 * Math.exp(-(Math.pow(Math.abs(dx5) - 7, 2) + Math.pow(y5 - ey - 6, 2)) / 7);
         if (shp === 'long' && y5 > ey + 3 && y5 < cy - 3 && ad5 > 0.6) v5 -= 0.35;
-        if (y5 >= ey - 1 && y5 <= ey + 1 && Math.abs(Math.abs(dx5) - 5.5) < 3) v5 -= 0.5;
+        if (y5 >= K.eyF - 1 && y5 <= K.eyF + 1 && Math.abs(Math.abs(dx5) - 5.5 - K.eg) < 3) v5 -= 0.5;
         var fd = y5 - fe[x5]; if (fd >= 1 && fd <= 2) v5 -= fd === 1 ? 1.4 : 0.7;
         P(x5, y5, L(SK, v5, x5, y5, 0.35));
       }
@@ -1108,7 +1125,7 @@ G.AP.paint = function (c, opts) {
 
 // ---------------------------------------------------------------- face details: eyes, brows, nose, mouth, age, marks, paint, facial hair, tusks
 G.AP.pxFace = function (K, fh) {
-  var a = K.a, P = K.P, BL = K.BL, L = K.L, M = K.M, SK = K.SK, LP = K.LP, HR = K.HR, ey = K.ey, ny = K.ny, my = K.my, cy = K.cy, ty = K.ty, race = K.race, fem = K.fem, age = a.age || 28, hwAt = K.hwAt, acc = K.acc, mixI = K.mixI;
+  var a = K.a, P = K.P, BL = K.BL, L = K.L, M = K.M, SK = K.SK, LP = K.LP, HR = K.BR || K.HR, ey = K.eyF != null ? K.eyF : K.ey, eg = K.eg || 0, ny = K.ny, my = K.my, cy = K.cy, ty = K.ty, race = K.race, fem = K.fem, age = a.age || 28, hwAt = K.hwAt, acc = K.acc, mixI = K.mixI;
   var both = function (x, y, col) { P(x, y, col); P(M(x), y, col); };
   var mood = a.mood, gnome = race === 'gnome', tief = race === 'tiefling';
   var lash = 0x100b0e, scl = mixI(SK[3], 0x9a9898, 0.25), scl2 = mixI(SK[2], 0x6a6868, 0.2);
@@ -1117,7 +1134,7 @@ G.AP.pxFace = function (K, fh) {
   var es = a.eyeShape || 'almond', narrowE = es === 'narrow' || mood === 'cold', bigE = es === 'big' && !narrowE && mood !== 'weary', tilt = es === 'tilted', hood = es === 'hooded';
   var sc1 = mixI(SK[5], 0xe9e5df, 0.4), sc2 = mixI(SK[4], 0xbdb9b4, 0.3);
   [0, 1].forEach(function (side) {
-    var X = function (x) { return side ? M(x) : x; }, R = side ? K.ER2 : K.ER;
+    var X = function (x) { x -= eg; return side ? M(x) : x; }, R = side ? K.ER2 : K.ER;
     if (side && acc.eyepatch) return;
     var lid = ey - 1;
     P(X(33), lid - (tilt ? 1 : 0), lash); P(X(34), lid, lash); P(X(35), lid, lash); P(X(36), lid, mixI(lash, SK[2], 0.55)); P(X(37), ey, SK[2]);
@@ -1145,14 +1162,14 @@ G.AP.pxFace = function (K, fh) {
     if (narrowE) { P(X(34), ey + 1, SK[2]); P(X(35), ey + 1, SK[2]); }
   });
   // ---- brows (five pixels, ey-3; the outer end drops)
-  var bcol = a.hairLen === 'bald' || a.hairColor === 'shaved' ? SK[1] : /white|blond|grey|ash/.test(a.hairColor) ? HR[2] : HR[1];
+  var bcol = K.brC ? (G.AP.lum(a.col.beard) > 0.5 ? HR[2] : HR[1]) : a.hairLen === 'bald' || a.hairColor === 'shaved' ? SK[1] : (K.hairLight != null ? K.hairLight : /white|blond|grey|ash/.test(a.hairColor)) ? HR[2] : HR[1];
   var bt = a.brows, thick = bt === 'thick' || race === 'dwarf' || race === 'halforc';
   var offs = bt === 'arched' ? [1, 0, -1, -1, 0] : bt === 'frown' ? [1, 1, 0, 0, -1] : bt === 'thin' ? [0, 0, 0, 1, 9] : [0, 0, 0, 0, 1];
   [0, 1].forEach(function (side) {
     var o = offs.slice(); if (mood === 'stern' && bt !== 'frown') { o[0] += 1; o[1] += 1; } if (mood === 'sad') { o[0] -= 1; o[4] += 1; } if (mood === 'smirk' && side) o = o.map(function (v) { return v - 1; });
     if (mood === 'angry') { o[0] += 2; o[1] += 1; o[4] -= 1; } if (mood === 'smile') { o[2] -= 1; o[3] -= 1; } if (mood === 'cold' && o[4] < 5) o[4] = Math.min(o[4], 0);
     var col = bt === 'thin' ? mixI(bcol, SK[3], 0.45) : bcol;
-    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i) : 36 - i, y = ey - 3 + o[i]; P(x, y, col); if ((thick || mood === 'angry') && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
+    for (var i = 0; i < 5; i++) { if (o[i] > 5) continue; var x = side ? M(36 - i - eg) : 36 - i - eg, y = ey - 3 + o[i]; P(x, y, col); if ((thick || mood === 'angry') && i < 4) P(x, y - 1, i === 3 ? mixI(col, SK[3], 0.5) : col); if (i === 0 && !thick) P(x, y, mixI(col, SK[3], 0.3)); }
   });
   if (mood === 'angry' || bt === 'frown') { P(38, ey - 3, SK[2]); P(41, ey - 3, SK[2]); if (mood === 'angry') { P(38, ey - 4, SK[3]); P(41, ey - 4, SK[3]); } } // the crease between the brows
   // ---- nose
@@ -1203,18 +1220,18 @@ G.AP.pxFace = function (K, fh) {
   if (mk === 'scar_lip') { for (var k3 = 0; k3 < 7; k3++) { P(41, my - 4 + k3, mixI(SK[6], 0xe8c8c0, 0.35)); P(42, my - 4 + k3, k3 === 3 ? SK[2] : SK[1]); } }
   if (mk === 'scar_chin') { scarL([[37, cy - 3], [38, cy - 3], [39, cy - 2], [40, cy - 2], [41, cy - 2], [42, cy - 1]]); }
   if (mk === 'claws') { [0, 2, 4].forEach(function (o) { var pts = []; for (var k5 = 0; k5 < 7; k5++) pts.push([29 + o + Math.floor(k5 * 0.6), ey + 1 + o + k5]); pts.forEach(function (p) { if (K.inF(p[0], p[1]) && K.inF(p[0], p[1] + 1)) { P(p[0], p[1], mixI(SK[1], 0x7a2a26, 0.35)); P(p[0] + 1, p[1], scar); } }); }); }
-  if (mk === 'blind' && !acc.eyepatch) { P(M(34), ey, 0xc9c8c2); P(M(35), ey, 0xb0afaa); P(M(36), ey, mixI(sc1, 0xffffff, 0.2)); P(M(33), ey, 0xa9a8a3); }
+  if (mk === 'blind' && !acc.eyepatch) { P(M(34 - eg), ey, 0xc9c8c2); P(M(35 - eg), ey, 0xb0afaa); P(M(36 - eg), ey, mixI(sc1, 0xffffff, 0.2)); P(M(33 - eg), ey, 0xa9a8a3); }
   if (mk === 'burns') for (var y6 = ey + 1; y6 <= cy - 1; y6++) for (var x6b = 42; x6b <= 53; x6b++) { if (!K.inF(x6b, y6) || Math.pow(x6b - 47, 2) + Math.pow(y6 - ey - 7, 2) * 0.6 > 22) continue; var r = K.hs(x6b * 7 + y6, 33); P(x6b, y6, r < 0.35 ? mixI(SK[2], 0x6a2a22, 0.45) : r < 0.7 ? mixI(SK[4], 0xb06a5a, 0.35) : SK[5]); }
   if (mk === 'brand') { [[0, 0], [1, 0], [2, 0], [1, -1], [1, 1], [1, 2], [0, 2], [2, 2]].forEach(function (p) { P(45 + p[0], ey + 4 + p[1], mixI(SK[1], 0x5a1a14, 0.5)); }); }
   if (mk === 'mole') P(37, my - 2, SK[0]);
   // tattoos: ink a little blue, set into the skin (blended, so the light still shows through)
-  var tt = a.tattoo, ink = 0x232a44, tP = function (x, y, t) { if (K.isSkin(x, y)) BL(x, y, ink, t || 0.78); };
+  var tt = a.tattoo, ink = K.INK || 0x232a44, tP = function (x, y, t) { if (K.isSkin(x, y)) BL(x, y, ink, t || 0.78); };
   if (tt === 'face') { for (var k4 = 0; k4 < 6; k4++) tP(34 - (k4 > 3 ? k4 - 3 : 0), ey + 2 + k4); [[32, ey + 2], [31, ey + 3], [31, ey + 1], [30, ey + 4], [33, ey + 8], [35, ey + 8], [39, cy - 1], [40, cy - 1], [39, cy], [40, cy], [38, cy - 2], [41, cy - 2]].forEach(function (p) { tP(p[0], p[1]); }); }
   if (tt === 'cheek') { [ey + 4, ey + 6].forEach(function (y) { for (var x = 29; x <= 34; x++) { tP(x, y + (x < 31 ? -1 : 0)); tP(M(x), y + (x < 31 ? -1 : 0)); } }); }
   if (tt === 'brow') { [[39, ey - 6], [40, ey - 6], [38, ey - 5], [41, ey - 5], [39, ey - 4], [40, ey - 4], [39, ey - 5, 0.4], [40, ey - 5, 0.4]].forEach(function (p) { tP(p[0], p[1], p[2] || 0.85); }); }
   // ---- paint
-  if (a.paint === 'war') { var wc = 0x6a1a1e; for (var x7 = 28; x7 <= 51; x7++) { if (x7 >= 32 && x7 <= 37 || x7 >= 42 && x7 <= 47) continue; if (K.inF(x7, ey)) { BL(x7, ey, wc, 0.8); BL(x7, ey + 1, wc, 0.6); BL(x7, ey - 1, wc, 0.5); } } for (var y7 = my + 2; y7 <= cy - 1; y7++) { P(39, y7, wc); P(40, y7, wc); } BL(33, ey + 1, wc, 0.6); BL(46, ey + 1, wc, 0.6); BL(33, ey - 2, wc, 0.5); BL(46, ey - 2, wc, 0.5); }
-  if (a.paint === 'ash') { for (var y8 = ty + 6; y8 <= ey + 7; y8++) if ((y8 & 1) || y8 > ey) BL(44 + (y8 > ey + 2 ? 1 : 0), y8, 0x9a968e, 0.55); [[32, ey + 4], [34, ey + 5], [31, ey + 6], [47, ey + 5], [36, ey + 7]].forEach(function (p) { BL(p[0], p[1], 0x8a867e, 0.6); }); }
+  if (a.paint === 'war') { var wc = K.WAR || 0x6a1a1e; for (var x7 = 28; x7 <= 51; x7++) { if (x7 >= 32 && x7 <= 37 || x7 >= 42 && x7 <= 47) continue; if (K.inF(x7, ey)) { BL(x7, ey, wc, 0.8); BL(x7, ey + 1, wc, 0.6); BL(x7, ey - 1, wc, 0.5); } } for (var y7 = my + 2; y7 <= cy - 1; y7++) { P(39, y7, wc); P(40, y7, wc); } BL(33, ey + 1, wc, 0.6); BL(46, ey + 1, wc, 0.6); BL(33, ey - 2, wc, 0.5); BL(46, ey - 2, wc, 0.5); }
+  if (a.paint === 'ash') { for (var y8 = ty + 6; y8 <= ey + 7; y8++) if ((y8 & 1) || y8 > ey) BL(44 + (y8 > ey + 2 ? 1 : 0), y8, K.WAR || 0x9a968e, 0.55); [[32, ey + 4], [34, ey + 5], [31, ey + 6], [47, ey + 5], [36, ey + 7]].forEach(function (p) { BL(p[0], p[1], K.WAR ? K.mixI(K.WAR, 0x000000, 0.1) : 0x8a867e, 0.6); }); }
   // ---- facial hair (v0.9.7): the beard grows below a cheek line that runs from the sideburn down to the corner of the mouth,
   // so the cheeks keep their skin and no pale «mask» is left under the nose; the moustache joins it at the corners
   if (fh && fh !== 'none') {
@@ -1260,7 +1277,7 @@ G.AP.pxFace = function (K, fh) {
 
 // ---------------------------------------------------------------- horns (tiefling): thick, ridged, curving up and back from the hairline
 G.AP.pxHorns = function (K) {
-  var HN = K.ramp('#8e8078', 0.4, 7, 0.6), ty = K.ty;
+  var HN = K.ramp((K.a.col && K.a.col.horns) || '#8e8078', 0.4, 7, 0.6), ty = K.ty;
   [0, 1].forEach(function (side) {
     var pts = [[0, 0], [-1, -1], [-1, -2], [-2, -3], [-3, -4], [-3, -5], [-4, -6], [-5, -7], [-6, -7], [-7, -8], [-8, -8], [-9, -8]];
     pts.forEach(function (p, i) {
@@ -1318,16 +1335,16 @@ G.AP.pxNeck = function (K) {
 
 // ---------------------------------------------------------------- small items: earrings, nose ring, eye patch, glasses
 G.AP.pxAcc = function (K) {
-  var P = K.P, ey = K.ey, ny = K.ny, acc = K.acc, M = K.M, lobe = Math.round(40 - K.hwAt(ey + 5)) - 1;
+  var P = K.P, ey = K.ey, ny = K.ny, acc = K.acc, M = K.M, lobe = Math.round(40 - K.hwAt(ey + 5)) - 1, ef = K.eyF != null ? K.eyF : ey, eg = K.eg || 0;
   if (acc.earring || acc.earrings) { (acc.earrings ? [0, 1] : [0]).forEach(function (s) { var x = s ? M(lobe) : lobe; P(x, ey + 6, K.GO[6]); P(x, ey + 7, K.GO[3]); P(x, ey + 8, K.GO[5]); P(x, ey + 9, K.GO[2]); }); }
   if (acc.nosering) { P(41, ny, K.GO[6]); P(41, ny + 1, K.GO[3]); }
   if (acc.eyepatch && K.race !== 'dragonborn') {
-    for (var y = ey - 2; y <= ey + 2; y++) for (var x = 42; x <= 47; x++) { if ((x === 42 || x === 47) && (y === ey - 2 || y === ey + 2)) continue; P(x, y, y === ey - 1 && x === 44 ? 0x2a2630 : 0x0e0b10); }
-    for (var t = 0; t < 16; t++) P(46 - t, ey - 3 - Math.round(t * 0.45), 0x16121a);
-    for (var t2 = 0; t2 < 5; t2++) P(48 + t2, ey - 1 + (t2 >> 1), 0x16121a);
+    for (var y = ef - 2; y <= ef + 2; y++) for (var x = 42 + eg; x <= 47 + eg; x++) { if ((x === 42 + eg || x === 47 + eg) && (y === ef - 2 || y === ef + 2)) continue; P(x, y, y === ef - 1 && x === 44 + eg ? 0x2a2630 : 0x0e0b10); }
+    for (var t = 0; t < 16; t++) P(46 + eg - t, ef - 3 - Math.round(t * 0.45), 0x16121a);
+    for (var t2 = 0; t2 < 5; t2++) P(48 + eg + t2, ef - 1 + (t2 >> 1), 0x16121a);
     K.feat.push('patch');
   }
-  if (K.XS.glasses) { [0, 1].forEach(function (s) { var X = function (x) { return s ? M(x) : x; }; [[32, ey - 1], [37, ey - 1], [32, ey], [37, ey], [32, ey + 1], [37, ey + 1], [33, ey - 2], [34, ey - 2], [35, ey - 2], [36, ey - 2], [33, ey + 2], [34, ey + 2], [35, ey + 2], [36, ey + 2]].forEach(function (p) { P(X(p[0]), p[1], 0x6a6258); }); }); P(38, ey - 1, 0x6a6258); P(41, ey - 1, 0x6a6258); P(39, ey - 1, 0x4a443c); P(40, ey - 1, 0x4a443c); K.feat.push('glasses'); }
+  if (K.XS.glasses) { var gy = ef; [0, 1].forEach(function (s) { var X = function (x) { x -= eg; return s ? M(x) : x; }; [[32, gy - 1], [37, gy - 1], [32, gy], [37, gy], [32, gy + 1], [37, gy + 1], [33, gy - 2], [34, gy - 2], [35, gy - 2], [36, gy - 2], [33, gy + 2], [34, gy + 2], [35, gy + 2], [36, gy + 2]].forEach(function (p) { P(X(p[0]), p[1], 0x6a6258); }); }); P(38 - eg, gy - 1, 0x6a6258); P(41 + eg, gy - 1, 0x6a6258); for (var gx = 39 - eg; gx <= 40 + eg; gx++) P(gx, gy - 1, 0x4a443c); K.feat.push('glasses'); }
 };
 
 // ---------------------------------------------------------------- hero armour over the body: tunic (straps and chains), robe, leather, chain, plate
@@ -1375,7 +1392,7 @@ G.AP.formV = function (x, y, cx, cy, rx, ry, A, flat, under) {
   return v;
 };
 G.AP.bodyField = function (K) {
-  var a = K.a, fem = K.fem, male = !K.fem && !K.neu, sy = K.sy, cr = K.crease, age = K.age || 28, body = a.body || 'avg', fig = ({ soft: 0.55, bold: 1.4 })[a.figure] || 1;
+  var a = K.a, fem = K.fem, male = !K.fem && !K.neu, sy = K.sy, cr = K.crease, age = K.age || 28, body = a.body || 'avg', fig = (({ soft: 0.55, bold: 1.4 })[a.figure] || 1) * (1 + 0.2 * ((a.fine && a.fine.relief) || 0));
   var mat = K.mat, kind = K.kind || '', WY = G.AP.WAIST_Y, F = G.AP.formV, feat = [];
   var km = ({ plate: 0.55, chain: 0.6, leather: 0.85, rough: 0.8, cloth: kind ? 0.85 : 0.7, fine: 1, knit: 0.95 })[mat] || 0.9;
   var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * fig;
@@ -1415,7 +1432,7 @@ G.AP.bodyField = function (K) {
 // after the clothes: the neck (the Adam's apple and tendons where the neck is bare) and the feature markers
 G.AP.pxBuild = function (K) {
   var a = K.a, fem = K.fem, male = !K.fem && !K.neu, cy = K.cy, nw = K.nw, age = K.age || 28, body = a.body || 'avg', skin = K.isSkin;
-  var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * (({ soft: 0.55, bold: 1.4 })[a.figure] || 1);
+  var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * (({ soft: 0.55, bold: 1.4 })[a.figure] || 1) * (1 + 0.2 * ((a.fine && a.fine.relief) || 0));
   var out = K.BF ? K.BF.feat.slice() : [];
   if (K.neckT !== 'high' && K.neckT !== 'gorget' && !K.drag) {
     if (male) { var ya = cy + 3; if (skin(39, ya) && skin(40, ya) && skin(39, ya + 2)) { K.shift(39, ya, 0.9); K.shift(40, ya, 0.6); K.shift(39, ya + 1, -0.9); K.shift(40, ya + 1, -1.1); out.push('adam'); } }
@@ -1467,6 +1484,149 @@ G.AP.pxDragon = function (K) {
   for (var x5 = 32; x5 <= 47; x5++) P(x5, my + (x5 < 34 || x5 > 45 ? -1 : 0), SK[0]);
   K.feat.push('dragon');
 };
+
+// a1xzzz_custom (v0.9.10): the player's own colours and fine sliders for the hero's look.
+// look.col  — { slot: '#rrggbb' } for hair, brows and beard, skin (scales), eyes, the second eye, lips, clothes, tattoo ink, paint, horns;
+//             a set colour wins over the ready one (and over its lighter/darker tone); an empty slot keeps the ready colour.
+// look.fine — { key: whole pixels } nudges on top of the ready options: height, shoulders, neck, figure relief, face width, chin length,
+//             jaw, eye level, the gap between the eyes, nose length, mouth position. The painter (a1xz_portrait) reads both.
+// The master gets the colours as words («изумрудные глаза», «одежда винного цвета») and the strong slider values as phrases.
+G.AP.COLS = [
+  { k: 'hair', name: 'Волосы' },
+  { k: 'beard', name: 'Брови и борода', fname: 'Брови' },
+  { k: 'skin', name: 'Кожа', dname: 'Чешуя' },
+  { k: 'eye', name: 'Глаза' },
+  { k: 'eye2', name: 'Второй глаз', hint: 'разные глаза' },
+  { k: 'lips', name: 'Губы' },
+  { k: 'cloth', name: 'Одежда' },
+  { k: 'ink', name: 'Татуировка' },
+  { k: 'paint', name: 'Раскраска' },
+  { k: 'horns', name: 'Рога', race: 'tiefling' }
+];
+G.AP.COLK = {}; G.AP.COLS.forEach(function (x) { G.AP.COLK[x.k] = x; });
+// palettes: natural colours first, then the uncanny ones (a world of tieflings, witches and dyed sailors)
+G.AP.PAL = {
+  hair: ['#120d0b', '#2b1d15', '#4a3322', '#6b4226', '#8a5a34', '#a3451f', '#b8642e', '#c98a4a', '#c9a95a', '#e0c98a', '#efe4c4', '#a8a08e', '#9a9a96', '#e8e4da',
+    '#7a1420', '#c0283a', '#d0607a', '#6a2a7a', '#9a6ad0', '#2a3a8a', '#4f7fd0', '#1e6a6a', '#3a8a4a', '#b8c8d8'],
+  skin: ['#f6e4d6', '#f0dccb', '#e6c4a6', '#ddb491', '#c99b72', '#b07f52', '#9a6a44', '#7e553a', '#6e4a33', '#4e3324', '#3a2619',
+    '#b9ab98', '#9aa0a4', '#7f8b96', '#b0473f', '#8a2a2a', '#7a9068', '#5a7a4a', '#5a6aa8', '#2e3a6a', '#7a5aa8', '#c9b27a', '#e8e8f0', '#2e2b33'],
+  eye: ['#3a2414', '#5a3a1e', '#7a6030', '#9a7a3a', '#c08a2a', '#d6b040', '#4f8a55', '#2e9a6a', '#7aa070', '#4f7fb0', '#8ab8e0', '#2a4a90', '#8a9099', '#c8ccd0',
+    '#7a5aa8', '#b080d8', '#a01e2a', '#e04040', '#e8803a', '#f0e070', '#151010', '#f0f0f0', '#30c0c0', '#d040a0'],
+  lips: ['#b0646a', '#a8485a', '#c07070', '#8a4a40', '#6a3a34', '#d0808a', '#8a1626', '#c0182a', '#5a1020', '#3a1018', '#151012', '#5a2a6a', '#2a3a6a', '#7a7a80'],
+  cloth: ['#141216', '#2c2a2e', '#4a4a50', '#8a8070', '#d8d0c0', '#4a3426', '#6e3a22', '#7a5a26', '#b8923e', '#5a1e24', '#9a1e2a', '#24382a', '#3a6a3a', '#1e3a3a',
+    '#1e2840', '#2a4a8a', '#3a2448', '#6a3a8a', '#8a3a6a', '#c07a2a'],
+  ink: ['#232a44', '#141216', '#3a2a5a', '#1e4a6a', '#1e5a3a', '#7a1420', '#c0283a', '#b8923e', '#e8e4da', '#5a6a7a'],
+  paint: ['#6a1a1e', '#a01e2a', '#141216', '#e8e4da', '#9a968e', '#2a4a90', '#1e5a3a', '#c08a2a', '#7a5aa8', '#d06a2a'],
+  horns: ['#8e8078', '#2e2b33', '#151012', '#5a3a2a', '#8a2a2a', '#c8bca8', '#e8e4da', '#b8923e', '#4a4a6a', '#3a5a4a']
+};
+G.AP.PAL.beard = G.AP.PAL.hair; G.AP.PAL.eye2 = G.AP.PAL.eye;
+G.AP.FINE = [
+  // key, name, min, max, the low end, the high end, section
+  ['height', 'Рост', -3, 3, 'ниже', 'выше', 'body'],
+  ['shoulders', 'Ширина плеч', -3, 3, 'уже', 'шире', 'body'],
+  ['neck', 'Шея', -2, 3, 'тоньше', 'крепче', 'body'],
+  ['relief', 'Рельеф фигуры', -2, 2, 'мягче', 'рельефнее', 'body'],
+  ['faceW', 'Ширина лица', -3, 3, 'уже', 'шире', 'face'],
+  ['faceL', 'Длина подбородка', -2, 2, 'короче', 'длиннее', 'face'],
+  ['jaw', 'Челюсть', -3, 3, 'острее', 'тяжелее', 'face'],
+  ['eyeY', 'Посадка глаз', -2, 2, 'выше', 'ниже', 'face'],
+  ['eyeGap', 'Расстояние между глазами', -1, 2, 'ближе', 'шире', 'face'],
+  ['nose', 'Длина носа', -1, 2, 'короче', 'длиннее', 'face'],
+  ['mouth', 'Положение рта', -1, 2, 'выше', 'ниже', 'face']
+];
+G.AP.FINEK = {}; G.AP.FINE.forEach(function (f) { G.AP.FINEK[f[0]] = f; });
+G.AP.DEF.col = {}; G.AP.DEF.fine = {};
+G.AP.hexOk = function (v) { v = String(v == null ? '' : v).trim().toLowerCase(); if (/^#?[0-9a-f]{3}$/.test(v)) v = v.replace('#', '').split('').map(function (x) { return x + x; }).join(''); v = v.replace(/^#/, ''); return /^[0-9a-f]{6}$/.test(v) ? '#' + v : ''; };
+G.AP.colNorm = function (c) { var o = {}; if (c && typeof c === 'object') G.AP.COLS.forEach(function (x) { var h = G.AP.hexOk(c[x.k]); if (h) o[x.k] = h; }); return o; };
+G.AP.fineNorm = function (f) { var o = {}; if (f && typeof f === 'object') G.AP.FINE.forEach(function (x) { var v = parseInt(f[x[0]], 10); if (isFinite(v) && v) { v = G.clamp(v, x[2], x[3]); if (v) o[x[0]] = v; } }); return o; };
+(function () {
+  var _norm = G.AP.norm;
+  G.AP.norm = function (a, gender) { var o = _norm.apply(this, arguments); o.col = G.AP.colNorm(a && a.col); o.fine = G.AP.fineNorm(a && a.fine); return o; };
+})();
+// ---- colour words (plural for hair, eyes, lips, horns; feminine for skin; genitive for «… цвета»)
+G.AP.hsl = function (hex) {
+  var q = G.AP.hex(hex), r = q[0] / 255, g = q[1] / 255, b = q[2] / 255, mx = Math.max(r, g, b), mn = Math.min(r, g, b), l = (mx + mn) / 2, d = mx - mn, s = d === 0 ? 0 : d / (1 - Math.abs(2 * l - 1)), h = 0;
+  if (d) { if (mx === r) h = 60 * (((g - b) / d) % 6); else if (mx === g) h = 60 * ((b - r) / d + 2); else h = 60 * ((r - g) / d + 4); }
+  if (h < 0) h += 360; return [h, Math.min(1, s), l, d];
+};
+G.AP.cname = function (hex, kind) {
+  var F = function (st, t) { var e = t === 's' ? ['ие', 'яя', 'его'] : t === 'm' ? ['ие', 'ая', 'его'] : ['ые', 'ая', 'ого']; return { pl: st + e[0], f: st + e[1], gen: st + e[2] }; };
+  var q = G.AP.hsl(hex), h = q[0], s = q[1], l = q[2], ch = q[3], hairish = kind === 'hair' || kind === 'beard', eyeish = kind === 'eye' || kind === 'eye2';
+  if (kind === 'skin') {
+    if (s < 0.12 || ch < 0.05) return l > 0.85 ? F('мертвенно-бледн') : l > 0.55 ? F('пепельно-сер') : l > 0.25 ? F('сер') : F('угольно-чёрн');
+    if (h >= 5 && h < 50 && s < 0.25 && l > 0.5 && l < 0.8) return F('землист');
+    if (h >= 5 && h < 50 && s < 0.68 && l > 0.12) return l > 0.86 ? F('бледн') : l > 0.73 ? F('светл') : l > 0.6 ? F('смугл') : l > 0.45 ? F('бронзов') : l > 0.3 ? F('тёмн') : F('очень тёмн');
+  }
+  if (l < 0.1) return F('чёрн');
+  if (s < 0.12 || ch < 0.06) {
+    if (l > 0.86) return F('бел');
+    if (hairish) return l > 0.5 ? F('сед') : l > 0.25 ? F('пепельн') : F('чёрн');
+    if (eyeish) return F('сер');
+    return l > 0.65 ? F('светло-сер') : l > 0.3 ? F('сер') : F('тёмно-сер');
+  }
+  if (hairish && h >= 12 && h < 55 && s < 0.85) {
+    var red = h < 26 && s > 0.55;
+    if (l < 0.2) return F('тёмно-каштанов');
+    if (l < 0.38) return red ? F('медн') : F('каштанов');
+    if (l < 0.55) return red ? F('рыж', 'm') : h >= 38 && s > 0.4 ? F('золотист') : F('рус');
+    if (l < 0.76) return red ? F('рыж', 'm') : s > 0.35 ? F('золотист') : F('светло-рус');
+    return F('светл');
+  }
+  if (eyeish && h >= 15 && h < 50) { if (l > 0.78) return F('бледно-золотист'); if (l < 0.4) return F('кар', 'm'); if (h < 38 && s > 0.5) return F('янтарн'); return s > 0.5 ? F('золотист') : F('орехов'); }
+  if (h < 12 || h >= 345) return l < 0.3 ? F('бордов') : l > 0.72 ? F('розов') : F('красн');
+  if (h < 40 && !hairish && s < 0.5 && l >= 0.55 && l < 0.8) return F('песочн');
+  if (h < 40) return l < 0.4 || (s < 0.45 && l < 0.55) ? F('коричнев') : l > 0.75 ? F('персиков') : hairish ? F('огненно-рыж', 'm') : F('оранжев');
+  if (h < 68) return l < 0.3 ? F('оливков') : l > 0.72 ? F('светло-жёлт') : s > 0.55 ? F('золотист') : F('жёлт');
+  if (h < 150) return l < 0.25 ? F('тёмно-зелён') : l > 0.7 ? F('светло-зелён') : F('зелён');
+  if (h < 175) return F('изумрудн');
+  if (h < 200) return l > 0.7 ? F('светло-бирюзов') : F('бирюзов');
+  if (h < 250) return l > 0.62 ? F('голуб') : l < 0.22 ? F('тёмно-син', 's') : F('син', 's');
+  if (h < 285) return l > 0.65 ? F('сиренев') : F('фиолетов');
+  if (h < 320) return l > 0.68 ? F('розов') : F('пурпурн');
+  return l > 0.7 ? F('розов') : F('малинов');
+};
+G.AP.colWord = function (a, k, form) { var h = a && a.col && a.col[k]; if (!h) return ''; var n = G.AP.cname(h, k); return n[form || 'pl'] || n.pl; };
+// ---- the slider values in words (only the strong ones)
+G.AP.heightWord = function (a) {
+  var t = (({ short: -3, tall: 3 })[a.height] || 0) + ((a.fine && a.fine.height) || 0);
+  return t <= -5 ? 'очень низкий' : t <= -2 ? 'низкий' : t >= 5 ? 'очень высокий' : t >= 2 ? 'высокий' : 'средний';
+};
+G.AP.shWord = function (a) {
+  var t = (({ narrow: -3, broad: 3 })[a.shoulders] || 0) + 1.2 * ((a.fine && a.fine.shoulders) || 0);
+  return t <= -5 ? 'очень узкие плечи' : t <= -2 ? 'узкие плечи' : t >= 5 ? 'очень широкие плечи' : t >= 2 ? 'широкие плечи' : '';
+};
+G.AP.fineSay = function (a, g) {
+  var f = a.fine || {}, out = [];
+  if (f.neck >= 2) out.push('мощная шея'); else if (f.neck <= -2) out.push('тонкая шея');
+  if (f.relief >= 2) out.push(g === 'f' ? 'очень выразительная фигура' : g === 'm' ? 'очень рельефные мышцы' : 'очень рельефная фигура'); else if (f.relief <= -2) out.push('очень мягкий силуэт');
+  if (f.faceW >= 2 && a.face !== 'broad') out.push('широкое лицо'); else if (f.faceW <= -2) out.push('узкое лицо');
+  if (f.faceL >= 2) out.push('длинный подбородок'); else if (f.faceL <= -2) out.push('короткий подбородок');
+  if (f.jaw >= 2 && a.face !== 'square') out.push('тяжёлая челюсть'); else if (f.jaw <= -2) out.push('острый подбородок');
+  if (f.eyeGap >= 2) out.push('широко посаженные глаза'); else if (f.eyeGap <= -1) out.push('близко посаженные глаза');
+  if (f.nose >= 2) out.push('длинный нос'); else if (f.nose <= -1 && a.nose !== 'snub') out.push('короткий нос');
+  return out;
+};
+// ---- the colour a slot shows when the player has not set one (the editor's swatches and the picker's start)
+G.AP.colBase = function (pc, k) {
+  var a = G.AP.norm(pc.look, G.GN.of(pc)), C = G.AP.COLORS, tn = a.tone || {}, race = pc.race || 'human', mix = G.AP.mix;
+  var tone = function (col, t) { t = +t || 0; return t > 0 ? G.AP.lt(col, 0.1 * t) : t < 0 ? G.AP.dk(col, -0.1 * t) : col; };
+  var skin = function () { var s = C.skin[a.skin] || '#e6c4a6'; if (race === 'tiefling') s = mix(s, '#b0473f', 0.4); if (race === 'halforc') s = mix(s, '#7a9068', 0.5); if (race === 'dragonborn') s = mix(s, (G.AP.SCALE || {})[pc.ancestry || 'red'] || '#a8352c', 0.85); return tone(s, tn.skin); };
+  var hair = function () { return a.col.hair || tone(C.hairColor[a.hairColor] || '#4a3322', tn.hair); };
+  var eye = function () { return a.col.eye || tone(C.eyes[a.eyes] || '#8a9099', tn.eye); };
+  var v = ({
+    hair: hair, beard: hair, skin: skin, eye: eye,
+    eye2: function () { return a.eyes === 'odd' ? tone(C.eyes.blue, tn.eye) : eye(); },
+    lips: function () { return a.paint === 'lips' ? '#8a1626' : mix(a.col.skin || skin(), '#a8485a', G.GN.of(pc) === 'f' ? 0.55 : 0.42); },
+    cloth: function () { return (C.clothCol || {})[a.clothCol] || G.AP.CLASS_TINT && G.AP.CLASS_TINT[pc.cls] || '#3a2a22'; },
+    ink: function () { return '#232a44'; }, paint: function () { return a.paint === 'ash' ? '#9a968e' : '#6a1a1e'; }, horns: function () { return '#8e8078'; }
+  })[k];
+  var out = v ? v() : '#808080'; return G.AP.hexOk(out) || '#808080';
+};
+// a random look for the fine sliders (small nudges; most stay at zero)
+G.AP.randFine = function (rnd) { rnd = rnd || Math.random; var o = {}; G.AP.FINE.forEach(function (f) { if (rnd() < 0.55) return; var v = Math.round((rnd() * 2 - 1) * Math.min(2, f[3])); if (v < f[2]) v = f[2]; if (v) o[f[0]] = v; }); return o; };
+// editor groups: «Оттенки» becomes «Цвета» (own colours + the old tone sliders), «Точная настройка» holds the sliders
+G.AP.GROUPS.forEach(function (g) { if (g[0] === 'tone') { g[1] = 'Цвета'; g[2] = 'Цвет'; } });
+if (!G.AP.GROUPS.some(function (g) { return g[0] === 'fine'; })) G.AP.GROUPS.push(['fine', 'Точная настройка', 'Точно']);
 
 // a1y_v5rules (v0.5): levels 1–20 (SRD 5.1 tables, solo-hero simplifications), higher-tier spells and monsters, alignment, epic boons, divine ranks.
 // ---- XP: SRD up to 5, then compressed so the full road to 20 is long but feasible for one hero; beyond 20 every 30 000 XP grants an epic boon

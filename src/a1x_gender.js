@@ -95,21 +95,29 @@ G.AP.PHRASE = {
   eyes: { odd: 'разные глаза (один карий, другой голубой)' }
 };
 G.AP.describe = function (c) {
-  var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE;
+  var a = G.AP.norm(c.look, G.GN.of(c)), p = [], PH = G.AP.PHRASE, g = G.GN.of(c);
+  var CW = function (k, form) { return G.AP.colWord ? G.AP.colWord(a, k, form) : ''; }; // v0.9.10: the player's own colours, in words
   p.push(a.age + ' ' + G.AP.years(a.age));
-  p.push(G.AP.label('height', a.height) + ' рост');
-  p.push(G.AP.label('body', a.body) + ' телосложение'); if (PH.shoulders[a.shoulders]) p.push(PH.shoulders[a.shoulders]);
+  p.push((G.AP.heightWord ? G.AP.heightWord(a) : G.AP.label('height', a.height)) + ' рост');
+  var shw = G.AP.shWord ? G.AP.shWord(a) : PH.shoulders[a.shoulders];
+  p.push(G.AP.label('body', a.body) + ' телосложение'); if (shw) p.push(shw);
   var fgs = G.AP.FIGSAY ? G.AP.FIGSAY(a, G.GN.of(c)) : ''; if (fgs) p.push(fgs);
   if (a.hairLen === 'bald') p.push('бритая голова');
-  else p.push(G.AP.label('hairColor', a.hairColor) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
-  p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
-  p.push(G.AP.label('skin', a.skin) + ' кожа');
+  else p.push((CW('hair', 'pl') || G.AP.label('hairColor', a.hairColor)) + ' волосы, ' + G.AP.label('hairLen', a.hairLen) + (a.hairStyle !== 'loose' ? ', ' + G.AP.label('hairStyle', a.hairStyle) : ', распущенные'));
+  var eA = CW('eye', 'pl'), eB = CW('eye2', 'pl');
+  if (!eA && !eB) p.push(PH.eyes[a.eyes] || G.AP.label('eyes', a.eyes) + ' глаза');
+  else { eA = eA || (a.eyes === 'odd' ? 'карие' : G.AP.label('eyes', a.eyes)); eB = eB || (a.eyes === 'odd' ? 'голубые' : eA); p.push(eA === eB ? eA + ' глаза' : 'разные глаза (' + eA + ' и ' + eB + ')'); }
+  p.push((CW('skin', 'f') || G.AP.label('skin', a.skin)) + ' кожа');
+  if (c.race === 'tiefling' && CW('horns', 'pl')) p.push('рога ' + CW('horns', 'pl'));
   if (a.face !== 'plain' && !(G.AP.BEARDISH[a.face] && a.beard !== 'none')) p.push(PH.face[a.face] || G.AP.label('face', a.face));
   if (a.beard !== 'none') p.push(G.AP.label('beard', a.beard));
+  if (CW('beard', 'pl')) p.push((a.beard !== 'none' && g !== 'f' ? 'борода и брови ' : 'брови ') + CW('beard', 'pl'));
   ['eyeShape', 'brows', 'nose', 'lips', 'mood'].forEach(function (k) { if (PH[k][a[k]]) p.push(PH[k][a[k]]); });
+  if (CW('lips', 'pl')) p.push('губы ' + CW('lips', 'pl'));
+  if (G.AP.fineSay) G.AP.fineSay(a, g).forEach(function (x) { p.push(x); });
   if (a.marks !== 'none') p.push(G.AP.label('marks', a.marks));
-  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo]);
-  if (a.paint !== 'none') p.push(G.AP.label('paint', a.paint));
+  if (a.tattoo !== 'none') p.push('татуировка ' + ({ face: 'узором на лице', cheek: 'полосами на скулах', brow: 'знаком меж бровей', neck: 'на шее', arm: 'на руке' })[a.tattoo] + (CW('ink', 'gen') ? ', чернила ' + CW('ink', 'gen') + ' цвета' : ''));
+  if (a.paint !== 'none') p.push(a.paint === 'ash' && CW('paint', 'gen') ? 'знак на лбу ' + CW('paint', 'gen') + ' цвета' : G.AP.label('paint', a.paint) + (a.paint === 'war' && CW('paint', 'gen') ? ' ' + CW('paint', 'gen') + ' цвета' : ''));
   if (a.head !== 'none') p.push(PH.head[a.head]);
   if (a.acc.length) p.push(G.AP.label('acc', a.acc));
   if (a.custom) p.push('особые приметы: ' + a.custom);

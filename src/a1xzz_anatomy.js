@@ -24,7 +24,7 @@ G.AP.formV = function (x, y, cx, cy, rx, ry, A, flat, under) {
   return v;
 };
 G.AP.bodyField = function (K) {
-  var a = K.a, fem = K.fem, male = !K.fem && !K.neu, sy = K.sy, cr = K.crease, age = K.age || 28, body = a.body || 'avg', fig = ({ soft: 0.55, bold: 1.4 })[a.figure] || 1;
+  var a = K.a, fem = K.fem, male = !K.fem && !K.neu, sy = K.sy, cr = K.crease, age = K.age || 28, body = a.body || 'avg', fig = (({ soft: 0.55, bold: 1.4 })[a.figure] || 1) * (1 + 0.2 * ((a.fine && a.fine.relief) || 0));
   var mat = K.mat, kind = K.kind || '', WY = G.AP.WAIST_Y, F = G.AP.formV, feat = [];
   var km = ({ plate: 0.55, chain: 0.6, leather: 0.85, rough: 0.8, cloth: kind ? 0.85 : 0.7, fine: 1, knit: 0.95 })[mat] || 0.9;
   var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * fig;
@@ -64,7 +64,7 @@ G.AP.bodyField = function (K) {
 // after the clothes: the neck (the Adam's apple and tendons where the neck is bare) and the feature markers
 G.AP.pxBuild = function (K) {
   var a = K.a, fem = K.fem, male = !K.fem && !K.neu, cy = K.cy, nw = K.nw, age = K.age || 28, body = a.body || 'avg', skin = K.isSkin;
-  var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * (({ soft: 0.55, bold: 1.4 })[a.figure] || 1);
+  var mu = (({ thin: 0.3, lean: 0.5, avg: 0.6, strong: 0.85, muscular: 1.1, full: 0.45 })[body] || 0.6) * (({ soft: 0.55, bold: 1.4 })[a.figure] || 1) * (1 + 0.2 * ((a.fine && a.fine.relief) || 0));
   var out = K.BF ? K.BF.feat.slice() : [];
   if (K.neckT !== 'high' && K.neckT !== 'gorget' && !K.drag) {
     if (male) { var ya = cy + 3; if (skin(39, ya) && skin(40, ya) && skin(39, ya + 2)) { K.shift(39, ya, 0.9); K.shift(40, ya, 0.6); K.shift(39, ya + 1, -0.9); K.shift(40, ya + 1, -1.1); out.push('adam'); } }
