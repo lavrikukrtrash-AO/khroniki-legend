@@ -5561,9 +5561,8 @@ G.NP.pxHead = function (kind, K) {
 // A name points at a person only when every name word of it is that person's own (any case form; titles and role words aside):
 // «Ворон», «князь Ворон», «Князя Ворона» are Князь Ворон; «Владислав Ворон» is someone else, a namesake, because «Владислав» is not
 // his. Likewise «Грета» and «Капитан Грета» are Грета Вдовья, «Грета Соколова» is not. Used by the acquaintance list and the portrait
-// key (G.NP.alias), by the «met in the text» scan (G.NP.worldIn), by the townsfolk registry (no rename for a namesake) and by the
-// «everyone in their own place» guard. A bare word that a namesake in the same text (or one the hero knows here) also carries —
-// «Владислав Ворон кивает. — Идём, — говорит Ворон.» — is that namesake, not the world person.
+// key (G.NP.alias); the text checks and the tag guards built on it are in a8…_namesake.js. A bare word that a namesake in the same
+// text (or one the hero knows here) also carries — «Владислав Ворон кивает. — Идём, — говорит Ворон.» — is that namesake.
 (function () {
   var NP = G.NP, lc = function (s) { return String(s || '').toLowerCase().replace(/ё/g, 'е'); };
   var words = function (re) { return String(re && re.source || '').replace(/^\^\(|\)\$$/g, '').split('|').map(lc).filter(function (w) { return w && /^[а-яa-z]+$/.test(w); }); };
@@ -5622,7 +5621,6 @@ G.NP.pxHead = function (kind, K) {
   NP.canonOk = function (name, key, tok) { var w = NP.canonWorld(key); if (!w) return true; if (!tok) return NP.refersTo(name, w.name);
     var a = NP.core(name), b = NP.core(w.name), t = lc(tok), k = lc(key); if (!a.length) return false;
     return a.every(function (x) { return x === t || x === k || b.some(function (y) { return NP.isForm(x, y); }); }); };
-  // ---- in a text: sequences of two or more capitalised words standing together are one person's full name
   // ---- in a text: two or more capitalised words standing together are one person's full name («Владислав Ворон»)
   NP.places = function () { if (NP._pl) return NP._pl; var p = []; Object.keys(G.W.regions || {}).forEach(function (k) { String(G.W.regions[k].name).split(/\s+/).forEach(function (w) { if (/^[А-ЯЁ]/.test(w)) p.push(lc(w)); }); }); if (G.MAP && G.MAP.NODES) Object.keys(G.MAP.NODES).forEach(function (k) { String(G.MAP.NODES[k].name).split(/\s+/).forEach(function (w) { if (/^[А-ЯЁ]/.test(w)) p.push(lc(w)); }); });
     var m = Object.create(null); p.forEach(function (w) { m[w] = 1; }); return (NP._pl = m); };
