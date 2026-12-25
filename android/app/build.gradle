@@ -9,8 +9,8 @@ android {
         applicationId "ua.lavrik.darkquest"
         minSdk 24
         targetSdk 34
-        versionCode 47
-        versionName "0.9.10"
+        versionCode 48
+        versionName "0.9.11"
         resConfigs "ru", "uk", "en"
     }
     buildTypes {

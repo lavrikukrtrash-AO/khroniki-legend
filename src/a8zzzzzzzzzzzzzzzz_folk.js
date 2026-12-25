@@ -421,7 +421,7 @@ FK.canon = function (st, tags, out) {
   out.apply.forEach(function (x, j) {
     if (x.k === 'minor' && x.name) {
       var p = resi(x.name); if (p) { x.name = p.n; x.age = p.a; x.g = p.g; if (!x.note) x.note = p.r; return; }
-      var w = FK.worldByFirst(FK.first(x.name)); if (w && FK.worldHere(w.id, node) && !(x.g && w.n.gender && x.g !== w.n.gender) && !x._new) out.apply[j] = { k: 'npc', id: w.id, d: x.d || 0, note: String(x.note || '').slice(0, 80) };
+      var w = FK.worldByFirst(FK.first(x.name)); if (w && FK.worldHere(w.id, node) && !(x.g && w.n.gender && x.g !== w.n.gender) && !x._new && (!G.NP.refersTo || G.NP.refersTo(x.name, w.n.name))) out.apply[j] = { k: 'npc', id: w.id, d: x.d || 0, note: String(x.note || '').slice(0, 80) };
     }
     if ((x.k === 'bond' || x.k === 'intimate') && !x.id && x.name) { var q = resi(x.name); if (q) { x.name = q.n; x.age = q.a; } }
   });

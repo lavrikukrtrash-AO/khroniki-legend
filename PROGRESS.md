@@ -189,6 +189,31 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.11 — namesakes are different people (versionCode 48)
+Bug: in the king's line («Тайная аудиенция», ql_ink) the master named the chamberlain «Владислав Ворон», and Князь Ворон of the
+barrows turned up in «Знакомые» (with his role and portrait). The name key (`G.NP.alias`) took the canonical word «Ворон» out of any
+name, so «Владислав Ворон», «Мирон Ворон» and Князь Ворон shared one record (the same for «Грета Соколова» / Грета Вдовья, «Ян Кривой» /
+Ян Мельник, «Лазарь Тихий» / Лазарь Мороз); and the bare «Ворон» in the text was read as the prince being present.
+Engine (`src/a4zzzzz_npcq.js`, hooks in `src/a4zzzzz_npcp.js` and `src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzz_namesake.js`):
+- A name points at a person only when every name word of it is that person's own, in any case form, titles and trades aside
+  (`NP.core`, `NP.isForm`, `NP.refersTo`): «Ворон», «князь Ворон», «Князя Ворона» are the prince; «Владислав Ворон» is a namesake
+  (`NP.namesake`) with a key of his own. Near spellings («Гретта»), decorations («Рада («Медный котёл»)»), role prefixes
+  («Лекарь Лазарь Мороз») and numerals («Король Казимир IV») still resolve to the person.
+- Full names in a text (`NP.fullNamesIn`): two or more capitalised words together; the first word of a sentence counts only if it is a
+  known first name («Рядом Ворон…» names Ворон alone); signs in quotes and place names are not people.
+- With a namesake in the text or here (a known person of this place, the interlocutor), the world person is present only where the text
+  names them distinctly — their whole name («князь Ворон») or a word of theirs nobody else wears — outside another speaker's words
+  (`NP.worldIn`). The «everyone in their own place» guard leaves a namesake alone (`LOC.misplaced`); a short form after the full name in
+  the same text («— Идём, — говорит Ворон» after «Владислав Ворон кивает») is that person, not a newcomer with a worn name
+  (`NP.introIn`, `FK.newcomers`); a tag «Грета Соколова» at Грета Вдовья's gate is no longer turned into her (`FK.canon`).
+- Old saves: a namesake merged into a world person's record is taken apart once on load (`NP.healNamesakes`: meeting, card in the
+  story, talk log, interlocutor, portrait cache); the prince stays met if the hero really met him.
+- First-name uniqueness for newcomers (v0.8.0 / v0.9.1) is unchanged: a stranger with only a worn first name is still renamed.
+- Bare-name tags with a namesake here go to the namesake: a relation ([NPC name="Ворон"]), a death (`DT.ident`), a bond (`G.P.target`),
+  a companion (`PT.who`); the prince's id or whole name is still his.
+- Tests: v0911 (72), v0911.browser (11). Screenshot logs/v0911_people.png.
+- Not verified: a real master's wording over a long game.
+
 ## v0.9.10 — own colours and fine sliders in the look editor (versionCode 47)
 Engine (`src/a1xzzz_custom.js`, painter hooks in `src/a1xz_portrait.js`, `src/a1xzz_anatomy.js`, `src/a1xy_dress.js`, words in `src/a1x_gender.js`):
 - `look.col`: an own `#rrggbb` per part — hair, brows and beard, skin (scales for dragonborn), eyes, the second eye (odd eyes),

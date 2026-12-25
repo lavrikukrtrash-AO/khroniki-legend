@@ -68,8 +68,10 @@ G.NP.CANON_SRC.forEach(function (ln) { var p = ln.split('|'); G.NP.CANON[p[0]] =
 G.NP.ROLEWORDS = /^(капитан|доктор|брат|сестра|архидьякон|мать|матушка|старуха|король|канцлер|атаман|атаманша|паромщица|мытарь|гильдмейстерша|старостиха|дед|кузнец|смотрительница|отец|охотник|охотница|знахарка|старшина|медник|старьевщица|старьёвщица|ученик|кожевник|аптекарь|скупщик|оружейник|маркитант|маркитантка|купец|князь|контрабандист|трактирщик|трактирщица|хозяин|хозяйка|банщица|жрица|священник|стражник|торговец|торговка|лавочник|лекарь|призрак|дух)$/;
 G.NP.alias = function (name) {
   var toks = G.NP.lc(name).replace(/[«»"()]/g, ' ').split(/[\s\-]+/).filter(Boolean);
-  for (var i = 0; i < toks.length; i++) { var t = toks[i]; if (G.NP.CANON[t]) return t; if (t === 'клепа') return 'клёпа'; }
-  for (i = 0; i < toks.length; i++) { var t2 = toks[i]; if (t2.length < 5) continue; var ks = Object.keys(G.NP.CANON); for (var k = 0; k < ks.length; k++) { var a = ks[k].replace(/ё/g, 'е'); if (a.length >= 5 && (t2.indexOf(a.slice(0, a.length - 1)) === 0 || a.indexOf(t2.slice(0, t2.length - 1)) === 0) && Math.abs(a.length - t2.length) <= 2) return ks[k]; } }
+  // v0.9.11: a canonical (world) name counts only when the whole name is that person's: «Владислав Ворон» is not Князь Ворон (G.NP.canonOk)
+  var ok = function (key, tok) { return !G.NP.canonOk || G.NP.canonOk(name, key, tok); };
+  for (var i = 0; i < toks.length; i++) { var t = toks[i]; if (G.NP.CANON[t] && ok(t)) return t; if (t === 'клепа' && ok('клёпа')) return 'клёпа'; }
+  for (i = 0; i < toks.length; i++) { var t2 = toks[i]; if (t2.length < 5) continue; var ks = Object.keys(G.NP.CANON); for (var k = 0; k < ks.length; k++) { var a = ks[k].replace(/ё/g, 'е'); if (a.length >= 5 && (t2.indexOf(a.slice(0, a.length - 1)) === 0 || a.indexOf(t2.slice(0, t2.length - 1)) === 0) && Math.abs(a.length - t2.length) <= 2 && ok(ks[k], t2)) return ks[k]; } }
   return (G.CT && G.CT.key) ? G.CT.key(name) : G.NP.lc(name);
 };
 // ---- reading hints from the role / look text
