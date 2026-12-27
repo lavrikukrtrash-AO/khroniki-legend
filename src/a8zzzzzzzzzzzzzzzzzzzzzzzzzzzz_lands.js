@@ -91,18 +91,20 @@ LD.force = function (st, k) { var p = RL.power(st), c = st.pc || {}; if (G.MAP.h
 LD.defense = function (st, k) {
   var N = G.MAP.NODES[k]; if (!N) return 99; var t = LD.T(k), d = LD.BASE[t] + 2 * (N.danger || 0) + (k === LD.CAPITAL ? 20 : 0), lo = LD.lord(st, k);
   if (LD.strong(lo)) d += Math.round(FW.str(st, lo.id) * LD.W[t]);
-  return d;
+  return d + LD.fx(st, k, 'def');
 };
+// v0.9.13: what the place's buildings and its way of life add (LD.fx is replaced by the growth module): def, hold, tax, ord, riot, rec, raid
+LD.fx = function () { return 0; };
 LD.odds = function (P, D) { P = Math.max(0, P); D = Math.max(1, D); return G.clamp(P * P / (P * P + D * D), 0.03, 0.97); };
 LD.pct = function (st, k) { return Math.round(100 * LD.odds(LD.force(st, k), LD.defense(st, k))); };
 LD.campaign = function (st, k) { return 3 + Math.ceil(LD.defense(st, k) / 3); };
 // the court's hold on one of its lands against a raid
 LD.hold = function (st, k) {
   var n = Math.max(1, LD.count(st)), gv = RL.holder(st, 'land.' + k + '.gov'), c = st.pc || {};
-  return Math.floor(RL.power(st) * 0.7 / Math.sqrt(n)) + Math.ceil(LD.BASE[LD.T(k)] / 2) + (gv ? 1 + gv.comp : 0) + (G.MAP.here(st) === k ? 2 * Math.max(1, c.lvl || 1) : 0);
+  return Math.floor(RL.power(st) * 0.7 / Math.sqrt(n)) + Math.ceil(LD.BASE[LD.T(k)] / 2) + (gv ? 1 + gv.comp : 0) + (G.MAP.here(st) === k ? 2 * Math.max(1, c.lvl || 1) : 0) + LD.fx(st, k, 'hold');
 };
 LD.tax = function (st, k) {
-  var x = LD.get(st, k); if (!x) return 0; var t = LD.TAX[LD.T(k)], gv = RL.holder(st, 'land.' + k + '.gov'); if (!t) return 0;
+  var x = LD.get(st, k); if (!x) return 0; var t = LD.TAX[LD.T(k)] + LD.fx(st, k, 'tax'), gv = RL.holder(st, 'land.' + k + '.gov'); if (!t) return 0;
   if (LD.settled(k)) { if (x.ord <= 2) return 0; if (x.ord <= 4) t = Math.floor(t / 2); }
   return t + (gv && gv.comp >= 2 ? 1 : 0);
 };
@@ -205,19 +207,21 @@ LD.dayPass = function (st, d, ch) {
     var x = L.own[k]; if (!x) return; var t = LD.T(k), set = LD.settled(k), gv = RL.holder(st, 'land.' + k + '.gov');
     var tax = LD.tax(st, k); if (tax) R.gold += tax;
     if (set) {
-      if (gv) { if (gv.loy <= 2) { if (d % 3 === 0) x.ord = Math.max(0, x.ord - 1); } else if (d % Math.max(2, 4 - gv.comp) === 0 && x.ord < 6 + gv.comp) x.ord++; }
+      var oc = LD.fx(st, k, 'ord');
+      if (gv) { if (gv.loy <= 2) { if (d % 3 === 0) x.ord = Math.max(0, x.ord - 1); } else if (d % Math.max(2, 4 - gv.comp) === 0 && x.ord < Math.min(10, 6 + gv.comp + oc)) x.ord++; }
       else if (d % 4 === 0 && x.ord > 0) x.ord--;
-      if (here === k && d % 2 === 0 && x.ord < 7) x.ord++;
+      if (here === k && d % 2 === 0 && x.ord < Math.min(10, 7 + oc)) x.ord++;
       if (R.order <= 2 && d % 5 === 0 && x.ord > 0) x.ord--;
       if (x.ord >= 6 && d % 5 === 0 && R.members < RL.cap(st)) R.members++;
-      if (x.ord <= 2 && d % 3 === 0 && LD.rnd(st, d, 'riot|' + k) < 0.45 - 0.1 * x.ord) {
+      if (x.ord >= 5 && LD.fx(st, k, 'rec') && d % 4 === 2 && R.members < RL.cap(st)) R.members++;
+      if (x.ord <= 2 && d % 3 === 0 && LD.rnd(st, d, 'riot|' + k) < 0.45 - 0.1 * x.ord - LD.fx(st, k, 'riot') / 100) {
         RL.news(st, NN(k) + ' ' + g4(k, 'восстал', 'восстала', 'восстало', 'восстали') + ': люди прогнали людей «' + R.name + '»' + (gv ? ' и наместни' + (gv.g === 'f' ? 'цу ' : 'ка ') + gv.name : '') + ' — земля потеряна');
         LD.lose(st, k, { why: NN(k) + ' ' + g4(k, 'восстал и прогнал', 'восстала и прогнала', 'восстало и прогнало', 'восстали и прогнали') + ' людей двора', cd: 10 }, ch); if (FW.ensure(st)) FW.ensure(st).q.push('⚑ ' + NN(k) + ' ' + g4(k, 'восстал', 'восстала', 'восстало', 'восстали') + ' — земля потеряна'); return;
       }
     }
     var lo = x.from && FW.F[x.from] ? { id: x.from, st: FW.status(st, x.from) } : null;
     if (lo && lo.st === 'war' && d % 4 === 0 && (!x.ev || d - x.ev >= 4) && LD.rnd(st, d, 'raid|' + k) < 0.3) {
-      x.ev = d; var A = Math.round(FW.str(st, lo.id) * LD.W[t]) + 2 + Math.floor(LD.rnd(st, d, 'raidA|' + k) * 4), H = LD.hold(st, k);
+      x.ev = d; var A = Math.round(FW.str(st, lo.id) * LD.W[t]) + 2 + Math.floor(LD.rnd(st, d, 'raidA|' + k) * 4) - LD.fx(st, k, 'raid'), H = LD.hold(st, k);
       if (A > H) { var lost = Math.min(Math.max(0, R.members - 1), 1 + Math.floor(LD.rnd(st, d, 'raidL|' + k) * 2)); R.members -= lost;
         RL.news(st, 'люди «' + FW.name(lo.id) + '» отбили ' + NA(k) + ' у людей «' + R.name + '»' + (lost ? ' (погибли ' + lost + ' чел.)' : '') + ' — покажи, как весть доходит до героя');
         LD.lose(st, k, { why: 'люди «' + FW.name(lo.id) + '» отбили ' + NA(k), to: lo.id }, ch); if (FW.ensure(st)) FW.ensure(st).q.push('⚔ люди «' + FW.name(lo.id) + '» отбили ' + NA(k)); return; }

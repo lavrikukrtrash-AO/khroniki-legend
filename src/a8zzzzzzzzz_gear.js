@@ -270,7 +270,7 @@ GP.WTYPE = { dagger: 'dagger', silver_dagger: 'dagger', plus1_dagger: 'dagger', 
   greatsword: 'great', rapier: 'rapier', scimitar: 'scimitar', handaxe: 'axe', battleaxe: 'axe', greataxe: 'greataxe', mace: 'mace', plus1_mace: 'mace', morningstar: 'star', flail: 'flail', warhammer: 'hammer',
   light_hammer: 'lhammer', maul: 'maul', war_pick: 'pick', club: 'club', greatclub: 'gclub', quarterstaff: 'staff', spear: 'spear', javelin: 'spear', trident: 'trident', glaive: 'glaive', halberd: 'halberd',
   shortbow: 'bow', longbow: 'bow', plus1_bow: 'bow', plus2_longbow: 'bow', light_crossbow: 'xbow', heavy_crossbow: 'xbow', hand_crossbow: 'hxbow', whip: 'whip', sling: 'sling', dart: 'dart', sickle: 'sickle' };
-GP.WRU = { dagger: 'кинжал на перевязи', sword: 'меч за спиной', great: 'двуручный меч за спиной', rapier: 'рапира за спиной', scimitar: 'скимитар за спиной', axe: 'топор за спиной', greataxe: 'секира за спиной', mace: 'булава за спиной', star: 'моргенштерн за спиной', flail: 'цеп за спиной', hammer: 'боевой молот за спиной', lhammer: 'молот за спиной', maul: 'кувалда за спиной', pick: 'кирка за спиной', club: 'дубина за спиной', gclub: 'палица за спиной', staff: 'посох за спиной', spear: 'копьё за спиной', trident: 'трезубец за спиной', glaive: 'глефа за спиной', halberd: 'алебарда за спиной', bow: 'лук за спиной', xbow: 'арбалет за спиной', hxbow: 'ручной арбалет за спиной', whip: 'кнут на поясе', sling: 'праща на поясе', dart: 'дротики', sickle: 'серп за спиной' };
+GP.WRU = { dagger: 'кинжал на перевязи', sword: 'меч за спиной', great: 'двуручный меч за спиной', rapier: 'рапира за спиной', scimitar: 'скимитар за спиной', axe: 'топор за спиной', greataxe: 'секира за спиной', mace: 'булава за спиной', star: 'моргенштерн за спиной', flail: 'цеп за спиной', hammer: 'боевой молот за спиной', lhammer: 'молот за спиной', maul: 'кувалда за спиной', pick: 'кирка за спиной', club: 'дубина за спиной', gclub: 'палица за спиной', staff: 'посох в руке', spear: 'копьё в руке', trident: 'трезубец в руке', glaive: 'глефа в руке', halberd: 'алебарда в руке', bow: 'лук за спиной', xbow: 'арбалет за спиной', hxbow: 'ручной арбалет за спиной', whip: 'кнут на поясе', sling: 'праща на поясе', dart: 'дротики', sickle: 'серп за спиной' };
 GP.weaponSpec = function (it) {
   var R = GP.readIt(it), t = GP.WTYPE[it.id] || (/bow/.test(it.id) ? 'bow' : /axe/.test(it.id) ? 'axe' : /mace|hammer/.test(it.id) ? 'mace' : /dagger|knife/.test(it.id) ? 'dagger' : 'sword');
   var wood = ['staff', 'club', 'gclub', 'bow'].indexOf(t) >= 0, hk = GP.hardK(R.base, R.col, wood ? 'wood' : 'steel'), k = hk.k; R.col = hk.col;
@@ -391,6 +391,7 @@ GP.body = function (GX, K) {
   if (st !== 'plate') belt(98);
   // emblems, skulls, spikes, chains, gems, runes, blood, ribs
   var ec = mt || (B.trim ? GP.mat(B.trim) : GP.mat(B.emblem === 'sun' ? 'gold' : st === 'padded' || GP.soft(m1.k) ? 'bone' : 'silver'));
+  if (B.embM) ec = B.embM; // v0.9.13: an emblem in its own tincture (the court's arms)
   if (B.emblem) GP.glyph(K, B.emblem, 40, y0 + 14, ec.R[5], ec.R[1]);
   if (B.ex.skulls && pauld) [-1, 1].forEach(function (s) { GP.glyph(K, 'skull', 40 + s * (K.sw - 4.5), sy, GP.mat('bone').R[5], 0x0c0a0c); });
   if (B.ex.spikes) K.feat.push('spikes');
@@ -415,8 +416,8 @@ GP.blood = function (K, cx, cy, r, p) { for (var y = cy - r; y <= cy + r; y++) f
 GP.cloak = function (GX, K) {
   var P = K.P, L = K.L, tw = K.twAt, cr = K.crease, sy = K.sy, y0 = K.y0, cy = K.cy, H = K.H, nw = K.nw;
   // the baldric of a weapon on the back, from the right shoulder down to the left hip
-  var wb = GX.weapon && ['dagger', 'whip', 'sling', 'dart', 'hxbow'].indexOf(GX.weapon.t) < 0;
-  if (wb) for (var t = 0; t <= 46; t++) { var bx = 53 - t * 0.62, by = sy - 3 + t; for (var o = 0; o < 3; o++) { var xx = Math.round(bx + o - 1), yy = Math.round(by); if (Math.abs(xx + 0.5 - 40) >= tw(yy) || yy < K.neckLine(xx + 0.5 - 40)) continue; P(xx, yy, L(K.LD, o === 0 ? 3.6 : o === 1 ? 2.4 : 1.2, xx, yy, 0)); } if (t === 20) { P(Math.round(bx), Math.round(by), K.ME[5]); P(Math.round(bx) + 1, Math.round(by), K.ME[4]); P(Math.round(bx), Math.round(by) + 1, K.ME[2]); } }
+  var wb = GX.weapon && ['dagger', 'whip', 'sling', 'dart', 'hxbow'].indexOf(GX.weapon.t) < 0 && !GP.HELD[GX.weapon.t], ls = GP.lside(GX), MX = function (x) { return ls ? 79 - x : x; };
+  if (wb) for (var t = 0; t <= 46; t++) { var bx = 53 - t * 0.62, by = sy - 3 + t; for (var o = 0; o < 3; o++) { var xx = MX(Math.round(bx + o - 1)), yy = Math.round(by); if (Math.abs(xx + 0.5 - 40) >= tw(yy) || yy < K.neckLine(xx + 0.5 - 40)) continue; P(xx, yy, L(K.LD, o === 0 ? 3.6 : o === 1 ? 2.4 : 1.2, xx, yy, 0)); } if (t === 20) { P(MX(Math.round(bx)), Math.round(by), K.ME[5]); P(MX(Math.round(bx) + 1), Math.round(by), K.ME[4]); P(MX(Math.round(bx)), Math.round(by) + 1, K.ME[2]); } }
   if (wb) K.feat.push('strap');
   var C = GX.cloak; if (!C) return; var m = C.m, shadow = C.id === 'cloak_shadow', ash = C.id === 'cloak_ash', fur = m.t === 'fur';
   var inner = function (y) { return y < y0 ? nw + 1.5 : Math.min(cr - 1.5, nw + 2.5 + (y - y0) * 0.75); };
@@ -592,16 +593,32 @@ GP.face = function (F, K) {
 };
 
 // ---------------------------------------------------------------- the weapon slung on the back (drawn before the hair and the body)
+// v0.9.13: where things sit. A weapon on the back comes out from behind the shoulder by the neck: only the hilt (or the head of an axe,
+// a mace, a hammer) and the mouth of the scabbard show above it, the top leaning out. The main weapon goes over the hero's right
+// shoulder (the viewer's left) — a bow and a crossbow over the left one, the quiver over the right; a second weapon crosswise. A staff,
+// a spear and the polearms are held upright in the hand at the hero's right side. The shield is on the left forearm (the viewer's
+// right), in front of the body, whole in the frame.
+GP.HELD = { staff: 1, spear: 1, trident: 1, glaive: 1, halberd: 1 };
+GP.lside = function (GX) { var t = GX && GX.weapon && GX.weapon.t; return !(t === 'bow' || t === 'xbow'); };
 GP.back = function (GX, K) {
-  if (GX.weapon) GP.weapon(GX.weapon, K, false);
-  if (GX.off && !GX.shield) GP.weapon(GX.off, K, true);
+  var ls = GP.lside(GX);
+  if (GX.weapon) GP.weapon(GX.weapon, K, ls);
+  if (GX.off && !GX.shield) GP.weapon(GX.off, K, !ls);
   if (GX.quiver) { var F = GP.mat('feather', 'white'); for (var a = 0; a < 3; a++) { var x0 = 15 + a * 3, y0 = 52; GP.seg(K, x0, y0, x0 + 4, y0 - 15, 0.6, function (x, y) { return K.L(GP.mat('wood').R, 3.2, x, y, 0); }); for (var f = 0; f < 3; f++) { K.P(x0 + 4, y0 - 16 - f, F.R[5 - f]); K.P(x0 + 5, y0 - 15 - f, F.R[3]); } } K.feat.push('quiver'); }
 };
-GP.weapon = function (Wp, K, mir) {
+GP.VIS = { sword: 14, great: 17.5, scimitar: 14, sickle: 13, rapier: 12, axe: 15, greataxe: 19, mace: 11, star: 11.5, flail: 15, hammer: 13, lhammer: 11.5, maul: 15.5, pick: 13, club: 13, gclub: 15, xbow: 12 };
+GP.weapon = function (Wp, K, mir, held) {
   var t = Wp.t; if (t === 'dagger' || t === 'whip' || t === 'sling' || t === 'dart' || t === 'hxbow') return; // these hang at the front
+  if (!held !== !GP.HELD[t]) return; // a staff, a spear, a polearm: in the hand, drawn in front (GP.front)
   var X = function (x) { return mir ? 79 - x : x; }, mb = Wp.mb, mh = Wp.mh, mg = Wp.mg, mt = Wp.mt, L = K.L;
-  var long = ['spear', 'trident', 'glaive', 'halberd', 'staff'].indexOf(t) >= 0;
-  var ax0 = long ? 64 : 68, ay0 = long ? 15 : 5, ax1 = 48, ay1 = 78, dx = ax1 - ax0, dy = ay1 - ay0, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, nx = uy, ny = -ux;
+  var ax0, ay0, ax1, ay1, sc0 = 0;
+  if (held) { // upright, a little out at the top, in front of the hero's shoulder
+    var xs = 40 + K.sw - 5; ax1 = xs; ay1 = K.H + 4; ay0 = K.ty + 7; ax0 = xs + (ay1 - ay0) * 0.05;
+  } else { // out from behind the shoulder by the neck, leaning out ~22°
+    var yE = Math.round(K.cy + 3 + (K.sy - K.cy) * 0.72), xE = 40 + K.twAt(yE) - 3, th = 26 * Math.PI / 180, vis = GP.VIS[t] || 14;
+    ax0 = xE + Math.sin(th) * vis; ay0 = yE - Math.cos(th) * vis; ax1 = ax0 - Math.sin(th) * 90; ay1 = ay0 + Math.cos(th) * 90; sc0 = vis;
+  }
+  var dx = ax1 - ax0, dy = ay1 - ay0, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, nx = uy, ny = -ux;
   var at = function (u, p) { return [ax0 + ux * u + nx * p, ay0 + uy * u + ny * p]; };
   var seg = function (u0, u1, r, m, fn) { var a = at(u0, 0), b = at(u1, 0); GP.seg(K, X(a[0]), a[1], X(b[0]), b[1], r, function (x, y, tt, s) { if (mir) s = -s; var v = 3.1 + s * 1.1 + (fn ? fn(tt, s, x, y) : 0); return L(m.R, v + m.tex(x, y) * 0.5, x, y, m.d); }); };
   var blob = function (u, p, r, m, fn) { var c = at(u, p), cx = X(c[0]); for (var y = Math.floor(c[1] - r - 1); y <= c[1] + r + 1; y++) for (var x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { var ddx = x + 0.5 - cx, ddy = y + 0.5 - c[1], rr = Math.sqrt(ddx * ddx + ddy * ddy); if (rr > r) continue; K.P(x, y, L(m.R, 3.4 - (ddx + ddy) / (r + 0.5) * 1.1 + (fn ? fn(ddx, ddy, rr) : 0), x, y, 0.3)); } };
@@ -609,18 +626,16 @@ GP.weapon = function (Wp, K, mir) {
     var P2 = pts.map(function (q) { var c = at(q[0], q[1]); return [X(c[0]), c[1]]; }), mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; P2.forEach(function (q) { mnx = Math.min(mnx, q[0]); mxx = Math.max(mxx, q[0]); mny = Math.min(mny, q[1]); mxy = Math.max(mxy, q[1]); });
     for (var y = Math.floor(mny); y <= mxy; y++) for (var x = Math.floor(mnx); x <= mxx; x++) { var px = x + 0.5, py = y + 0.5, inside = false; for (var i = 0, j = P2.length - 1; i < P2.length; j = i++) { var xi = P2[i][0], yi = P2[i][1], xj = P2[j][0], yj = P2[j][1]; if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside; } if (inside) K.P(x, y, L(m.R, (lit || 3.4) - (x - mnx) / Math.max(1, mxx - mnx) * 1.4 + m.tex(x, y) * 0.5, x, y, 0.3)); }
   };
-  var bladeFx = function (tt, s) { return Math.abs(s) < 0.3 ? -0.8 : s > 0.6 ? 1.2 : 0; };
   if (t === 'sword' || t === 'great' || t === 'scimitar' || t === 'sickle') {
     var g = t === 'great' ? 1.35 : 1, sc = t === 'scimitar' || t === 'sickle';
     blob(0, 0, 1.6 * g, mt); seg(1.5, 2 + 7 * g, 1.05, mg, function (tt) { return Math.floor(tt * 9) % 2 ? -0.7 : 0.3; });
     seg(2.5 + 7 * g, 3.5 + 7 * g, 0.9, mt); var gq = at(3 + 7 * g, 0); GP.seg(K, X(at(3 + 7 * g, -4.5 * g)[0]), at(3 + 7 * g, -4.5 * g)[1], X(at(3 + 7 * g, 4.5 * g)[0]), at(3 + 7 * g, 4.5 * g)[1], 0.85, function (x, y, tt) { return L(mt.R, 4 - tt * 1.6, x, y, 0); });
-    if (sc) { for (var u = 4 + 7 * g; u < 70; u += 0.5) { var c = at(u, Math.pow((u - 10) / 18, 2) * 1.6); for (var p = -1.4; p <= 1.4; p += 0.7) { var cc = [c[0] + nx * p, c[1] + ny * p]; K.P(X(cc[0]), cc[1], L(mb.R, 3.2 - p * (mir ? -1 : 1) + mb.tex(cc[0] | 0, cc[1] | 0) * 0.5, cc[0], cc[1], 0.2)); } } }
-    else seg(4 + 7 * g, 75, 1.6 * g, mb, bladeFx);
-    if (Wp.glow) for (var u2 = 6 + 7 * g; u2 < 40; u2 += 2) { var cg = at(u2, (u2 & 2) ? 2.6 : -2.6); K.BL(X(cg[0]), cg[1], G.PX.int(Wp.glow), 0.55); }
+    var scab = GP.mat('dleather'); seg(4 + 7 * g, 75, (sc ? 1.9 : 1.75) * g, scab, function (tt, s) { return s > 0.6 ? 0.8 : 0; }); seg(4 + 7 * g, 5.6 + 7 * g, (sc ? 2.1 : 1.95) * g, mt);
+    if (Wp.glow) { for (var u2 = 3; u2 < 6 + 7 * g; u2 += 1.5) { var cg = at(u2, (Math.round(u2 * 2) & 1) ? 2.4 * g : -2.4 * g); K.BL(X(cg[0]), cg[1], G.PX.int(Wp.glow), 0.4); } var cm = at(6.5 + 7 * g, 0); K.BL(X(cm[0]), cm[1], G.PX.int(Wp.glow), 0.7); K.BL(X(cm[0]) + 1, cm[1], G.PX.int(Wp.glow), 0.5); }
     void gq;
   } else if (t === 'rapier') {
     blob(0, 0, 1.2, mt); seg(1.2, 7, 0.9, mg); for (var a = 0; a < 12; a++) { var an = a / 11 * Math.PI, c2 = at(8.5 + Math.cos(an) * 2.8, Math.sin(an) * 3.4 - 1.2); K.P(X(c2[0]), c2[1], mt.R[a < 6 ? 5 : 3]); }
-    seg(7.5, 8.5, 1, mt); seg(9, 75, 0.75, mb, bladeFx);
+    seg(7.5, 8.5, 1, mt); seg(9, 75, 1.2, GP.mat('dleather')); seg(9, 10.2, 1.35, mt);
   } else if (t === 'axe' || t === 'greataxe') {
     seg(-1, 72, 1, mh); var big = t === 'greataxe' ? 1.3 : 1;
     poly([[1, 1], [11 * big, 1], [12 * big, 6 * big], [6 * big, 8 * big], [-1, 6.5 * big]], mb, 3.8);
@@ -647,43 +662,63 @@ GP.weapon = function (Wp, K, mir) {
     if (t === 'glaive') poly([[0, -1], [-4, -1.5], [-12, 0.5], [-13, 2.5], [-6, 3], [0, 1.5]], mb, 3.8);
     if (t === 'halberd') { poly([[-2, -0.6], [-8, 0], [-2, 0.6]], mb, 4); poly([[-1, 1], [6, 1], [7, 6], [3, 7], [-2, 5]], mb, 3.7); poly([[0, -1], [2, -1], [1, -4]], mb, 3); }
   } else if (t === 'bow') {
-    var E0 = [62, 1], E1 = [44, 102], bd = [E1[0] - E0[0], E1[1] - E0[1]], bl = Math.sqrt(bd[0] * bd[0] + bd[1] * bd[1]), bnx = bd[1] / bl, bny = -bd[0] / bl, bulge = /long/.test(Wp.it.id) ? 13 : 10;
+    var yB = Math.round(K.cy + 3 + (K.sy - K.cy) * 0.5), E0 = [40 + K.twAt(yB) + 7, Math.max(2, K.ty - 1)], E1 = [36, K.H + 30], bd = [E1[0] - E0[0], E1[1] - E0[1]], bl = Math.sqrt(bd[0] * bd[0] + bd[1] * bd[1]), bnx = bd[1] / bl, bny = -bd[0] / bl, bulge = /long/.test(Wp.it.id) ? 13 : 10;
     for (var q = 0; q <= 1.0001; q += 0.006) { var bx = E0[0] + bd[0] * q + bnx * Math.sin(q * Math.PI) * bulge, by = E0[1] + bd[1] * q + bny * Math.sin(q * Math.PI) * bulge; for (var o = -0.9; o <= 0.9; o += 0.6) { var xx = X(bx + bnx * o), yy = by + bny * o; K.P(xx, yy, L(mh.R, 3.4 + o * (mir ? 1 : -1) * 1.2, xx, yy, 0)); } }
     GP.seg(K, X(E0[0]), E0[1], X(E1[0]), E1[1], 0.4, function () { return 0xb8b0a0; });
   } else if (t === 'xbow') {
     seg(0, 34, 1.4, mh); var lb = at(4, -9), rb2 = at(4, 9), mid = at(2.5, 0); GP.seg(K, X(lb[0]), lb[1], X(mid[0]), mid[1], 0.9, function (x, y) { return L(mb.R, 3.6, x, y, 0); }); GP.seg(K, X(mid[0]), mid[1], X(rb2[0]), rb2[1], 0.9, function (x, y) { return L(mb.R, 3, x, y, 0); });
     var st2 = at(11, 0); GP.seg(K, X(lb[0]), lb[1], X(st2[0]), st2[1], 0.35, function () { return 0xb8b0a0; }); GP.seg(K, X(rb2[0]), rb2[1], X(st2[0]), st2[1], 0.35, function () { return 0xb8b0a0; });
   }
-  if (Wp.ex.blood) GP.blood(K, X(Math.round(at(14, 0)[0])), Math.round(at(14, 0)[1]), 5, 0.2);
-  if (Wp.glint) GP.sparkle(K, Wp.glint, [[X(Math.round(at(12, 0)[0])), Math.round(at(12, 0)[1])]]);
-  K.feat.push('g:weapon:' + t + ':' + mb.k + (mir ? ':off' : ''));
+  var ub = held ? (t === 'staff' ? 6 : -4) : sc0 > 0 ? Math.max(2, sc0 * 0.35) : 12;
+  if (Wp.ex.blood) GP.blood(K, X(Math.round(at(ub, 0)[0])), Math.round(at(ub, 0)[1]), held ? 5 : 3, 0.2);
+  if (Wp.glint) GP.sparkle(K, Wp.glint, [[X(Math.round(at(ub, 0)[0])), Math.round(at(ub, 0)[1])]]);
+  if (held) { // the hand around the shaft: bare, in a leather glove or in a gauntlet
+    var yF = Math.round(K.sy + 25), uF = (yF - ay0) / uy, cF = at(uF, 0), fx = X(cF[0]), B = K.GX && K.GX.body, hv = B && /plate|splint/.test(B.style || ''), HR = hv ? B.m1.R : B ? K.LD : K.SK;
+    for (var yy = yF - 4; yy <= yF + 4; yy++) for (var xx = Math.floor(fx - 4); xx <= fx + 4; xx++) { var ex2 = (xx + 0.5 - fx) / 3.3, ey2 = (yy + 0.5 - yF) / 3.9, rr2 = ex2 * ex2 + ey2 * ey2; if (rr2 > 1) continue;
+      var v = 3.5 - ex2 * (mir ? -1 : 1) * 0.9 - ey2 * 0.7 + (rr2 > 0.72 ? -1.1 : 0) + ((yy - yF + 4) % 2 === 1 && Math.abs(ex2) < 0.75 && yy > yF - 3 ? -0.9 : 0); K.P(xx, yy, L(HR, v, xx, yy, 0.3)); }
+    K.P(Math.round(fx + (mir ? 2 : -2)), yF - 4, HR[Math.min(HR.length - 1, 5)]); K.P(Math.round(fx + (mir ? 1 : -1)), yF - 4, HR[4]); // the thumb over the fingers
+    K.feat.push('hand');
+  }
+  K.feat.push('g:weapon:' + t + ':' + mb.k + (mir ? ':rs' : ':ls'));
 };
 
 // ---------------------------------------------------------------- in front: the shield, a dagger on the strap, a whip at the hip
+// v0.9.13: the second tincture of divided arms on a painted shield (cx, top: the shield's centre line and top; e: distance to the rim)
+GP.divIn = function (d, x, y, cx, top, e, round) {
+  var u = x + 0.5 - cx, v = y + 0.5 - (top + (round ? 15 : 14));
+  switch (d) {
+    case 'pale': return u >= 0; case 'fess': return v >= 0; case 'bend': return u - v * 0.8 > 0; case 'quarter': return (u >= 0) !== (v >= 0);
+    case 'chevron': return v > -2 - Math.abs(u) * 0.9 && v < 4 - Math.abs(u) * 0.9; case 'cross': return Math.abs(u) < 2 || Math.abs(v) < 2;
+    case 'saltire': return Math.abs(Math.abs(u) - Math.abs(v) * 0.85) < 1.6; case 'bordure': return e < 3.6; case 'chief': return y < top + 8;
+  }
+  return false;
+};
 GP.front = function (GX, K) {
-  var S = GX.shield, P = K.P, L = K.L, H = K.H, sy = K.sy;
+  var S = GX.shield, P = K.P, L = K.L, H = K.H, sy = K.sy, ls = GP.lside(GX);
   [GX.weapon, GX.shield ? null : GX.off].forEach(function (Wp, i) {
-    if (!Wp) return; var mir = i === 1;
+    if (!Wp) return; var mir = i === 1 ? !ls : ls;
+    if (GP.HELD[Wp.t]) { GP.weapon(Wp, K, mir, true); return; }
     var X = function (x) { return mir ? 79 - x : x; };
     if (Wp.t === 'dagger' || Wp.t === 'hxbow') { var x0 = 50, y0 = sy + 8; GP.seg(K, X(x0), y0, X(x0 - 5), y0 + 14, 1.3, function (x, y, tt, s) { return L(GP.mat('dleather').R, 2.6 + s * (mir ? -1 : 1), x, y, 0.3); }); GP.seg(K, X(x0 + 0.6), y0 - 1.5, X(x0 + 2), y0 - 6, 0.85, function (x, y, tt) { return L(Wp.mg.R, 3 + (Math.floor(tt * 5) % 2 ? -0.6 : 0.4), x, y, 0); }); GP.seg(K, X(x0 - 2.4), y0 - 0.8, X(x0 + 3), y0 + 1, 0.7, function (x, y) { return L(Wp.mt.R, 4, x, y, 0); }); K.P(X(x0 + 2), y0 - 7, Wp.mt.R[5]); if (Wp.glow) GP.sparkle(K, Wp.glow, [[X(x0 - 3), y0 + 10]]); K.feat.push('g:weapon:dagger:' + Wp.mb.k); }
     if (Wp.t === 'whip') { for (var r = 0; r < 3; r++) for (var a = 0; a < 40; a++) { var an = a / 40 * Math.PI * 2, x = Math.round(X(58) + Math.cos(an) * (4 + r)), y = Math.round(94 + Math.sin(an) * (3 + r * 0.6)); P(x, y, L(K.LE, 3.2 - Math.sin(an) * 1.2, x, y, 0)); } K.feat.push('g:weapon:whip'); }
     if (Wp.t === 'sling') { for (var a2 = 0; a2 < 12; a2++) P(X(56 + a2 % 3), 92 + a2, K.LE[(a2 & 1) ? 4 : 2]); K.feat.push('g:weapon:sling'); }
   });
   if (!S) return;
-  var m = S.m, rim = S.rim, cx = 10, top = sy + 12;
+  var m = S.m, rim = S.rim, cx = Math.round(Math.min(66, 40 + K.sw - 9)), top = sy + (S.round ? 10 : 7);
   var inS, rad;
   if (S.round) { var ccy = top + 15, R = 14; inS = function (x, y) { var d = Math.sqrt(Math.pow(x + 0.5 - cx, 2) + Math.pow(y + 0.5 - ccy, 2)); return d < R ? R - d : -1; }; rad = function (x, y) { return [(x + 0.5 - cx) / R, (y + 0.5 - ccy) / R]; }; }
   else { var hw = 12.5, mid = top + 15; inS = function (x, y) { var dx = Math.abs(x + 0.5 - cx), tp = top + Math.pow(dx / hw, 2) * 1.5; if (y < tp) return -1; var w = y < mid ? hw : hw * Math.sqrt(Math.max(0, 1 - Math.pow((y - mid) / 21, 2))); if (dx >= w) return -1; return Math.min(w - dx, y - tp + 0.5); }; rad = function (x, y) { return [(x + 0.5 - cx) / hw, (y - mid) / 20]; }; }
-  for (var y = top - 2; y < H; y++) for (var x = 0; x < 30; x++) {
+  var xa = cx - 16, xb = cx + 17;
+  for (var y = top - 2; y < H; y++) for (var x = xa; x < xb; x++) {
     var e = inS(x, y); if (e < 0) continue; var q = rad(x, y), v = 3.2 - q[0] * 0.9 - q[1] * 0.4;
     if (e < 1.4) { P(x, y, L(rim.R, 4 - q[0] * 1.2 + (e < 0.6 ? -1 : 0), x, y, 0.2)); continue; }
-    if (S.painted) { v += S.mw.tex(x, y) * 0.25; P(x, y, L(m.R, v, x, y, 0.35)); } else P(x, y, L(m.R, v + m.tex(x, y) * 0.8, x, y, m.d));
+    if (S.painted) { v += S.mw.tex(x, y) * 0.25; P(x, y, L((S.m2 && GP.divIn(S.div, x, y, cx, top, e, S.round) ? S.m2 : m).R, v, x, y, 0.35)); } else P(x, y, L(m.R, v + m.tex(x, y) * 0.8, x, y, m.d));
     if (!S.round && ((x + y) % 11 === 0) && e > 2 && !S.painted && m.k === 'wood') K.BL(x, y, 0x0a0806, 0.2);
   }
-  for (var y2 = top - 2; y2 < H; y2++) for (var x2 = 0; x2 < 31; x2++) if (inS(x2, y2) >= 0 && inS(x2 + 1, y2) < 0) P(x2 + 1, y2, 0x0a080c); // the shield's right edge against the body
+  for (var y2 = top - 2; y2 < H; y2++) for (var x2 = xa; x2 < xb; x2++) if (inS(x2, y2) >= 0 && inS(x2 - 1, y2) < 0) { P(x2 - 1, y2, 0x0a080c); K.BL(x2 - 2, y2, 0x0a080c, 0.45); } // the shield's left edge and its shadow on the body
   if (S.round) { for (var j = -3; j <= 3; j++) for (var i = -3; i <= 3; i++) { var rr = Math.sqrt(i * i + j * j); if (rr > 3.2) continue; P(cx + i, top + 15 + j, L(rim.R, 4.4 - (i + j) * 0.35 - (rr > 2.4 ? 1 : 0), cx + i, top + 15 + j, 0)); } if (S.ex.spikes) { P(cx, top + 14, rim.R[6]); P(cx - 1, top + 13, rim.R[6]); } }
   else { for (var k = 0; k < 4; k++) { P(cx - 9 + k * 6, top + 1, rim.R[6]); } if (S.ex.spikes) for (var j2 = -2; j2 <= 2; j2++) for (var i2 = -2; i2 <= 2; i2++) if (Math.abs(i2) + Math.abs(j2) <= 2) P(cx + 1 + i2, top + 13 + j2, rim.R[Math.abs(i2) + Math.abs(j2) === 0 ? 6 : 4 - i2]); }
-  if (S.emb) { var em = S.emb === 'sun' ? GP.mat('gold') : S.emb === 'hound' ? GP.mat('bone') : S.painted ? GP.mat('bone') : GP.mat(S.k === 'gold' ? 'black' : 'gold'); GP.glyph(K, S.emb, cx + 1, top + (S.round ? 8 : 12), S.emb === 'sun' && S.k === 'gold' ? 0xfff0b0 : em.R[5], em.R[1]); }
+  if (S.emb) { var em = S.embM ? S.embM : S.emb === 'sun' ? GP.mat('gold') : S.emb === 'hound' ? GP.mat('bone') : S.painted ? GP.mat('bone') : GP.mat(S.k === 'gold' ? 'black' : 'gold'); GP.glyph(K, S.emb, cx + 1, top + (S.round ? 8 : 12), S.emb === 'sun' && S.k === 'gold' ? 0xfff0b0 : em.R[5], em.R[1]); }
   if (S.ex.blood) GP.blood(K, cx, top + 14, 9, 0.08);
   if (S.glint) GP.sparkle(K, S.glint, [[cx - 6, top + 6], [cx + 5, top + 20]]);
   K.feat.push('g:shield:' + (S.round ? 'round' : 'heater') + ':' + (S.painted ? 'painted' : m.k));

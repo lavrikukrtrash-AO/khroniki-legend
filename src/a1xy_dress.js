@@ -82,7 +82,7 @@ G.DR.paint = function (c, a) {
 G.DR.say = function (c, a) {
   a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = a.col && a.col.cloth && G.AP.colWord ? G.AP.colWord(a, 'cloth', 'gen') + ' цвета' : G.DR.COLSAY[a.clothCol];
   var out = 'одежда: ' + s.say + (col ? ', ' + col : ''), ar = G.DR.armorItem(c);
-  if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
+  if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((ar.mname && G.N.itemName ? G.N.itemName(ar) : '') || (G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
   return out;
 };
 (function () {

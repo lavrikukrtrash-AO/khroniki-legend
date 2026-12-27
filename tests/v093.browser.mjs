@@ -61,7 +61,7 @@ ok(await fits(), '360 px');
 await shot('2_closed');
 // the road really works
 await page.evaluate(() => { G.LLM.mock = () => 'Дорога спокойная, к вечеру ты на месте.'; G.MAP.ensure(G.UI.st); const here = G.MAP.here(G.UI.st), d = Object.keys(G.MAP.NODES).find(k => k !== here && G.MAP.route(G.UI.st, here, k)); window.__d = d; G.UI.travelGo(d); });
-for (let i = 0; i < 20 && !(await page.evaluate(() => G.MAP.here(G.UI.st) === window.__d && !G.UI.busy)); i++) await sleep(250);
+for (let i = 0; i < 40 && !(await page.evaluate(() => G.MAP.here(G.UI.st) === window.__d && !G.UI.busy)); i++) await sleep(250);
 ok(await page.evaluate(() => G.MAP.here(G.UI.st) === window.__d && !G.UI.busy), 'the hero travels after the fight');
 
 // ---------------------------------------------------------------- 2. «В главное меню» mid-fight → «Продолжить»

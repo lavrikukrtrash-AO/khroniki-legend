@@ -190,7 +190,7 @@ window.addEventListener('unhandledrejection',function(ev){show((ev&&ev.reason&&(
 // a0_core: namespace, rng, dice, guarded storage, helpers
 'use strict';
 var G = (typeof G !== 'undefined') ? G : {};
-G.VERSION = '0.9.12';
+G.VERSION = '0.9.13';
 G.clone = function (o) { try { if (typeof structuredClone === 'function') return structuredClone(o); } catch (e) {} return JSON.parse(JSON.stringify(o)); };
 G.clamp = function (v, a, b) { v = Number(v); if (!isFinite(v)) v = a; return Math.max(a, Math.min(b, v)); };
 G.pick = function (rng, arr) { return arr[Math.floor(rng() * arr.length)]; };
@@ -880,7 +880,7 @@ G.DR.paint = function (c, a) {
 G.DR.say = function (c, a) {
   a = a || G.AP.norm(c.look, G.GN.of(c)); var id = G.DR.cur(c, a), s = G.DR.BY[id] || G.DR.BY[G.DR.autoStyle(c)], col = a.col && a.col.cloth && G.AP.colWord ? G.AP.colWord(a, 'cloth', 'gen') + ' цвета' : G.DR.COLSAY[a.clothCol];
   var out = 'одежда: ' + s.say + (col ? ', ' + col : ''), ar = G.DR.armorItem(c);
-  if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
+  if (ar) out += (a.armorVis === 'hide' ? '; под одеждой и плащом скрыт доспех (со стороны не видно): ' : '; поверх надет доспех: ') + String((ar.mname && G.N.itemName ? G.N.itemName(ar) : '') || (G.R.ITEMS[ar.id] || {}).name || 'доспех').toLowerCase();
   return out;
 };
 (function () {
@@ -1132,8 +1132,8 @@ G.AP.paint = function (c, opts) {
       feat.push('tail');
     }
   };
-  if (GX) G.GP.back(GX, K);
   drawBack();
+  if (GX) G.GP.back(GX, K); // v0.9.13: over the hair that falls behind the back, under the body and the locks in front
 
   // ======== 4. body: neck, shoulders, clothes (outfit layers in G.NP.pxBody / armour below), skin in the neckline
   var neckT = drag ? 'crew' : ({ robe: 'wrap', plate: 'gorget', chain: 'crew', leather: 'v', tunic: 'v' })[arm] || 'v', vd = ({ v: 13, wrap: 9, crew: 3, gorget: 0 })[neckT];
@@ -10566,7 +10566,7 @@ GP.WTYPE = { dagger: 'dagger', silver_dagger: 'dagger', plus1_dagger: 'dagger', 
   greatsword: 'great', rapier: 'rapier', scimitar: 'scimitar', handaxe: 'axe', battleaxe: 'axe', greataxe: 'greataxe', mace: 'mace', plus1_mace: 'mace', morningstar: 'star', flail: 'flail', warhammer: 'hammer',
   light_hammer: 'lhammer', maul: 'maul', war_pick: 'pick', club: 'club', greatclub: 'gclub', quarterstaff: 'staff', spear: 'spear', javelin: 'spear', trident: 'trident', glaive: 'glaive', halberd: 'halberd',
   shortbow: 'bow', longbow: 'bow', plus1_bow: 'bow', plus2_longbow: 'bow', light_crossbow: 'xbow', heavy_crossbow: 'xbow', hand_crossbow: 'hxbow', whip: 'whip', sling: 'sling', dart: 'dart', sickle: 'sickle' };
-GP.WRU = { dagger: 'кинжал на перевязи', sword: 'меч за спиной', great: 'двуручный меч за спиной', rapier: 'рапира за спиной', scimitar: 'скимитар за спиной', axe: 'топор за спиной', greataxe: 'секира за спиной', mace: 'булава за спиной', star: 'моргенштерн за спиной', flail: 'цеп за спиной', hammer: 'боевой молот за спиной', lhammer: 'молот за спиной', maul: 'кувалда за спиной', pick: 'кирка за спиной', club: 'дубина за спиной', gclub: 'палица за спиной', staff: 'посох за спиной', spear: 'копьё за спиной', trident: 'трезубец за спиной', glaive: 'глефа за спиной', halberd: 'алебарда за спиной', bow: 'лук за спиной', xbow: 'арбалет за спиной', hxbow: 'ручной арбалет за спиной', whip: 'кнут на поясе', sling: 'праща на поясе', dart: 'дротики', sickle: 'серп за спиной' };
+GP.WRU = { dagger: 'кинжал на перевязи', sword: 'меч за спиной', great: 'двуручный меч за спиной', rapier: 'рапира за спиной', scimitar: 'скимитар за спиной', axe: 'топор за спиной', greataxe: 'секира за спиной', mace: 'булава за спиной', star: 'моргенштерн за спиной', flail: 'цеп за спиной', hammer: 'боевой молот за спиной', lhammer: 'молот за спиной', maul: 'кувалда за спиной', pick: 'кирка за спиной', club: 'дубина за спиной', gclub: 'палица за спиной', staff: 'посох в руке', spear: 'копьё в руке', trident: 'трезубец в руке', glaive: 'глефа в руке', halberd: 'алебарда в руке', bow: 'лук за спиной', xbow: 'арбалет за спиной', hxbow: 'ручной арбалет за спиной', whip: 'кнут на поясе', sling: 'праща на поясе', dart: 'дротики', sickle: 'серп за спиной' };
 GP.weaponSpec = function (it) {
   var R = GP.readIt(it), t = GP.WTYPE[it.id] || (/bow/.test(it.id) ? 'bow' : /axe/.test(it.id) ? 'axe' : /mace|hammer/.test(it.id) ? 'mace' : /dagger|knife/.test(it.id) ? 'dagger' : 'sword');
   var wood = ['staff', 'club', 'gclub', 'bow'].indexOf(t) >= 0, hk = GP.hardK(R.base, R.col, wood ? 'wood' : 'steel'), k = hk.k; R.col = hk.col;
@@ -10687,6 +10687,7 @@ GP.body = function (GX, K) {
   if (st !== 'plate') belt(98);
   // emblems, skulls, spikes, chains, gems, runes, blood, ribs
   var ec = mt || (B.trim ? GP.mat(B.trim) : GP.mat(B.emblem === 'sun' ? 'gold' : st === 'padded' || GP.soft(m1.k) ? 'bone' : 'silver'));
+  if (B.embM) ec = B.embM; // v0.9.13: an emblem in its own tincture (the court's arms)
   if (B.emblem) GP.glyph(K, B.emblem, 40, y0 + 14, ec.R[5], ec.R[1]);
   if (B.ex.skulls && pauld) [-1, 1].forEach(function (s) { GP.glyph(K, 'skull', 40 + s * (K.sw - 4.5), sy, GP.mat('bone').R[5], 0x0c0a0c); });
   if (B.ex.spikes) K.feat.push('spikes');
@@ -10711,8 +10712,8 @@ GP.blood = function (K, cx, cy, r, p) { for (var y = cy - r; y <= cy + r; y++) f
 GP.cloak = function (GX, K) {
   var P = K.P, L = K.L, tw = K.twAt, cr = K.crease, sy = K.sy, y0 = K.y0, cy = K.cy, H = K.H, nw = K.nw;
   // the baldric of a weapon on the back, from the right shoulder down to the left hip
-  var wb = GX.weapon && ['dagger', 'whip', 'sling', 'dart', 'hxbow'].indexOf(GX.weapon.t) < 0;
-  if (wb) for (var t = 0; t <= 46; t++) { var bx = 53 - t * 0.62, by = sy - 3 + t; for (var o = 0; o < 3; o++) { var xx = Math.round(bx + o - 1), yy = Math.round(by); if (Math.abs(xx + 0.5 - 40) >= tw(yy) || yy < K.neckLine(xx + 0.5 - 40)) continue; P(xx, yy, L(K.LD, o === 0 ? 3.6 : o === 1 ? 2.4 : 1.2, xx, yy, 0)); } if (t === 20) { P(Math.round(bx), Math.round(by), K.ME[5]); P(Math.round(bx) + 1, Math.round(by), K.ME[4]); P(Math.round(bx), Math.round(by) + 1, K.ME[2]); } }
+  var wb = GX.weapon && ['dagger', 'whip', 'sling', 'dart', 'hxbow'].indexOf(GX.weapon.t) < 0 && !GP.HELD[GX.weapon.t], ls = GP.lside(GX), MX = function (x) { return ls ? 79 - x : x; };
+  if (wb) for (var t = 0; t <= 46; t++) { var bx = 53 - t * 0.62, by = sy - 3 + t; for (var o = 0; o < 3; o++) { var xx = MX(Math.round(bx + o - 1)), yy = Math.round(by); if (Math.abs(xx + 0.5 - 40) >= tw(yy) || yy < K.neckLine(xx + 0.5 - 40)) continue; P(xx, yy, L(K.LD, o === 0 ? 3.6 : o === 1 ? 2.4 : 1.2, xx, yy, 0)); } if (t === 20) { P(MX(Math.round(bx)), Math.round(by), K.ME[5]); P(MX(Math.round(bx) + 1), Math.round(by), K.ME[4]); P(MX(Math.round(bx)), Math.round(by) + 1, K.ME[2]); } }
   if (wb) K.feat.push('strap');
   var C = GX.cloak; if (!C) return; var m = C.m, shadow = C.id === 'cloak_shadow', ash = C.id === 'cloak_ash', fur = m.t === 'fur';
   var inner = function (y) { return y < y0 ? nw + 1.5 : Math.min(cr - 1.5, nw + 2.5 + (y - y0) * 0.75); };
@@ -10888,16 +10889,32 @@ GP.face = function (F, K) {
 };
 
 // ---------------------------------------------------------------- the weapon slung on the back (drawn before the hair and the body)
+// v0.9.13: where things sit. A weapon on the back comes out from behind the shoulder by the neck: only the hilt (or the head of an axe,
+// a mace, a hammer) and the mouth of the scabbard show above it, the top leaning out. The main weapon goes over the hero's right
+// shoulder (the viewer's left) — a bow and a crossbow over the left one, the quiver over the right; a second weapon crosswise. A staff,
+// a spear and the polearms are held upright in the hand at the hero's right side. The shield is on the left forearm (the viewer's
+// right), in front of the body, whole in the frame.
+GP.HELD = { staff: 1, spear: 1, trident: 1, glaive: 1, halberd: 1 };
+GP.lside = function (GX) { var t = GX && GX.weapon && GX.weapon.t; return !(t === 'bow' || t === 'xbow'); };
 GP.back = function (GX, K) {
-  if (GX.weapon) GP.weapon(GX.weapon, K, false);
-  if (GX.off && !GX.shield) GP.weapon(GX.off, K, true);
+  var ls = GP.lside(GX);
+  if (GX.weapon) GP.weapon(GX.weapon, K, ls);
+  if (GX.off && !GX.shield) GP.weapon(GX.off, K, !ls);
   if (GX.quiver) { var F = GP.mat('feather', 'white'); for (var a = 0; a < 3; a++) { var x0 = 15 + a * 3, y0 = 52; GP.seg(K, x0, y0, x0 + 4, y0 - 15, 0.6, function (x, y) { return K.L(GP.mat('wood').R, 3.2, x, y, 0); }); for (var f = 0; f < 3; f++) { K.P(x0 + 4, y0 - 16 - f, F.R[5 - f]); K.P(x0 + 5, y0 - 15 - f, F.R[3]); } } K.feat.push('quiver'); }
 };
-GP.weapon = function (Wp, K, mir) {
+GP.VIS = { sword: 14, great: 17.5, scimitar: 14, sickle: 13, rapier: 12, axe: 15, greataxe: 19, mace: 11, star: 11.5, flail: 15, hammer: 13, lhammer: 11.5, maul: 15.5, pick: 13, club: 13, gclub: 15, xbow: 12 };
+GP.weapon = function (Wp, K, mir, held) {
   var t = Wp.t; if (t === 'dagger' || t === 'whip' || t === 'sling' || t === 'dart' || t === 'hxbow') return; // these hang at the front
+  if (!held !== !GP.HELD[t]) return; // a staff, a spear, a polearm: in the hand, drawn in front (GP.front)
   var X = function (x) { return mir ? 79 - x : x; }, mb = Wp.mb, mh = Wp.mh, mg = Wp.mg, mt = Wp.mt, L = K.L;
-  var long = ['spear', 'trident', 'glaive', 'halberd', 'staff'].indexOf(t) >= 0;
-  var ax0 = long ? 64 : 68, ay0 = long ? 15 : 5, ax1 = 48, ay1 = 78, dx = ax1 - ax0, dy = ay1 - ay0, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, nx = uy, ny = -ux;
+  var ax0, ay0, ax1, ay1, sc0 = 0;
+  if (held) { // upright, a little out at the top, in front of the hero's shoulder
+    var xs = 40 + K.sw - 5; ax1 = xs; ay1 = K.H + 4; ay0 = K.ty + 7; ax0 = xs + (ay1 - ay0) * 0.05;
+  } else { // out from behind the shoulder by the neck, leaning out ~22°
+    var yE = Math.round(K.cy + 3 + (K.sy - K.cy) * 0.72), xE = 40 + K.twAt(yE) - 3, th = 26 * Math.PI / 180, vis = GP.VIS[t] || 14;
+    ax0 = xE + Math.sin(th) * vis; ay0 = yE - Math.cos(th) * vis; ax1 = ax0 - Math.sin(th) * 90; ay1 = ay0 + Math.cos(th) * 90; sc0 = vis;
+  }
+  var dx = ax1 - ax0, dy = ay1 - ay0, len = Math.sqrt(dx * dx + dy * dy), ux = dx / len, uy = dy / len, nx = uy, ny = -ux;
   var at = function (u, p) { return [ax0 + ux * u + nx * p, ay0 + uy * u + ny * p]; };
   var seg = function (u0, u1, r, m, fn) { var a = at(u0, 0), b = at(u1, 0); GP.seg(K, X(a[0]), a[1], X(b[0]), b[1], r, function (x, y, tt, s) { if (mir) s = -s; var v = 3.1 + s * 1.1 + (fn ? fn(tt, s, x, y) : 0); return L(m.R, v + m.tex(x, y) * 0.5, x, y, m.d); }); };
   var blob = function (u, p, r, m, fn) { var c = at(u, p), cx = X(c[0]); for (var y = Math.floor(c[1] - r - 1); y <= c[1] + r + 1; y++) for (var x = Math.floor(cx - r - 1); x <= cx + r + 1; x++) { var ddx = x + 0.5 - cx, ddy = y + 0.5 - c[1], rr = Math.sqrt(ddx * ddx + ddy * ddy); if (rr > r) continue; K.P(x, y, L(m.R, 3.4 - (ddx + ddy) / (r + 0.5) * 1.1 + (fn ? fn(ddx, ddy, rr) : 0), x, y, 0.3)); } };
@@ -10905,18 +10922,16 @@ GP.weapon = function (Wp, K, mir) {
     var P2 = pts.map(function (q) { var c = at(q[0], q[1]); return [X(c[0]), c[1]]; }), mnx = 1e9, mxx = -1e9, mny = 1e9, mxy = -1e9; P2.forEach(function (q) { mnx = Math.min(mnx, q[0]); mxx = Math.max(mxx, q[0]); mny = Math.min(mny, q[1]); mxy = Math.max(mxy, q[1]); });
     for (var y = Math.floor(mny); y <= mxy; y++) for (var x = Math.floor(mnx); x <= mxx; x++) { var px = x + 0.5, py = y + 0.5, inside = false; for (var i = 0, j = P2.length - 1; i < P2.length; j = i++) { var xi = P2[i][0], yi = P2[i][1], xj = P2[j][0], yj = P2[j][1]; if (((yi > py) !== (yj > py)) && (px < (xj - xi) * (py - yi) / (yj - yi) + xi)) inside = !inside; } if (inside) K.P(x, y, L(m.R, (lit || 3.4) - (x - mnx) / Math.max(1, mxx - mnx) * 1.4 + m.tex(x, y) * 0.5, x, y, 0.3)); }
   };
-  var bladeFx = function (tt, s) { return Math.abs(s) < 0.3 ? -0.8 : s > 0.6 ? 1.2 : 0; };
   if (t === 'sword' || t === 'great' || t === 'scimitar' || t === 'sickle') {
     var g = t === 'great' ? 1.35 : 1, sc = t === 'scimitar' || t === 'sickle';
     blob(0, 0, 1.6 * g, mt); seg(1.5, 2 + 7 * g, 1.05, mg, function (tt) { return Math.floor(tt * 9) % 2 ? -0.7 : 0.3; });
     seg(2.5 + 7 * g, 3.5 + 7 * g, 0.9, mt); var gq = at(3 + 7 * g, 0); GP.seg(K, X(at(3 + 7 * g, -4.5 * g)[0]), at(3 + 7 * g, -4.5 * g)[1], X(at(3 + 7 * g, 4.5 * g)[0]), at(3 + 7 * g, 4.5 * g)[1], 0.85, function (x, y, tt) { return L(mt.R, 4 - tt * 1.6, x, y, 0); });
-    if (sc) { for (var u = 4 + 7 * g; u < 70; u += 0.5) { var c = at(u, Math.pow((u - 10) / 18, 2) * 1.6); for (var p = -1.4; p <= 1.4; p += 0.7) { var cc = [c[0] + nx * p, c[1] + ny * p]; K.P(X(cc[0]), cc[1], L(mb.R, 3.2 - p * (mir ? -1 : 1) + mb.tex(cc[0] | 0, cc[1] | 0) * 0.5, cc[0], cc[1], 0.2)); } } }
-    else seg(4 + 7 * g, 75, 1.6 * g, mb, bladeFx);
-    if (Wp.glow) for (var u2 = 6 + 7 * g; u2 < 40; u2 += 2) { var cg = at(u2, (u2 & 2) ? 2.6 : -2.6); K.BL(X(cg[0]), cg[1], G.PX.int(Wp.glow), 0.55); }
+    var scab = GP.mat('dleather'); seg(4 + 7 * g, 75, (sc ? 1.9 : 1.75) * g, scab, function (tt, s) { return s > 0.6 ? 0.8 : 0; }); seg(4 + 7 * g, 5.6 + 7 * g, (sc ? 2.1 : 1.95) * g, mt);
+    if (Wp.glow) { for (var u2 = 3; u2 < 6 + 7 * g; u2 += 1.5) { var cg = at(u2, (Math.round(u2 * 2) & 1) ? 2.4 * g : -2.4 * g); K.BL(X(cg[0]), cg[1], G.PX.int(Wp.glow), 0.4); } var cm = at(6.5 + 7 * g, 0); K.BL(X(cm[0]), cm[1], G.PX.int(Wp.glow), 0.7); K.BL(X(cm[0]) + 1, cm[1], G.PX.int(Wp.glow), 0.5); }
     void gq;
   } else if (t === 'rapier') {
     blob(0, 0, 1.2, mt); seg(1.2, 7, 0.9, mg); for (var a = 0; a < 12; a++) { var an = a / 11 * Math.PI, c2 = at(8.5 + Math.cos(an) * 2.8, Math.sin(an) * 3.4 - 1.2); K.P(X(c2[0]), c2[1], mt.R[a < 6 ? 5 : 3]); }
-    seg(7.5, 8.5, 1, mt); seg(9, 75, 0.75, mb, bladeFx);
+    seg(7.5, 8.5, 1, mt); seg(9, 75, 1.2, GP.mat('dleather')); seg(9, 10.2, 1.35, mt);
   } else if (t === 'axe' || t === 'greataxe') {
     seg(-1, 72, 1, mh); var big = t === 'greataxe' ? 1.3 : 1;
     poly([[1, 1], [11 * big, 1], [12 * big, 6 * big], [6 * big, 8 * big], [-1, 6.5 * big]], mb, 3.8);
@@ -10943,43 +10958,63 @@ GP.weapon = function (Wp, K, mir) {
     if (t === 'glaive') poly([[0, -1], [-4, -1.5], [-12, 0.5], [-13, 2.5], [-6, 3], [0, 1.5]], mb, 3.8);
     if (t === 'halberd') { poly([[-2, -0.6], [-8, 0], [-2, 0.6]], mb, 4); poly([[-1, 1], [6, 1], [7, 6], [3, 7], [-2, 5]], mb, 3.7); poly([[0, -1], [2, -1], [1, -4]], mb, 3); }
   } else if (t === 'bow') {
-    var E0 = [62, 1], E1 = [44, 102], bd = [E1[0] - E0[0], E1[1] - E0[1]], bl = Math.sqrt(bd[0] * bd[0] + bd[1] * bd[1]), bnx = bd[1] / bl, bny = -bd[0] / bl, bulge = /long/.test(Wp.it.id) ? 13 : 10;
+    var yB = Math.round(K.cy + 3 + (K.sy - K.cy) * 0.5), E0 = [40 + K.twAt(yB) + 7, Math.max(2, K.ty - 1)], E1 = [36, K.H + 30], bd = [E1[0] - E0[0], E1[1] - E0[1]], bl = Math.sqrt(bd[0] * bd[0] + bd[1] * bd[1]), bnx = bd[1] / bl, bny = -bd[0] / bl, bulge = /long/.test(Wp.it.id) ? 13 : 10;
     for (var q = 0; q <= 1.0001; q += 0.006) { var bx = E0[0] + bd[0] * q + bnx * Math.sin(q * Math.PI) * bulge, by = E0[1] + bd[1] * q + bny * Math.sin(q * Math.PI) * bulge; for (var o = -0.9; o <= 0.9; o += 0.6) { var xx = X(bx + bnx * o), yy = by + bny * o; K.P(xx, yy, L(mh.R, 3.4 + o * (mir ? 1 : -1) * 1.2, xx, yy, 0)); } }
     GP.seg(K, X(E0[0]), E0[1], X(E1[0]), E1[1], 0.4, function () { return 0xb8b0a0; });
   } else if (t === 'xbow') {
     seg(0, 34, 1.4, mh); var lb = at(4, -9), rb2 = at(4, 9), mid = at(2.5, 0); GP.seg(K, X(lb[0]), lb[1], X(mid[0]), mid[1], 0.9, function (x, y) { return L(mb.R, 3.6, x, y, 0); }); GP.seg(K, X(mid[0]), mid[1], X(rb2[0]), rb2[1], 0.9, function (x, y) { return L(mb.R, 3, x, y, 0); });
     var st2 = at(11, 0); GP.seg(K, X(lb[0]), lb[1], X(st2[0]), st2[1], 0.35, function () { return 0xb8b0a0; }); GP.seg(K, X(rb2[0]), rb2[1], X(st2[0]), st2[1], 0.35, function () { return 0xb8b0a0; });
   }
-  if (Wp.ex.blood) GP.blood(K, X(Math.round(at(14, 0)[0])), Math.round(at(14, 0)[1]), 5, 0.2);
-  if (Wp.glint) GP.sparkle(K, Wp.glint, [[X(Math.round(at(12, 0)[0])), Math.round(at(12, 0)[1])]]);
-  K.feat.push('g:weapon:' + t + ':' + mb.k + (mir ? ':off' : ''));
+  var ub = held ? (t === 'staff' ? 6 : -4) : sc0 > 0 ? Math.max(2, sc0 * 0.35) : 12;
+  if (Wp.ex.blood) GP.blood(K, X(Math.round(at(ub, 0)[0])), Math.round(at(ub, 0)[1]), held ? 5 : 3, 0.2);
+  if (Wp.glint) GP.sparkle(K, Wp.glint, [[X(Math.round(at(ub, 0)[0])), Math.round(at(ub, 0)[1])]]);
+  if (held) { // the hand around the shaft: bare, in a leather glove or in a gauntlet
+    var yF = Math.round(K.sy + 25), uF = (yF - ay0) / uy, cF = at(uF, 0), fx = X(cF[0]), B = K.GX && K.GX.body, hv = B && /plate|splint/.test(B.style || ''), HR = hv ? B.m1.R : B ? K.LD : K.SK;
+    for (var yy = yF - 4; yy <= yF + 4; yy++) for (var xx = Math.floor(fx - 4); xx <= fx + 4; xx++) { var ex2 = (xx + 0.5 - fx) / 3.3, ey2 = (yy + 0.5 - yF) / 3.9, rr2 = ex2 * ex2 + ey2 * ey2; if (rr2 > 1) continue;
+      var v = 3.5 - ex2 * (mir ? -1 : 1) * 0.9 - ey2 * 0.7 + (rr2 > 0.72 ? -1.1 : 0) + ((yy - yF + 4) % 2 === 1 && Math.abs(ex2) < 0.75 && yy > yF - 3 ? -0.9 : 0); K.P(xx, yy, L(HR, v, xx, yy, 0.3)); }
+    K.P(Math.round(fx + (mir ? 2 : -2)), yF - 4, HR[Math.min(HR.length - 1, 5)]); K.P(Math.round(fx + (mir ? 1 : -1)), yF - 4, HR[4]); // the thumb over the fingers
+    K.feat.push('hand');
+  }
+  K.feat.push('g:weapon:' + t + ':' + mb.k + (mir ? ':rs' : ':ls'));
 };
 
 // ---------------------------------------------------------------- in front: the shield, a dagger on the strap, a whip at the hip
+// v0.9.13: the second tincture of divided arms on a painted shield (cx, top: the shield's centre line and top; e: distance to the rim)
+GP.divIn = function (d, x, y, cx, top, e, round) {
+  var u = x + 0.5 - cx, v = y + 0.5 - (top + (round ? 15 : 14));
+  switch (d) {
+    case 'pale': return u >= 0; case 'fess': return v >= 0; case 'bend': return u - v * 0.8 > 0; case 'quarter': return (u >= 0) !== (v >= 0);
+    case 'chevron': return v > -2 - Math.abs(u) * 0.9 && v < 4 - Math.abs(u) * 0.9; case 'cross': return Math.abs(u) < 2 || Math.abs(v) < 2;
+    case 'saltire': return Math.abs(Math.abs(u) - Math.abs(v) * 0.85) < 1.6; case 'bordure': return e < 3.6; case 'chief': return y < top + 8;
+  }
+  return false;
+};
 GP.front = function (GX, K) {
-  var S = GX.shield, P = K.P, L = K.L, H = K.H, sy = K.sy;
+  var S = GX.shield, P = K.P, L = K.L, H = K.H, sy = K.sy, ls = GP.lside(GX);
   [GX.weapon, GX.shield ? null : GX.off].forEach(function (Wp, i) {
-    if (!Wp) return; var mir = i === 1;
+    if (!Wp) return; var mir = i === 1 ? !ls : ls;
+    if (GP.HELD[Wp.t]) { GP.weapon(Wp, K, mir, true); return; }
     var X = function (x) { return mir ? 79 - x : x; };
     if (Wp.t === 'dagger' || Wp.t === 'hxbow') { var x0 = 50, y0 = sy + 8; GP.seg(K, X(x0), y0, X(x0 - 5), y0 + 14, 1.3, function (x, y, tt, s) { return L(GP.mat('dleather').R, 2.6 + s * (mir ? -1 : 1), x, y, 0.3); }); GP.seg(K, X(x0 + 0.6), y0 - 1.5, X(x0 + 2), y0 - 6, 0.85, function (x, y, tt) { return L(Wp.mg.R, 3 + (Math.floor(tt * 5) % 2 ? -0.6 : 0.4), x, y, 0); }); GP.seg(K, X(x0 - 2.4), y0 - 0.8, X(x0 + 3), y0 + 1, 0.7, function (x, y) { return L(Wp.mt.R, 4, x, y, 0); }); K.P(X(x0 + 2), y0 - 7, Wp.mt.R[5]); if (Wp.glow) GP.sparkle(K, Wp.glow, [[X(x0 - 3), y0 + 10]]); K.feat.push('g:weapon:dagger:' + Wp.mb.k); }
     if (Wp.t === 'whip') { for (var r = 0; r < 3; r++) for (var a = 0; a < 40; a++) { var an = a / 40 * Math.PI * 2, x = Math.round(X(58) + Math.cos(an) * (4 + r)), y = Math.round(94 + Math.sin(an) * (3 + r * 0.6)); P(x, y, L(K.LE, 3.2 - Math.sin(an) * 1.2, x, y, 0)); } K.feat.push('g:weapon:whip'); }
     if (Wp.t === 'sling') { for (var a2 = 0; a2 < 12; a2++) P(X(56 + a2 % 3), 92 + a2, K.LE[(a2 & 1) ? 4 : 2]); K.feat.push('g:weapon:sling'); }
   });
   if (!S) return;
-  var m = S.m, rim = S.rim, cx = 10, top = sy + 12;
+  var m = S.m, rim = S.rim, cx = Math.round(Math.min(66, 40 + K.sw - 9)), top = sy + (S.round ? 10 : 7);
   var inS, rad;
   if (S.round) { var ccy = top + 15, R = 14; inS = function (x, y) { var d = Math.sqrt(Math.pow(x + 0.5 - cx, 2) + Math.pow(y + 0.5 - ccy, 2)); return d < R ? R - d : -1; }; rad = function (x, y) { return [(x + 0.5 - cx) / R, (y + 0.5 - ccy) / R]; }; }
   else { var hw = 12.5, mid = top + 15; inS = function (x, y) { var dx = Math.abs(x + 0.5 - cx), tp = top + Math.pow(dx / hw, 2) * 1.5; if (y < tp) return -1; var w = y < mid ? hw : hw * Math.sqrt(Math.max(0, 1 - Math.pow((y - mid) / 21, 2))); if (dx >= w) return -1; return Math.min(w - dx, y - tp + 0.5); }; rad = function (x, y) { return [(x + 0.5 - cx) / hw, (y - mid) / 20]; }; }
-  for (var y = top - 2; y < H; y++) for (var x = 0; x < 30; x++) {
+  var xa = cx - 16, xb = cx + 17;
+  for (var y = top - 2; y < H; y++) for (var x = xa; x < xb; x++) {
     var e = inS(x, y); if (e < 0) continue; var q = rad(x, y), v = 3.2 - q[0] * 0.9 - q[1] * 0.4;
     if (e < 1.4) { P(x, y, L(rim.R, 4 - q[0] * 1.2 + (e < 0.6 ? -1 : 0), x, y, 0.2)); continue; }
-    if (S.painted) { v += S.mw.tex(x, y) * 0.25; P(x, y, L(m.R, v, x, y, 0.35)); } else P(x, y, L(m.R, v + m.tex(x, y) * 0.8, x, y, m.d));
+    if (S.painted) { v += S.mw.tex(x, y) * 0.25; P(x, y, L((S.m2 && GP.divIn(S.div, x, y, cx, top, e, S.round) ? S.m2 : m).R, v, x, y, 0.35)); } else P(x, y, L(m.R, v + m.tex(x, y) * 0.8, x, y, m.d));
     if (!S.round && ((x + y) % 11 === 0) && e > 2 && !S.painted && m.k === 'wood') K.BL(x, y, 0x0a0806, 0.2);
   }
-  for (var y2 = top - 2; y2 < H; y2++) for (var x2 = 0; x2 < 31; x2++) if (inS(x2, y2) >= 0 && inS(x2 + 1, y2) < 0) P(x2 + 1, y2, 0x0a080c); // the shield's right edge against the body
+  for (var y2 = top - 2; y2 < H; y2++) for (var x2 = xa; x2 < xb; x2++) if (inS(x2, y2) >= 0 && inS(x2 - 1, y2) < 0) { P(x2 - 1, y2, 0x0a080c); K.BL(x2 - 2, y2, 0x0a080c, 0.45); } // the shield's left edge and its shadow on the body
   if (S.round) { for (var j = -3; j <= 3; j++) for (var i = -3; i <= 3; i++) { var rr = Math.sqrt(i * i + j * j); if (rr > 3.2) continue; P(cx + i, top + 15 + j, L(rim.R, 4.4 - (i + j) * 0.35 - (rr > 2.4 ? 1 : 0), cx + i, top + 15 + j, 0)); } if (S.ex.spikes) { P(cx, top + 14, rim.R[6]); P(cx - 1, top + 13, rim.R[6]); } }
   else { for (var k = 0; k < 4; k++) { P(cx - 9 + k * 6, top + 1, rim.R[6]); } if (S.ex.spikes) for (var j2 = -2; j2 <= 2; j2++) for (var i2 = -2; i2 <= 2; i2++) if (Math.abs(i2) + Math.abs(j2) <= 2) P(cx + 1 + i2, top + 13 + j2, rim.R[Math.abs(i2) + Math.abs(j2) === 0 ? 6 : 4 - i2]); }
-  if (S.emb) { var em = S.emb === 'sun' ? GP.mat('gold') : S.emb === 'hound' ? GP.mat('bone') : S.painted ? GP.mat('bone') : GP.mat(S.k === 'gold' ? 'black' : 'gold'); GP.glyph(K, S.emb, cx + 1, top + (S.round ? 8 : 12), S.emb === 'sun' && S.k === 'gold' ? 0xfff0b0 : em.R[5], em.R[1]); }
+  if (S.emb) { var em = S.embM ? S.embM : S.emb === 'sun' ? GP.mat('gold') : S.emb === 'hound' ? GP.mat('bone') : S.painted ? GP.mat('bone') : GP.mat(S.k === 'gold' ? 'black' : 'gold'); GP.glyph(K, S.emb, cx + 1, top + (S.round ? 8 : 12), S.emb === 'sun' && S.k === 'gold' ? 0xfff0b0 : em.R[5], em.R[1]); }
   if (S.ex.blood) GP.blood(K, cx, top + 14, 9, 0.08);
   if (S.glint) GP.sparkle(K, S.glint, [[cx - 6, top + 6], [cx + 5, top + 20]]);
   K.feat.push('g:shield:' + (S.round ? 'round' : 'heater') + ':' + (S.painted ? 'painted' : m.k));
@@ -15579,18 +15614,20 @@ LD.force = function (st, k) { var p = RL.power(st), c = st.pc || {}; if (G.MAP.h
 LD.defense = function (st, k) {
   var N = G.MAP.NODES[k]; if (!N) return 99; var t = LD.T(k), d = LD.BASE[t] + 2 * (N.danger || 0) + (k === LD.CAPITAL ? 20 : 0), lo = LD.lord(st, k);
   if (LD.strong(lo)) d += Math.round(FW.str(st, lo.id) * LD.W[t]);
-  return d;
+  return d + LD.fx(st, k, 'def');
 };
+// v0.9.13: what the place's buildings and its way of life add (LD.fx is replaced by the growth module): def, hold, tax, ord, riot, rec, raid
+LD.fx = function () { return 0; };
 LD.odds = function (P, D) { P = Math.max(0, P); D = Math.max(1, D); return G.clamp(P * P / (P * P + D * D), 0.03, 0.97); };
 LD.pct = function (st, k) { return Math.round(100 * LD.odds(LD.force(st, k), LD.defense(st, k))); };
 LD.campaign = function (st, k) { return 3 + Math.ceil(LD.defense(st, k) / 3); };
 // the court's hold on one of its lands against a raid
 LD.hold = function (st, k) {
   var n = Math.max(1, LD.count(st)), gv = RL.holder(st, 'land.' + k + '.gov'), c = st.pc || {};
-  return Math.floor(RL.power(st) * 0.7 / Math.sqrt(n)) + Math.ceil(LD.BASE[LD.T(k)] / 2) + (gv ? 1 + gv.comp : 0) + (G.MAP.here(st) === k ? 2 * Math.max(1, c.lvl || 1) : 0);
+  return Math.floor(RL.power(st) * 0.7 / Math.sqrt(n)) + Math.ceil(LD.BASE[LD.T(k)] / 2) + (gv ? 1 + gv.comp : 0) + (G.MAP.here(st) === k ? 2 * Math.max(1, c.lvl || 1) : 0) + LD.fx(st, k, 'hold');
 };
 LD.tax = function (st, k) {
-  var x = LD.get(st, k); if (!x) return 0; var t = LD.TAX[LD.T(k)], gv = RL.holder(st, 'land.' + k + '.gov'); if (!t) return 0;
+  var x = LD.get(st, k); if (!x) return 0; var t = LD.TAX[LD.T(k)] + LD.fx(st, k, 'tax'), gv = RL.holder(st, 'land.' + k + '.gov'); if (!t) return 0;
   if (LD.settled(k)) { if (x.ord <= 2) return 0; if (x.ord <= 4) t = Math.floor(t / 2); }
   return t + (gv && gv.comp >= 2 ? 1 : 0);
 };
@@ -15693,19 +15730,21 @@ LD.dayPass = function (st, d, ch) {
     var x = L.own[k]; if (!x) return; var t = LD.T(k), set = LD.settled(k), gv = RL.holder(st, 'land.' + k + '.gov');
     var tax = LD.tax(st, k); if (tax) R.gold += tax;
     if (set) {
-      if (gv) { if (gv.loy <= 2) { if (d % 3 === 0) x.ord = Math.max(0, x.ord - 1); } else if (d % Math.max(2, 4 - gv.comp) === 0 && x.ord < 6 + gv.comp) x.ord++; }
+      var oc = LD.fx(st, k, 'ord');
+      if (gv) { if (gv.loy <= 2) { if (d % 3 === 0) x.ord = Math.max(0, x.ord - 1); } else if (d % Math.max(2, 4 - gv.comp) === 0 && x.ord < Math.min(10, 6 + gv.comp + oc)) x.ord++; }
       else if (d % 4 === 0 && x.ord > 0) x.ord--;
-      if (here === k && d % 2 === 0 && x.ord < 7) x.ord++;
+      if (here === k && d % 2 === 0 && x.ord < Math.min(10, 7 + oc)) x.ord++;
       if (R.order <= 2 && d % 5 === 0 && x.ord > 0) x.ord--;
       if (x.ord >= 6 && d % 5 === 0 && R.members < RL.cap(st)) R.members++;
-      if (x.ord <= 2 && d % 3 === 0 && LD.rnd(st, d, 'riot|' + k) < 0.45 - 0.1 * x.ord) {
+      if (x.ord >= 5 && LD.fx(st, k, 'rec') && d % 4 === 2 && R.members < RL.cap(st)) R.members++;
+      if (x.ord <= 2 && d % 3 === 0 && LD.rnd(st, d, 'riot|' + k) < 0.45 - 0.1 * x.ord - LD.fx(st, k, 'riot') / 100) {
         RL.news(st, NN(k) + ' ' + g4(k, 'восстал', 'восстала', 'восстало', 'восстали') + ': люди прогнали людей «' + R.name + '»' + (gv ? ' и наместни' + (gv.g === 'f' ? 'цу ' : 'ка ') + gv.name : '') + ' — земля потеряна');
         LD.lose(st, k, { why: NN(k) + ' ' + g4(k, 'восстал и прогнал', 'восстала и прогнала', 'восстало и прогнало', 'восстали и прогнали') + ' людей двора', cd: 10 }, ch); if (FW.ensure(st)) FW.ensure(st).q.push('⚑ ' + NN(k) + ' ' + g4(k, 'восстал', 'восстала', 'восстало', 'восстали') + ' — земля потеряна'); return;
       }
     }
     var lo = x.from && FW.F[x.from] ? { id: x.from, st: FW.status(st, x.from) } : null;
     if (lo && lo.st === 'war' && d % 4 === 0 && (!x.ev || d - x.ev >= 4) && LD.rnd(st, d, 'raid|' + k) < 0.3) {
-      x.ev = d; var A = Math.round(FW.str(st, lo.id) * LD.W[t]) + 2 + Math.floor(LD.rnd(st, d, 'raidA|' + k) * 4), H = LD.hold(st, k);
+      x.ev = d; var A = Math.round(FW.str(st, lo.id) * LD.W[t]) + 2 + Math.floor(LD.rnd(st, d, 'raidA|' + k) * 4) - LD.fx(st, k, 'raid'), H = LD.hold(st, k);
       if (A > H) { var lost = Math.min(Math.max(0, R.members - 1), 1 + Math.floor(LD.rnd(st, d, 'raidL|' + k) * 2)); R.members -= lost;
         RL.news(st, 'люди «' + FW.name(lo.id) + '» отбили ' + NA(k) + ' у людей «' + R.name + '»' + (lost ? ' (погибли ' + lost + ' чел.)' : '') + ' — покажи, как весть доходит до героя');
         LD.lose(st, k, { why: 'люди «' + FW.name(lo.id) + '» отбили ' + NA(k), to: lo.id }, ch); if (FW.ensure(st)) FW.ensure(st).q.push('⚔ люди «' + FW.name(lo.id) + '» отбили ' + NA(k)); return; }
@@ -15801,6 +15840,513 @@ LD.DOC = [
 ].join('\n');
 LD.LITE = 'ЗЕМЛИ: [LAND op=<claim|take|lose> place=<место>] — только когда это случилось в истории.';
 G.PR.SYSTEM = G.PR.SYSTEM + '\n' + LD.DOC;
+})();
+
+// a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzy_growth: v0.9.13 the court's lands grow («Власть и двор» → «Земли»).
+//  - Ruins are rebuilt and the wilds settled into a hamlet (the player names it: «Злотоград», «Огнеславль»…); a hamlet grows into
+//    a village, a village into a town (needs a palisade), a town into a city (needs stone walls and a market). Each step costs the
+//    treasury's gold and days of work and needs people at the court, order in the land and buildings already standing.
+//  - Buildings in a land (slots by its size): palisade, watchtower, mill, chapel, market, forge, outpost, inn, stone walls. They add
+//    defence, hold against raids, taxes, order, fewer riots, new people, fame — and a forge reworks the hero's gear for free.
+//  - A way of life for each land (уклад): fields, trade, crafts, stronghold, piety — one more bonus, changed at most every 10 days.
+//  - One work at a time in a land; it ends on its day in the court's day; a lost land loses the work, but walls and houses stay with
+//    the place (whoever takes it back finds them). A grown place really is what it became: the map, the place sheet, the town's
+//    people, fame and law and the master all see a town where a village stood (G.MAP.NODES is set from the save by LD.world).
+(function () {
+var LD = G.LD, RL = G.RL, FW = G.FW, TW = G.TW; if (!LD || !RL || !TW) return;
+var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+var lc = function (s) { return String(s == null ? '' : s).toLowerCase().replace(/ё/g, 'е'); };
+var clean = function (s, n) { return String(s == null ? '' : s).replace(/<\/?[a-z][^>]*>/gi, '').replace(/[<>\[\]{}"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 40); };
+var NN = function (k) { return (G.MAP.NODES[k] || {}).name || k; };
+var pl = function (n, a, b, c) { return n + ' ' + G.plural(n, a, b, c); };
+var jn = function (st, s) { if (Array.isArray(st.journal)) st.journal.push({ t: 'ms', s: s }); };
+
+// ---------------------------------------------------------------- what places can become
+LD.RANK = { wilds: 0, ruins: 0, hamlet: 1, village: 2, monastery: 2, town: 3, city: 4 };
+LD.SLOTS = { wilds: 0, ruins: 0, hamlet: 2, village: 3, monastery: 4, town: 5, city: 7 };
+LD.GROW = {
+  ruins: { to: 'hamlet', ru: 'Отстроить из руин', cost: 60, days: 6, men: 6, ord: 0, nb: 0, found: 1 },
+  wilds: { to: 'hamlet', ru: 'Основать поселение', cost: 40, days: 5, men: 5, ord: 0, nb: 0, found: 1 },
+  hamlet: { to: 'village', ru: 'Поднять до села', cost: 50, days: 5, men: 6, ord: 5, nb: 1 },
+  village: { to: 'town', ru: 'Поднять до городка', cost: 120, days: 8, men: 12, ord: 6, nb: 2, req: ['palisade'] },
+  town: { to: 'city', ru: 'Поднять до города', cost: 300, days: 14, men: 25, ord: 7, nb: 4, req: ['walls', 'market'] }
+};
+// buildings: fx = what they add (def, hold, tax, ord, riot (% less), rec, raid); fxT = in a town or a city instead
+LD.BLD = {
+  palisade: { ru: 'Частокол', ic: '🪵', cost: 15, days: 2, rank: 1, fx: { def: 3, hold: 2 }, say: 'оборона +3, удержать от набегов +2' },
+  watch: { ru: 'Сторожевая вышка', ic: '🗼', cost: 20, days: 2, rank: 1, fx: { def: 2, hold: 1, raid: 2 }, say: 'оборона +2; набег видят заранее — его сила −2' },
+  mill: { ru: 'Мельница и амбары', ic: '🌾', cost: 25, days: 3, rank: 1, fx: { tax: 1, ord: 1 }, say: 'налог +1; сытые люди спокойнее — порядок растёт на 1 выше' },
+  shrine: { ru: 'Часовня', ic: '🕯', cost: 25, days: 3, rank: 1, fx: { ord: 1, riot: 15 }, say: 'порядок растёт на 1 выше; мятеж реже' },
+  market: { ru: 'Торг', ic: '⚖', cost: 30, days: 3, rank: 2, fx: { tax: 1 }, fxT: { tax: 2 }, say: 'налог +1 (в городке и городе +2)' },
+  smithy: { ru: 'Кузня', ic: '⚒', cost: 30, days: 3, rank: 2, fx: { tax: 1 }, say: 'налог +1; здесь даром перекуют и перекрасят снаряжение героя' },
+  barracks: { ru: 'Застава', ic: '⚔', cost: 35, days: 3, rank: 2, fx: { hold: 4, rec: 1 }, say: 'удержать от набегов +4; новые люди приходят чаще' },
+  inn: { ru: 'Постоялый двор', ic: '🍺', cost: 35, days: 3, rank: 2, fx: { tax: 1 }, fxT: { tax: 2 }, fame: 1, say: 'налог +1 (в городке и городе +2); путники разносят славу героя' },
+  walls: { ru: 'Каменные стены', ic: '🏰', cost: 80, days: 6, rank: 3, req: 'palisade', up: 'palisade', fx: { def: 10, hold: 6 }, say: 'встают на месте частокола: оборона +10, удержать +6' }
+};
+LD.BLD_ORDER = Object.keys(LD.BLD);
+LD.WAYS = {
+  farm: { ru: 'Пашни и выпасы', fx: { ord: 1, rec: 1 }, say: 'сытые люди: порядок растёт на 1 выше, новые люди чаще' },
+  trade: { ru: 'Торговля', fx: { tax: 1 }, fxT: { tax: 2 }, say: 'налог +1 (в городке и городе +2)' },
+  craft: { ru: 'Ремесло', fx: {}, say: 'свои мастера: стройки на четверть дешевле и на день быстрее' },
+  guard: { ru: 'Оплот', fx: { def: 4, hold: 3 }, say: 'оборона +4, удержать от набегов +3' },
+  faith: { ru: 'Благочестие', fx: { ord: 1, riot: 20 }, say: 'порядок растёт на 1 выше, мятеж намного реже' }
+};
+LD.WAY_ORDER = Object.keys(LD.WAYS);
+// the name a rebuilt ruin or a new settlement gets unless the player gives another
+LD.NEWNAME = { zlotograd: 'Злотоград', ogneslav: 'Огнеславль', barrows: 'Вороново', mire: 'Марьино', frontier: 'Двузнаменск' };
+LD.MOOD = { hamlet: 'молодое поселение под знаменем двора героя: свежие срубы, дым над крышами, стук топоров', village: 'растущее село под рукой двора героя: новые дворы, пашни, ярмарочный шум',
+  town: 'молодой городок под рукой двора героя: торг, ремесленные слободы, стража у ворот', city: 'большой город под рукой двора героя: стены, площади, купеческие обозы и толпы' };
+
+// ---------------------------------------------------------------- Russian forms of a new name
+LD.genOf = function (nm) { var w = lc(nm).split(/[\s-]+/)[0] || ''; if (/[ая]$/.test(w)) return 'f'; if (/[ыи]$/.test(w)) return 'p'; if (/[ое]$/.test(w)) return 'n'; if (/[^аеёиоуыэюяьй]ль$/.test(w)) return 'm'; if (/ь$/.test(w)) return 'f'; return 'm'; };
+LD.accOf = function (nm) { if (LD.genOf(nm) !== 'f') return nm; return nm.split(' ').map(function (w) { return w.replace(/ая$/, 'ую').replace(/яя$/, 'юю').replace(/([^аеёиоуыэюя])а$/, '$1у').replace(/([^аеёиоуыэюя])я$/, '$1ю'); }).join(' '); };
+LD.casesOf = function (nm) {
+  var q = ['«' + nm + '»', 'в «' + nm + '»']; if (/\s/.test(nm)) return q; var g = LD.genOf(nm), w = nm;
+  if (g === 'm') { if (/й$/.test(w)) return [w.slice(0, -1) + 'я', 'в ' + w.slice(0, -1) + 'е']; if (/ь$/.test(w)) return [w.slice(0, -1) + 'я', 'в ' + w.slice(0, -1) + 'е']; return [w + 'а', 'в ' + w + 'е']; }
+  if (g === 'f') { if (/ия$/.test(w)) return [w.slice(0, -1) + 'и', 'в ' + w.slice(0, -1) + 'и']; if (/ь$/.test(w)) return [w.slice(0, -1) + 'и', 'в ' + w.slice(0, -1) + 'и'];
+    if (/[гкхжшчщ]а$/.test(w) || /я$/.test(w)) return [w.slice(0, -1) + 'и', 'в ' + w.slice(0, -1) + 'е']; return [w.slice(0, -1) + 'ы', 'в ' + w.slice(0, -1) + 'е']; }
+  if (g === 'n') { if (/ие$/.test(w)) return [w.slice(0, -1) + 'я', 'в ' + w.slice(0, -1) + 'и']; if (/ье$/.test(w)) return [w.slice(0, -1) + 'я', 'в ' + w]; if (/е$/.test(w)) return [w.slice(0, -1) + 'я', 'в ' + w]; return [w.slice(0, -1) + 'а', 'в ' + w.slice(0, -1) + 'е']; }
+  return q;
+};
+LD.nameOk = function (st, k, s) {
+  var nm = clean(s, 24).replace(/[^A-Za-zА-Яа-яЁё' -]/g, '').replace(/\s+/g, ' ').replace(/^[ '-]+|[ '-]+$/g, '');
+  if (nm.length < 3) return { ok: false, why: 'имя места — от 3 букв' };
+  nm = nm.charAt(0).toUpperCase() + nm.slice(1);
+  var clash = Object.keys(G.MAP.NODES).some(function (o) { return o !== k && (lc(G.MAP.NODES[o].name) === lc(nm) || lc(W0[o] ? W0[o].name : '') === lc(nm)); });
+  if (clash) return { ok: false, why: 'такое место на карте уже есть' };
+  return { ok: true, nm: nm };
+};
+
+// ---------------------------------------------------------------- the world as the save has made it
+var W0 = {};
+Object.keys(G.MAP.NODES).forEach(function (k) { var N = G.MAP.NODES[k]; W0[k] = { type: N.type, name: N.name, words: (N.words || []).slice(), danger: N.danger, mood: N.mood, cases: TW.CASES && TW.CASES[k] ? TW.CASES[k].slice() : null, gen: LD.GEN[k], acc: LD.ACC[k] }; });
+LD.W0 = W0;
+LD.baseType = function (k) { return W0[k] ? W0[k].type : LD.T(k); };
+LD.baseName = function (k) { return W0[k] ? W0[k].name : NN(k); };
+var applied = null;
+LD.world = function (st) {
+  var D = st && st.lands && st.lands.dev && typeof st.lands.dev === 'object' ? st.lands.dev : {}, ks = Object.keys(D).filter(function (k) { return W0[k] && D[k] && (D[k].ty || D[k].nm); }).sort();
+  var sig = ks.map(function (k) { return k + ':' + (D[k].ty || '') + ':' + (D[k].nm || ''); }).join('|'); if (sig === applied) return; applied = sig;
+  Object.keys(W0).forEach(function (k) { var N = G.MAP.NODES[k], B = W0[k]; N.type = B.type; N.name = B.name; N.words = B.words.slice(); N.danger = B.danger; N.mood = B.mood;
+    if (TW.CASES) { if (B.cases) TW.CASES[k] = B.cases.slice(); else delete TW.CASES[k]; } if (B.gen) LD.GEN[k] = B.gen; else delete LD.GEN[k]; if (B.acc) LD.ACC[k] = B.acc; else delete LD.ACC[k]; });
+  ks.forEach(function (k) {
+    var N = G.MAP.NODES[k], B = W0[k], x = D[k];
+    if (x.ty && x.ty !== B.type) { N.type = x.ty; N.danger = Math.max(1, (B.danger || 1) - Math.max(0, LD.RANK[x.ty] - LD.RANK[B.type])); N.mood = LD.MOOD[x.ty] + (LD.RANK[B.type] === 0 ? '; на окраинах ещё видно, чем это место было прежде (' + B.name + ')' : ''); }
+    if (x.nm && x.nm !== B.name) { N.name = x.nm; var stem = lc(x.nm).replace(/[аеёиоуыэюяьй]+$/, ''); if (stem.length >= 3) N.words = B.words.concat([new RegExp(stem.replace(/[^a-zа-я' -]/g, ''))]);
+      if (TW.CASES) TW.CASES[k] = LD.casesOf(x.nm); LD.GEN[k] = LD.genOf(x.nm); var a = LD.accOf(x.nm); if (a !== x.nm) LD.ACC[k] = a; else delete LD.ACC[k]; }
+  });
+};
+
+// ---------------------------------------------------------------- state: st.lands.dev = { node: { ty, nm, f, b: {id: 1}, pj: {id, end, paid, nm}, way, wd } }
+var chain = function (from, to) { var t = from; for (var i = 0; i < 6 && t !== to; i++) { if (!LD.GROW[t]) return false; t = LD.GROW[t].to; } return t === to; };
+LD.devFix = function (L) {
+  if (!L.dev || typeof L.dev !== 'object' || Array.isArray(L.dev)) L.dev = {};
+  Object.keys(L.dev).forEach(function (k) {
+    var x = L.dev[k]; if (!W0[k] || !x || typeof x !== 'object' || Array.isArray(x)) { delete L.dev[k]; return; }
+    if (x.ty !== undefined && (typeof x.ty !== 'string' || !own(LD.RANK, x.ty) || x.ty === W0[k].type || !chain(W0[k].type, x.ty))) delete x.ty;
+    if (x.nm !== undefined) { var nm = clean(x.nm, 24).replace(/[^A-Za-zА-Яа-яЁё' -]/g, '').trim(); if (nm.length < 3 || nm === W0[k].name) delete x.nm; else x.nm = nm; }
+    x.f = x.f ? 1 : 0; if (!x.f) delete x.f;
+    if (!x.b || typeof x.b !== 'object' || Array.isArray(x.b)) x.b = {}; Object.keys(x.b).forEach(function (b) { if (!own(LD.BLD, b) || !x.b[b]) delete x.b[b]; else x.b[b] = 1; }); if (x.b.walls) delete x.b.palisade;
+    if (x.pj && (typeof x.pj !== 'object' || !(x.pj.id === 'grow' || (/^b:/.test(x.pj.id) && own(LD.BLD, x.pj.id.slice(2)))))) x.pj = null;
+    if (x.pj) { x.pj.end = Math.max(1, Math.floor(+x.pj.end || 1)); x.pj.paid = Math.max(0, Math.floor(+x.pj.paid || 0)); x.pj.nm = x.pj.nm ? clean(x.pj.nm, 24) : ''; if (!x.pj.nm) delete x.pj.nm; } else delete x.pj;
+    if (x.way !== undefined && !own(LD.WAYS, x.way)) delete x.way; x.wd = Math.max(0, Math.floor(+x.wd || 0)); if (!x.wd) delete x.wd;
+    if (!x.ty && !x.nm && !Object.keys(x.b).length && !x.pj && !x.way) delete L.dev[k];
+  });
+  return L.dev;
+};
+var _ens = LD.ensure; LD.ensure = function (st) { var L = _ens.apply(this, arguments); if (L) { LD.devFix(L); LD.world(st); } return L; };
+LD.dev = function (st, k, make) { var L = LD.ensure(st); if (!L || !W0[k]) return null; if (!L.dev[k] && make) L.dev[k] = { b: {} }; return L.dev[k] || null; };
+LD.built = function (st, k, b) { var x = LD.dev(st, k); return !!(x && x.b[b]); };
+LD.blist = function (st, k) { var x = LD.dev(st, k); return x ? LD.BLD_ORDER.filter(function (b) { return x.b[b]; }) : []; };
+LD.slots = function (st, k) { return LD.SLOTS[LD.T(k)] || 0; };
+LD.used = function (st, k) { var x = LD.dev(st, k); if (!x) return 0; var n = LD.blist(st, k).length, p = x.pj && /^b:/.test(x.pj.id) ? x.pj.id.slice(2) : ''; if (p && !x.b[p] && !(LD.BLD[p].up && x.b[LD.BLD[p].up])) n++; return n; };
+LD.way = function (st, k) { var x = LD.dev(st, k); return x && x.way ? x.way : ''; };
+LD.founded = function (st, k) { var x = LD.dev(st, k); return !!(x && x.f); };
+
+// ---------------------------------------------------------------- what a place's buildings and way add
+LD.fx = function (st, k, key) {
+  var x = st && st.lands && st.lands.dev ? st.lands.dev[k] : null; if (!x) return 0; var big = LD.RANK[LD.T(k)] >= 3 && LD.T(k) !== 'monastery', s = 0;
+  var add = function (D) { var f = big && D.fxT && own(D.fxT, key) ? D.fxT : D.fx; if (f && f[key]) s += f[key]; };
+  Object.keys(x.b || {}).forEach(function (b) { if (x.b[b] && LD.BLD[b]) add(LD.BLD[b]); });
+  if (x.way && LD.WAYS[x.way]) add(LD.WAYS[x.way]);
+  return s;
+};
+LD.price = function (st, k, c) { if (LD.way(st, k) === 'craft') c = Math.ceil(c * 0.75); var q = RL.holder(st, 'own.quartermaster'); if (q) c = Math.ceil(c * (1 - 0.05 * (1 + q.comp))); return c; };
+LD.time = function (st, k, t) { var gv = RL.holder(st, 'land.' + k + '.gov'); if (gv && gv.comp >= 2) t--; if (LD.way(st, k) === 'craft') t--; return Math.max(1, t); };
+
+// ---------------------------------------------------------------- can it be done
+LD.pjRu = function (st, k) { var x = LD.dev(st, k); if (!x || !x.pj) return ''; if (x.pj.id === 'grow') { var g = LD.GROW[LD.T(k)]; return g ? g.ru.toLowerCase() : 'рост'; } var B = LD.BLD[x.pj.id.slice(2)]; return B ? B.ru.toLowerCase() : 'стройка'; };
+var busy = function (st, k) { var x = LD.dev(st, k); return x && x.pj ? 'уже идёт работа: ' + LD.pjRu(st, k) + ' (до дня ' + x.pj.end + ')' : ''; };
+LD.canGrow = function (st, k) {
+  var R = RL.get(st); if (!R) return { ok: false, why: 'сначала основай своё дело' }; if (!LD.has(st, k)) return { ok: false, why: NN(k) + ' — не твоя земля' };
+  var t = LD.T(k), g = LD.GROW[t]; if (!g) return { ok: false, why: t === 'city' ? 'это уже большой город — расти дальше некуда' : t === 'monastery' ? 'обитель не растёт в город — в ней можно только строить' : 'расти некуда', top: 1 };
+  var o = { cost: LD.price(st, k, g.cost), days: LD.time(st, k, g.days), to: g.to, g: g }; var b = busy(st, k); if (b) return Object.assign(o, { ok: false, why: b });
+  var x = LD.get(st, k), n = LD.blist(st, k).length;
+  if (g.ord && x.ord < g.ord) return Object.assign(o, { ok: false, why: 'нужен порядок ' + g.ord + ' (сейчас ' + x.ord + ') — люди не пойдут строить в смуту' });
+  if (n < g.nb) return Object.assign(o, { ok: false, why: 'сначала построй здесь ещё ' + pl(g.nb - n, 'постройку', 'постройки', 'построек') + ' (нужно ' + g.nb + ')' });
+  var miss = (g.req || []).filter(function (r) { return !LD.built(st, k, r); }); if (miss.length) return Object.assign(o, { ok: false, why: 'сначала нужно: ' + miss.map(function (r) { return LD.BLD[r].ru.toLowerCase(); }).join(', ') });
+  if (R.members < g.men) return Object.assign(o, { ok: false, why: 'нужно ' + g.men + ' человек при дворе (сейчас ' + R.members + ')' });
+  if (R.gold < o.cost) return Object.assign(o, { ok: false, why: 'в казне ' + R.gold + ' зол., нужно ' + o.cost });
+  return Object.assign(o, { ok: true });
+};
+LD.canBuild = function (st, k, b) {
+  var R = RL.get(st); if (!R) return { ok: false, why: 'сначала основай своё дело' }; if (!LD.has(st, k)) return { ok: false, why: NN(k) + ' — не твоя земля' };
+  var B = LD.BLD[b]; if (!B) return { ok: false, why: 'нет такой постройки' }; var t = LD.T(k), rk = LD.RANK[t], o = { cost: LD.price(st, k, B.cost), days: LD.time(st, k, B.days) };
+  if (LD.built(st, k, b)) return Object.assign(o, { ok: false, why: 'уже построено', done: 1 });
+  if (b === 'palisade' && LD.built(st, k, 'walls')) return Object.assign(o, { ok: false, why: 'здесь уже каменные стены', done: 1 });
+  if (!rk) return Object.assign(o, { ok: false, why: t === 'ruins' ? 'среди руин строить не для кого — сначала отстрой поселение' : 'в глуши строить не для кого — сначала основай поселение' });
+  if (rk < B.rank && !(b === 'walls' && t === 'monastery')) return Object.assign(o, { ok: false, why: 'только в ' + (B.rank >= 3 ? 'городке и городе' : 'селе и больше') });
+  var b0 = busy(st, k); if (b0) return Object.assign(o, { ok: false, why: b0 });
+  if (B.req && !LD.built(st, k, B.req)) return Object.assign(o, { ok: false, why: 'сначала нужно: ' + LD.BLD[B.req].ru.toLowerCase() });
+  if (!B.up && LD.used(st, k) >= LD.slots(st, k)) return Object.assign(o, { ok: false, why: 'места нет: ' + LD.used(st, k) + ' из ' + LD.slots(st, k) + ' — подними поселение, чтобы строить больше' });
+  if (R.gold < o.cost) return Object.assign(o, { ok: false, why: 'в казне ' + R.gold + ' зол., нужно ' + o.cost });
+  return Object.assign(o, { ok: true });
+};
+
+// ---------------------------------------------------------------- acts
+var dn = function (n) { return pl(n, 'день', 'дня', 'дней'); };
+LD.grow = function (st, k, o) {
+  o = o || {}; var c = LD.canGrow(st, k); if (!c.ok) return c; var g = c.g, nm = '';
+  if (g.found) { var v = LD.nameOk(st, k, o.name || LD.NEWNAME[k] || LD.baseName(k)); if (!v.ok) return v; nm = v.nm; }
+  var R = RL.get(st), x = LD.dev(st, k, true), ch = [], day = st.day || 1; R.gold -= c.cost; x.pj = { id: 'grow', end: day + c.days, paid: c.cost }; if (nm) x.pj.nm = nm;
+  var what = g.found ? (LD.T(k) === 'ruins' ? 'отстраивают ' + LD.acc(k) : 'ставят поселение') + (nm ? ' «' + nm + '»' : '') : 'расширяют ' + LD.acc(k) + ' ' + g.ru.toLowerCase().replace(/^поднять /, '');
+  RL.log(st, NN(k) + ': ' + (g.found ? 'заложено поселение' + (nm ? ' «' + nm + '»' : '') : 'начали ' + g.ru.toLowerCase().replace(/^поднять до/, 'расширять до')) + ' (' + c.cost + ' зол., ' + dn(c.days) + ')', ch);
+  LD.note(st, 'Люди «' + R.name + '» ' + what + ': работа на ' + dn(c.days) + ' (до дня ' + x.pj.end + '). Если герой там — покажи стройку: подводы, срубы, шум.');
+  return { ok: true, ch: ch, say: 'работа началась, готово к дню ' + x.pj.end };
+};
+LD.build = function (st, k, b) {
+  var c = LD.canBuild(st, k, b); if (!c.ok) return c; var R = RL.get(st), x = LD.dev(st, k, true), B = LD.BLD[b], ch = [], day = st.day || 1;
+  R.gold -= c.cost; x.pj = { id: 'b:' + b, end: day + c.days, paid: c.cost };
+  RL.log(st, NN(k) + ': заложено — ' + B.ru.toLowerCase() + ' (' + c.cost + ' зол., ' + dn(c.days) + ')', ch);
+  LD.note(st, 'В земле двора «' + R.name + '» (' + NN(k) + ') заложили: ' + B.ru.toLowerCase() + ' — готово через ' + dn(c.days) + '.');
+  return { ok: true, ch: ch, say: B.ru + ': стройка началась, готово к дню ' + x.pj.end };
+};
+LD.stop = function (st, k) {
+  var x = LD.dev(st, k), R = RL.get(st); if (!x || !x.pj) return { ok: false, why: 'работы нет' }; var back = R ? Math.floor(x.pj.paid / 2) : 0, w = LD.pjRu(st, k), ch = [];
+  if (R) R.gold += back; delete x.pj; RL.log(st, NN(k) + ': работа остановлена — ' + w + ' (вернулось ' + back + ' зол.)', ch); return { ok: true, ch: ch, say: 'работа остановлена, в казну вернулось ' + back + ' зол.' };
+};
+LD.finish = function (st, k, ch) {
+  var x = LD.dev(st, k), R = RL.get(st); if (!x || !x.pj || !R) return; var pj = x.pj, was = NN(k), wasT = LD.T(k); delete x.pj;
+  if (pj.id === 'grow') {
+    var g = LD.GROW[wasT]; if (!g) return; x.ty = g.to; if (g.found) { x.f = 1; if (pj.nm && pj.nm !== LD.baseName(k)) x.nm = pj.nm; }
+    applied = null; LD.world(st); var L = LD.get(st, k); if (L) L.ord = Math.max(L.ord, 5);
+    var now = NN(k), tr = G.MAP.TYPE_RU[x.ty];
+    R.infl = Math.min(100, R.infl + (x.ty === 'city' ? 5 : x.ty === 'town' ? 3 : 2));
+    var s = g.found ? (wasT === 'ruins' ? was + ' отстроены' : 'в месте «' + was + '» поставили поселение') + ': теперь здесь ' + tr + ' «' + now + '»' : now + ' ' + LD.g4(k, 'вырос', 'выросла', 'выросло', 'выросли') + ': теперь это ' + tr;
+    RL.log(st, s, ch); RL.news(st, s); jn(st, 'Земля героя растёт: ' + s + '.');
+    if (TW.settled(k)) TW.addFame(st, k, 1, 'герой поднял ' + LD.acc(k), { free: true, ch: ch, spread: false });
+    LD.note(st, 'Земля двора выросла: ' + s + (g.found ? ' (бывш. «' + was + '»). Теперь это живое место: люди, дворы, свои заботы.' : '. Больше людей, больше дел и забот.') + ' Если герой там — покажи перемену.');
+  } else {
+    var b = pj.id.slice(2), B = LD.BLD[b]; if (!B) return; x.b[b] = 1; if (B.up) delete x.b[B.up];
+    RL.log(st, NN(k) + ': построено — ' + B.ru.toLowerCase(), ch); jn(st, 'Земля героя: ' + NN(k) + ' — построено: ' + B.ru.toLowerCase() + '.');
+    LD.note(st, 'В земле двора (' + NN(k) + ') достроили: ' + B.ru.toLowerCase() + '.');
+  }
+  LD.track(st, ch);
+};
+LD.setWay = function (st, k, w) {
+  var R = RL.get(st); if (!R || !LD.has(st, k)) return { ok: false, why: 'это не твоя земля' }; if (!own(LD.WAYS, w)) return { ok: false, why: 'нет такого уклада' };
+  var x = LD.dev(st, k, true), day = st.day || 1, first = !x.way; if (x.way === w) return { ok: false, why: 'уже так живут' };
+  if (!first && x.wd && day - x.wd < 10) return { ok: false, why: 'люди только привыкли — сменить уклад можно через ' + dn(10 - (day - x.wd)) };
+  var cost = first ? 0 : 10; if (R.gold < cost) return { ok: false, why: 'перемена уклада стоит ' + cost + ' зол. (в казне ' + R.gold + ')' };
+  R.gold -= cost; x.way = w; x.wd = day; var ch = []; RL.log(st, NN(k) + ': уклад — ' + LD.WAYS[w].ru.toLowerCase() + (cost ? ' (' + cost + ' зол.)' : ''), ch);
+  return { ok: true, ch: ch, say: 'уклад: ' + LD.WAYS[w].ru.toLowerCase() };
+};
+LD.rename = function (st, k, s) {
+  if (!LD.has(st, k)) return { ok: false, why: 'это не твоя земля' }; if (!LD.founded(st, k)) return { ok: false, why: 'назвать по-своему можно только место, которое поставил или отстроил твой двор' };
+  var v = LD.nameOk(st, k, s); if (!v.ok) return v; var was = NN(k); if (v.nm === was) return { ok: false, why: 'это и есть его имя' };
+  var x = LD.dev(st, k, true), ch = []; if (v.nm === LD.baseName(k)) delete x.nm; else x.nm = v.nm; applied = null; LD.world(st);
+  RL.log(st, was + ' теперь зовётся «' + v.nm + '»', ch); jn(st, 'Земля героя: ' + was + ' теперь зовётся «' + v.nm + '».'); LD.note(st, 'Герой дал своей земле новое имя: «' + was + '» теперь зовётся «' + v.nm + '». Люди называют его так.');
+  return { ok: true, ch: ch, say: 'теперь это «' + v.nm + '»' };
+};
+// a forge in one of the court's lands where the hero stands
+LD.smithHere = function (st) { var k = G.MAP.here(st); return !!(k && LD.has(st, k) && LD.built(st, k, 'smithy')); };
+
+// ---------------------------------------------------------------- the days, losses, the court
+var _dp = LD.dayPass; LD.dayPass = function (st, d, ch) {
+  try { var L = LD.ensure(st), R = RL.get(st); if (L && R) Object.keys(L.own).forEach(function (k) { var x = L.dev[k]; if (x && x.pj && d >= x.pj.end) LD.finish(st, k, ch);
+    var y = L.dev[k], o = L.own[k]; if (y && y.b && y.b.inn && o && o.ord >= 5 && d % 6 === 0 && TW.settled(k)) TW.addFame(st, k, 1, 'путники с постоялого двора славят героя', { free: true, spread: false }); }); } catch (e) { if (G.DEBUG) throw e; }
+  return _dp.apply(this, arguments);
+};
+var _lose = LD.lose; LD.lose = function (st, k, o, ch) { try { var x = LD.has(st, k) && LD.dev(st, k); if (x && x.pj) { RL.log(st, NN(k) + ': работа брошена — ' + LD.pjRu(st, k)); delete x.pj; } } catch (e) { if (G.DEBUG) throw e; } return _lose.apply(this, arguments); };
+
+// ---------------------------------------------------------------- the master
+var _line = LD.line; LD.line = function (st, k) {
+  var s = _line.apply(this, arguments); try { var x = LD.dev(st, k); if (!x) return s; var add = [];
+    if (x.nm || x.ty) add.push('прежде — ' + (x.nm ? LD.baseName(k) + ' (' + G.MAP.TYPE_RU[LD.baseType(k)] + ')' : G.MAP.TYPE_RU[LD.baseType(k)]));
+    var bl = LD.blist(st, k); if (bl.length) add.push('постройки: ' + bl.map(function (b) { return LD.BLD[b].ru.toLowerCase(); }).join(', '));
+    if (x.way) add.push('уклад: ' + LD.WAYS[x.way].ru.toLowerCase()); if (x.pj) add.push('идёт работа: ' + LD.pjRu(st, k) + ' (до дня ' + x.pj.end + ')');
+    if (add.length) s = s.replace(/\)$/, '; ' + add.join('; ') + ')'); } catch (e) { if (G.DEBUG) throw e; } return s;
+};
+var _ctx = G.PR.context; G.PR.context = function (st) { try { if (st && st.pc) LD.ensure(st); } catch (e) { if (G.DEBUG) throw e; } return _ctx.apply(this, arguments); };
+LD.DOC2 = 'Земли растут: игрок строит в них (частокол, вышка, мельница, часовня, торг, кузня, застава, постоялый двор, каменные стены), отстраивает руины, ставит поселения в глуши и поднимает хутор до села, село до городка, городок до города — экран «Земли». Это делает только игрок; движок сообщит, когда стройка закончится. Описывай перемены, когда герой там: новые дворы, стены, торг, люди.';
+G.PR.SYSTEM = G.PR.SYSTEM + '\n' + LD.DOC2;
+})();
+
+// a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_forge: v0.9.13 the look of the hero's gear, chosen by the player («Облик снаряжения»).
+//  - Armour: its cut within its weight (a chain shirt can be reworked into scales, not into plate), the metal or leather, a paint or
+//    tint (a palette colour or the player's own), the trim, a tabard (a colour or the court's arms), an emblem on the chest (signs,
+//    the charges of heraldry or the court's arms), extras (spikes, skulls, fur, chains, runes, gems) and a finish (polished or
+//    battle-worn). Helmets: shape within soft or metal, material, colour, trim, horns, plume, crest, wings, spikes, gems, runes, fur.
+//    Cloaks: cloth or fur, colour, clasp metal and sign, a hood, fur collar. Shields: round or heater, wood or metal, a painted field,
+//    the rim, an emblem or the court's arms (with the division of the field). Weapons: the blade's metal, the guard, the grip,
+//    runes that glow, gems, spikes. Any item can get its own name.
+//  - Only the look changes: armour class, damage and bonuses stay as they are. The work is paid by the hero to a craftsman in any
+//    settlement; in the wilds only a name can be given. A forge in one of the court's lands (G.LD) does it for free; so does the
+//    hero's own workshop in the hideout.
+//  - it.look = { k, col, trim, ex: [...], emb, arms, tab, fin, style, shape, round, hood, clasp, grip, glow }: the portrait (G.GP)
+//    reads it over what the item's name says; the master is told what the hero's gear looks like now.
+(function () {
+var GP = G.GP; if (!GP) return;
+var GL = G.GL = {};
+var own = function (o, k) { return Object.prototype.hasOwnProperty.call(o, k); };
+var clean = function (s, n) { return String(s == null ? '' : s).replace(/<\/?[a-z][^>]*>/gi, '').replace(/[<>\[\]{}"\\]/g, '').replace(/\s+/g, ' ').trim().slice(0, n || 40); };
+var I = G.R.ITEMS;
+
+// ---------------------------------------------------------------- the heraldic charges as small pixel glyphs (x light, o dark)
+var GLY = {
+  ch_raven: ['..xx.', '.xxox', 'xxxx.', '.xxx.', 'x.x..'], ch_rose: ['.x.x.', 'xxxxx', '.xox.', 'xxxxx', '.x.x.', '..x..'], ch_sword: ['..x..', '..x..', '..x..', '..x..', 'xxxxx', '..x..', '..x..'],
+  ch_crown: ['x.x.x', 'xxxxx', 'xoxox', 'xxxxx'], ch_tower: ['x.x.x', 'xxxxx', '.xxx.', '.xox.', '.xxx.'], ch_key: ['.xx.', 'x..x', '.xx.', '..x.', '..xx', '..x.', '..xx'],
+  ch_boar: ['.....x', '.xxxx.', 'xxxxxx', 'xoxxx.', '.x..x.'], ch_oak: ['.xxx.', 'xxxxx', 'xxxxx', '.xxx.', '..x..', '..x..'], ch_fish: ['.xx..x', 'xxoxxx', '.xx..x'],
+  ch_hammer: ['xxxxx', 'xxxxx', '..x..', '..x..', '..x..'], ch_wheat: ['..x..', '.xxx.', 'x.x.x', '.xxx.', '..x..', '..x..'], ch_snake: ['.xxx', 'x...', '.xx.', '...x', 'xxx.'],
+  ch_candle: ['..x..', '..x..', '.xxx.', '.xxx.', '.xxx.', 'xxxxx'], ch_bell: ['..x..', '.xxx.', '.xxx.', 'xxxxx', '..x..'], ch_stag: ['x.x.x.x', '.xx.xx.', '..xxx..', '..xox..', '...x...'],
+  ch_anchor: ['..x..', '.xxx.', '..x..', '..x..', 'x.x.x', '.xxx.']
+};
+Object.keys(GLY).forEach(function (k) { if (!GP.GLY[k]) GP.GLY[k] = GLY[k]; });
+// a charge of the court's arms → a glyph
+GL.CHG = { wolf: 'hound', raven: 'ch_raven', rose: 'ch_rose', sword: 'ch_sword', crown: 'ch_crown', tower: 'ch_tower', key: 'ch_key', skull: 'skull', sun: 'sun', moon: 'moon', star: 'star',
+  boar: 'ch_boar', oak: 'ch_oak', fish: 'ch_fish', flame: 'flame', eye: 'eye', hammer: 'ch_hammer', wheat: 'ch_wheat', snake: 'ch_snake', candle: 'ch_candle', bell: 'ch_bell', stag: 'ch_stag', anchor: 'ch_anchor' };
+
+// ---------------------------------------------------------------- what can be chosen
+GL.PARTS = [['armor', 'Доспех'], ['head', 'Шлем'], ['cloak', 'Плащ'], ['shield', 'Щит'], ['weapon', 'Оружие']];
+GL.MATRU = { steel: 'сталь', black: 'воронёная сталь', bronze: 'бронза', copper: 'медь', silver: 'серебрение', gold: 'позолота', bone: 'кость', obsidian: 'обсидиан', chitin: 'хитин', crystal: 'хрусталь',
+  leather: 'кожа', dleather: 'тёмная кожа', hide: 'шкура', cloth: 'сукно', fur: 'мех', feather: 'перья', wood: 'дерево' };
+GL.MATADJ = { steel: 'стальной', black: 'воронёной стали', bronze: 'бронзовый', copper: 'медный', silver: 'посеребрённый', gold: 'позолоченный', bone: 'костяной', obsidian: 'обсидиановый', chitin: 'хитиновый', crystal: 'хрустальный',
+  leather: 'кожаный', dleather: 'из тёмной кожи', hide: 'из шкур', cloth: 'суконный', fur: 'меховой', feather: 'из перьев', wood: 'деревянный' };
+GL.MCOST = { steel: 2, black: 3, bronze: 3, copper: 3, silver: 6, gold: 9, bone: 4, obsidian: 8, chitin: 5, crystal: 9, leather: 2, dleather: 2, hide: 2, cloth: 1, fur: 3, feather: 3, wood: 1 };
+GL.HARD = ['steel', 'black', 'bronze', 'copper', 'silver', 'gold', 'bone', 'obsidian', 'chitin'];
+GL.SOFTM = ['leather', 'dleather', 'hide', 'cloth'];
+GL.COLRU = { black: 'чёрный', white: 'белый', red: 'алый', wine: 'винный', blue: 'синий', sky: 'голубой', green: 'зелёный', yellow: 'жёлтый', orange: 'рыжий', violet: 'лиловый', grey: 'серый', brown: 'бурый', rust: 'ржавый' };
+GL.COLGEN = { black: 'чёрного', white: 'белого', red: 'алого', wine: 'винного', blue: 'синего', sky: 'голубого', green: 'зелёного', yellow: 'жёлтого', orange: 'рыжего', violet: 'лилового', grey: 'серого', brown: 'бурого', rust: 'ржавого' };
+GL.COLS = Object.keys(GL.COLRU);
+GL.TRIMS = ['', 'gold', 'silver', 'bronze', 'copper', 'black', 'bone'];
+GL.TRIMRU = { gold: 'золотая', silver: 'серебряная', bronze: 'бронзовая', copper: 'медная', black: 'воронёная', bone: 'костяная' };
+GL.EXRU = { spikes: 'шипы', skulls: 'черепа', fur: 'мех', chains: 'цепи', runes: 'руны', gem: 'самоцветы', horns: 'рога', plume: 'плюмаж', crest: 'гребень', wings: 'крылья' };
+GL.EX = { armor: ['spikes', 'skulls', 'fur', 'chains', 'runes', 'gem'], head: ['horns', 'plume', 'crest', 'wings', 'spikes', 'gem', 'runes', 'fur'], cloak: ['fur'], shield: ['spikes'], weapon: ['gem', 'spikes'] };
+GL.MANAGED = ['spikes', 'skulls', 'fur', 'chains', 'runes', 'gem', 'horns', 'plume', 'crest', 'wings', 'blood', 'tabard', 'teeth', 'bones', 'ribs'];
+GL.EMB = ['sun', 'moon', 'star', 'cross', 'eye', 'flame', 'skull', 'bolt', 'hound', 'gate', 'horns'].concat(Object.keys(GLY));
+GL.EMBRU = { sun: 'солнце', moon: 'месяц', star: 'звезда', cross: 'крест', eye: 'око', flame: 'пламя', skull: 'череп', bolt: 'молния', hound: 'волк', gate: 'врата', horns: 'рога',
+  ch_raven: 'ворон', ch_rose: 'роза', ch_sword: 'меч', ch_crown: 'корона', ch_tower: 'башня', ch_key: 'ключ', ch_boar: 'вепрь', ch_oak: 'дуб', ch_fish: 'рыба', ch_hammer: 'молот', ch_wheat: 'колос',
+  ch_snake: 'змея', ch_candle: 'свеча', ch_bell: 'колокол', ch_stag: 'олень', ch_anchor: 'якорь', arms: 'герб двора' };
+GL.FINRU = { polish: 'зеркальная полировка', worn: 'следы боёв' };
+// armour cuts by weight: light, medium, heavy (D&D) — a cut only changes within its weight
+GL.CLS = { padded: 'L', leather: 'L', studded: 'L', hide: 'M', chain_shirt: 'M', scale: 'M', breast: 'M', half: 'M', ring: 'H', chain_mail: 'H', splint: 'H', plate: 'H' };
+GL.SID = { padded: 'padded', leather: 'leather', studded: 'studded', hide: 'hide', chain_shirt: 'chain_shirt', chain_mail: 'chain_mail', ring: 'ring_mail', scale: 'scale_mail', breast: 'breastplate', half: 'half_plate', splint: 'splint', plate: 'plate' };
+GL.SOFTSTYLE = { padded: 1, leather: 1, studded: 1, hide: 1 };
+GL.HSOFT = ['cap', 'wool', 'hat', 'hood']; GL.HMETAL = ['nasal', 'open', 'kettle', 'coif', 'great'];
+GL.GLOW = { runes: '#7ac8ff', flame: '#ff7a2a' }; GL.GLOWRU = { runes: 'светящиеся руны', flame: 'огненная гравировка' };
+GL.GRIPS = ['leather', 'dleather', 'cloth', 'silver', 'gold'];
+GL.WOODEN = { staff: 1, club: 1, gclub: 1, bow: 1 };
+
+// ---------------------------------------------------------------- what part an item is
+GL.part = function (it) {
+  var d = it && I[it.id]; if (!d) return '';
+  if (d.kind === 'armor') return 'armor'; if (d.kind === 'shield') return 'shield'; if (d.kind === 'weapon') return 'weapon'; if (d.slot === 'head') return 'head'; if (d.slot === 'cloak') return 'cloak';
+  return '';
+};
+GL.items = function (c) { return (c && c.inv || []).map(function (it, i) { return { it: it, i: i, p: GL.part(it) }; }).filter(function (x) { return x.p; }); };
+GL.hex = function (s) { return typeof s === 'string' && /^#[0-9a-f]{6}$/i.test(s) ? s.toLowerCase() : ''; };
+GL.colOk = function (v) { return v === '' || own(GL.COLRU, v) || !!GL.hex(v); };
+GL.styleOf = function (it) { return GP.styleOf(it.id); };
+GL.styles = function (it) { var s0 = GL.styleOf(it), c = GL.CLS[s0]; return Object.keys(GL.CLS).filter(function (s) { return GL.CLS[s] === c; }); };
+GL.mats = function (p, it, L) {
+  if (p === 'armor') { var s = (L && L.style) || GL.styleOf(it); return GL.SOFTSTYLE[s] ? (s === 'padded' ? ['cloth', 'leather', 'dleather'] : s === 'hide' ? ['hide', 'leather', 'dleather'] : ['leather', 'dleather', 'hide']) : GL.HARD; }
+  if (p === 'head') { var sh = (L && L.shape) || GL.shapeOf(it); return GL.HSOFT.indexOf(sh) >= 0 ? ['leather', 'dleather', 'cloth', 'fur'] : GL.HARD; }
+  if (p === 'cloak') return ['cloth', 'fur', 'hide', 'dleather', 'feather'];
+  if (p === 'shield') return ['wood', 'steel', 'black', 'bronze', 'silver', 'gold', 'bone'];
+  if (p === 'weapon') { var t = GP.weaponSpec(it).t; return (GL.WOODEN[t] ? ['wood'] : []).concat(['steel', 'black', 'bronze', 'copper', 'silver', 'gold', 'bone', 'obsidian', 'crystal']); }
+  return [];
+};
+GL.shapeOf = function (it) { var d = GP.HDEF[it.id]; var h = GP.headSpec(Object.assign({}, it, { look: null })); return h.shape || (d ? d[0] : 'open'); };
+GL.shapes = function (it) { var s = GL.shapeOf(it); return GL.HSOFT.indexOf(s) >= 0 ? GL.HSOFT : GL.HMETAL.indexOf(s) >= 0 ? GL.HMETAL : [s]; };
+GL.charge = function (a) { return a && GL.CHG[a.c] ? GL.CHG[a.c] : ''; };
+GL.tinc = function (t) { var T = G.HQ && G.HQ.TINC[t]; return T ? T.col : ''; };
+GL.tmat = function (t) { return t === 'or' ? GP.mat('gold') : t === 'argent' ? GP.mat('silver') : GP.mat('cloth', '', GL.tinc(t) || '#a3282a'); };
+GL.armsOf = function (st) { try { var a = G.HQ && G.RL && G.RL.get(st) ? G.HQ.arms(st) : null; return a ? { d: a.d, t1: a.t1, t2: a.t2, c: a.c, tc: a.tc } : null; } catch (e) { return null; } };
+
+// ---------------------------------------------------------------- a look: clean it
+GL.norm = function (L, it) {
+  if (!L || typeof L !== 'object' || Array.isArray(L)) return null; var p = GL.part(it); if (!p) return null; var o = {};
+  var mats = GL.mats(p, it, { style: own(GL.CLS, L.style) && GL.styles(it).indexOf(L.style) >= 0 ? L.style : '', shape: L.shape });
+  if (p === 'armor' && own(GL.CLS, L.style) && GL.styles(it).indexOf(L.style) >= 0 && L.style !== GL.styleOf(it)) o.style = L.style;
+  if (p === 'head' && typeof L.shape === 'string' && GL.shapes(it).indexOf(L.shape) >= 0) o.shape = L.shape;
+  mats = GL.mats(p, it, o);
+  if (typeof L.k === 'string' && mats.indexOf(L.k) >= 0) o.k = L.k;
+  if (L.col !== undefined && GL.colOk(L.col)) o.col = GL.hex(L.col) || L.col;
+  if (L.trim !== undefined && GL.TRIMS.indexOf(L.trim) >= 0) o.trim = L.trim;
+  if (Array.isArray(L.ex)) o.ex = L.ex.filter(function (e, i, A) { return (GL.EX[p] || []).indexOf(e) >= 0 && A.indexOf(e) === i; });
+  if (L.arms && typeof L.arms === 'object' && G.HQ) { var a = L.arms; if (own(G.HQ.TINC, a.t1) && own(G.HQ.TINC, a.t2) && own(G.HQ.TINC, a.tc) && own(G.HQ.CH, a.c) && own(G.HQ.DIV, a.d)) o.arms = { d: a.d, t1: a.t1, t2: a.t2, c: a.c, tc: a.tc }; }
+  if ((p === 'armor' || p === 'shield') && L.emb !== undefined && (L.emb === '' || (L.emb === 'arms' && o.arms) || GL.EMB.indexOf(L.emb) >= 0)) o.emb = L.emb;
+  if (p === 'armor' && L.tab !== undefined && (L.tab === '' || (L.tab === 'arms' && o.arms) || GL.colOk(L.tab))) o.tab = GL.hex(L.tab) || L.tab;
+  if ((p === 'armor' || p === 'head' || p === 'shield' || p === 'weapon') && (L.fin === '' || own(GL.FINRU, L.fin))) o.fin = L.fin;
+  if (p === 'shield' && L.round !== undefined) o.round = L.round ? 1 : 0;
+  if (p === 'cloak') { if (L.hood !== undefined) o.hood = L.hood ? 1 : 0; if (L.clasp !== undefined && /^(|eye|skull)$/.test(L.clasp)) o.clasp = L.clasp; }
+  if (p === 'weapon') { if (typeof L.grip === 'string' && GL.GRIPS.indexOf(L.grip) >= 0) o.grip = L.grip; if (L.glow !== undefined && (L.glow === '' || own(GL.GLOW, L.glow))) o.glow = L.glow; }
+  if (o.arms && o.emb !== 'arms' && o.tab !== 'arms') delete o.arms;
+  return Object.keys(o).length ? o : null;
+};
+GL.colKey = function (v) { var h = GL.hex(v); if (h) { GP.COLHEX[h] = h; return h; } return own(GL.COLRU, v) ? v : ''; };
+
+// ---------------------------------------------------------------- the portrait reads the look
+var _ri = GP.readIt; GP.readIt = function (it, ownT) {
+  var R = _ri.apply(this, arguments), L = it && it.look; if (!L || typeof L !== 'object') return R;
+  try {
+    if (L.k) { R.base = L.k; R.cover = ''; R.coverCol = ''; R.baseCol = ''; }
+    if (L.col !== undefined) R.col = GL.colKey(L.col);
+    if (L.trim !== undefined) R.trim = L.trim || '';
+    if (Array.isArray(L.ex)) { GL.MANAGED.forEach(function (e) { if (e !== 'tabard') delete R.ex[e]; }); L.ex.forEach(function (e) { R.ex[e] = {}; }); delete R.ex.skullhelm; }
+    if (L.fin === 'worn') R.ex.blood = {}; else if (L.fin !== undefined) delete R.ex.blood;
+    if (L.tab !== undefined) delete R.ex.tabard;
+  } catch (e) { if (G.DEBUG) throw e; }
+  return R;
+};
+var embSet = function (b, L, key, keyM) {
+  if (L.emb === undefined) return; if (!L.emb) { b[key] = ''; return; }
+  if (L.emb === 'arms' && L.arms) { b[key] = GL.CHG[L.arms.c] || ''; b[keyM] = GL.tmat(L.arms.tc); return; }
+  b[key] = L.emb;
+};
+var _as = GP.armorSpec; GP.armorSpec = function (it) {
+  var L = it && it.look, b;
+  if (L && L.style && GL.SID[L.style] && GL.CLS[L.style] === GL.CLS[GP.styleOf(it.id)]) { b = _as.call(this, Object.assign({}, it, { id: GL.SID[L.style] })); b.it = it; } else b = _as.apply(this, arguments);
+  if (!L) return b;
+  try {
+    embSet(b, L, 'emblem', 'embM');
+    if (L.tab !== undefined) { if (!L.tab) delete b.ex.tabard; else if (L.tab === 'arms' && L.arms) b.ex.tabard = { col: GL.colKey(GL.tinc(L.arms.t1)) }; else b.ex.tabard = { col: GL.colKey(L.tab) }; }
+    if (L.fin === 'polish') b.polish = 1; else if (L.fin !== undefined) delete b.polish;
+  } catch (e) { if (G.DEBUG) throw e; }
+  return b;
+};
+var _hs = GP.headSpec; GP.headSpec = function (it) {
+  var h = _hs.apply(this, arguments), L = it && it.look; if (!L) return h;
+  try { if (L.shape) h.shape = L.shape; if (Array.isArray(L.ex) && L.ex.indexOf('horns') < 0) delete h.ex.horns; if (L.fin === 'polish' && h.ms && h.ms.metal) h.glint = h.glint || '#e8e4dc'; } catch (e) { if (G.DEBUG) throw e; }
+  return h;
+};
+var _cs = GP.cloakSpec; GP.cloakSpec = function (it) {
+  var c = _cs.apply(this, arguments), L = it && it.look; if (!L) return c;
+  try { var D = GP.CDEF[it.id] || ['cloth', '#3a3030', 'bronze', ''];
+    if (L.k || L.col !== undefined) { c.k = L.k || c.k; var ck = L.col !== undefined ? GL.colKey(L.col) : c.R.col; c.m = GP.mat(c.k, ck, !L.k && !ck && c.k === D[0] && c.k === 'cloth' ? D[1] : ''); }
+    if (L.trim !== undefined) { c.mc = GP.mat(L.trim || D[2]); c.trim = L.trim ? GP.mat(L.trim) : null; }
+    if (L.hood !== undefined) c.hood = !!L.hood; if (L.clasp !== undefined) c.clasp = L.clasp;
+  } catch (e) { if (G.DEBUG) throw e; }
+  return c;
+};
+var _ss = GP.shieldSpec; GP.shieldSpec = function (it) {
+  var s = _ss.apply(this, arguments), L = it && it.look; if (!L) return s;
+  try {
+    if (L.round !== undefined) s.round = !!L.round;
+    embSet(s, L, 'emb', 'embM');
+    if (L.emb === 'arms' && L.arms) { var a = L.arms; s.painted = true; s.m = GP.mat('cloth', '', GL.tinc(a.t1)); s.mw = GP.mat('wood'); s.m2 = a.d === 'plain' ? null : GP.mat('cloth', '', GL.tinc(a.t2)); s.div = a.d; if (!L.trim) s.rim = GP.mat(a.t2 === 'or' ? 'gold' : a.t2 === 'argent' ? 'silver' : 'steel'); }
+    if (L.fin === 'polish' && !s.painted) s.glint = s.glint || '#e8e4dc';
+  } catch (e) { if (G.DEBUG) throw e; }
+  return s;
+};
+var _ws = GP.weaponSpec; GP.weaponSpec = function (it) {
+  var w = _ws.apply(this, arguments), L = it && it.look; if (!L) return w;
+  try { if (L.grip) w.mg = GP.mat(L.grip); if (L.glow !== undefined) w.glow = L.glow ? GL.GLOW[L.glow] : (it.id === 'dawn_blade' ? '#ffe08a' : it.id === 'unholy_knife' ? '#c8182a' : ''); if (L.fin === 'polish') w.glint = w.glint || '#e8e4dc'; } catch (e) { if (G.DEBUG) throw e; }
+  return w;
+};
+// the portrait's cache key: a new look is a new picture
+var _sig = GP.sig; GP.sig = function (c) {
+  var s = _sig.apply(this, arguments); if (!s) return s; try { var W = GP.worn(c), add = ['armor', 'head', 'cloak', 'shield', 'weapon', 'off'].map(function (p) { return W[p] && W[p].look ? p + '~' + GP.hash(JSON.stringify(W[p].look)) : ''; }).filter(Boolean).join('|'); return add ? s + '|' + add : s; } catch (e) { return s; }
+};
+
+// ---------------------------------------------------------------- in words (the master; the sheet)
+GL.colWord = function (v) { var h = GL.hex(v); if (h) { var n = G.AP && G.AP.cname ? G.AP.cname(h, 'cloth') : null; return n && n.gen ? n.gen : 'особого'; } return GL.COLGEN[v] || ''; };
+GL.say = function (it) {
+  var L = it && it.look, p = GL.part(it); if (!L || !p) return ''; var out = [];
+  if (L.style) out.push('перекованный как ' + (GP.SRU[L.style] || L.style));
+  if (L.shape) out.push('форма: ' + (GP.HRU[L.shape] || L.shape));
+  if (L.k) out.push(GL.MATRU[L.k] || L.k);
+  if (L.col) out.push((p === 'shield' ? 'поле ' : p === 'cloak' ? '' : 'краска ') + GL.colWord(L.col) + ' цвета');
+  if (L.trim) out.push((GL.TRIMRU[L.trim] || L.trim) + ' отделка');
+  if (L.tab) out.push(L.tab === 'arms' ? 'табард в цветах герба двора' : 'табард ' + GL.colWord(L.tab) + ' цвета');
+  if (L.emb) out.push((p === 'shield' ? 'на щите — ' : 'на груди — ') + (L.emb === 'arms' && L.arms && G.HQ ? 'герб двора (' + G.HQ.blazon(L.arms).replace(/; девиз.*$/, '').replace(/\.$/, '').toLowerCase() + ')' : GL.EMBRU[L.emb] || L.emb));
+  if (L.ex && L.ex.length) out.push(L.ex.map(function (e) { return GL.EXRU[e] || e; }).join(', '));
+  if (L.fin) out.push(GL.FINRU[L.fin]);
+  if (L.round) out.push('круглый'); if (L.hood) out.push('с капюшоном'); if (L.clasp) out.push('застёжка со знаком: ' + (GL.EMBRU[L.clasp] || L.clasp));
+  if (L.grip) out.push('рукоять: ' + (GL.MATRU[L.grip] || L.grip));
+  if (L.glow) out.push(GL.GLOWRU[L.glow] + ' (украшение, не чары)');
+  return out.join(', ');
+};
+var _gsay = GP.say; GP.say = function (c) {
+  var s = _gsay.apply(this, arguments); try { var W = GP.worn(c), a = G.AP.norm(c.look, G.GN.of(c)), out = [];
+    [['armor', 'доспех'], ['head', 'шлем'], ['cloak', 'плащ'], ['shield', 'щит'], ['weapon', 'оружие']].forEach(function (x) { var it = W[x[0]]; if (!it || !it.look) return; if (x[0] === 'armor' && a.armorVis === 'hide') return; var w = GL.say(it); if (w) out.push(x[1] + ' — ' + w); });
+    if (out.length) s = (s ? s + '; ' : '') + 'облик снаряжения: ' + out.join('; '); } catch (e) { if (G.DEBUG) throw e; }
+  return s;
+};
+
+// ---------------------------------------------------------------- the work: where, what it costs
+GL.where = function (st) {
+  var k = G.MAP.here(st); if (G.LD && G.LD.smithHere && G.LD.smithHere(st)) return { ok: true, free: true, who: 'кузня твоей земли' };
+  try { if (G.HO && G.HO.here && G.HO.here(st)) { var h = G.HO.get(st); if (h && G.HO.lvl(h, 'workshop')) return { ok: true, free: true, who: 'твоя мастерская в убежище' }; } } catch (e) { if (G.DEBUG) throw e; }
+  if (G.TW && G.TW.settled(k)) return { ok: true, free: false, who: 'местные мастера' };
+  return { ok: false, why: 'в глуши нет ни кузнеца, ни портного — переделать вещь можно в любом поселении (дать имя можно и здесь)' };
+};
+GL.same = function (a, b) { return JSON.stringify(a === undefined ? null : a) === JSON.stringify(b === undefined ? null : b); };
+GL.price = function (it, L0, L1) {
+  L0 = L0 || {}; L1 = L1 || {}; var c = 0, d = function (f) { return !GL.same(L0[f], L1[f]); };
+  if (d('style')) c += 8; if (d('shape')) c += 4; if (d('k')) c += L1.k ? GL.MCOST[L1.k] || 2 : 1; if (d('col')) c += 1; if (d('trim')) c += L1.trim ? (L1.trim === 'gold' ? 5 : L1.trim === 'silver' ? 4 : 2) : 0;
+  if (d('tab')) c += L1.tab ? 2 : 0; if (d('emb') || (L1.emb === 'arms' && d('arms'))) c += L1.emb ? (L1.emb === 'arms' ? 3 : 2) : 0; if (d('fin')) c += L1.fin ? 1 : 0;
+  var e0 = L0.ex || [], e1 = L1.ex || []; e1.forEach(function (e) { if (e0.indexOf(e) < 0) c += e === 'gem' ? 6 : 2; });
+  if (d('round')) c += 3; if (d('hood')) c += 1; if (d('clasp')) c += L1.clasp ? 1 : 0; if (d('grip')) c += L1.grip === 'gold' ? 4 : L1.grip === 'silver' ? 3 : 1; if (d('glow')) c += L1.glow ? 10 : 0;
+  var B = I[it.id] || {}; if (it.bonus || B.rarity && B.rarity !== 'common') c = Math.ceil(c * 1.5); // the master is careful with an enchanted thing
+  return c;
+};
+// apply: o = { look, name }: {ok, why, cost, say}
+GL.apply = function (st, idx, o) {
+  var c = st && st.pc; if (!c) return { ok: false, why: 'нет героя' }; if (st.combat && !st.combat.over) return { ok: false, why: 'в бою не до кузни — сначала закончи бой' };
+  var it = c.inv[idx]; if (!it || !GL.part(it)) return { ok: false, why: 'эту вещь не переделать' }; o = o || {};
+  var L0 = GL.eff(it), L1 = o.look === undefined ? L0 : o.look === null ? null : GL.norm(o.look, it), nm = o.name !== undefined ? clean(o.name, 40) : undefined;
+  var reset = o.look === null && !!it.look, lookCh = reset || (o.look !== undefined && o.look !== null && !GL.same(L0, L1)), nameCh = nm !== undefined && nm !== (it.mname || '') && !(nm === '' && !it.mname);
+  if (!lookCh && !nameCh) return { ok: false, why: 'ничего не изменилось' };
+  var cost = 0, w = null;
+  if (lookCh) { w = GL.where(st); if (!w.ok) return { ok: false, why: w.why }; cost = w.free || reset ? 0 : GL.price(it, L0, L1); if ((c.gold || 0) < cost) return { ok: false, why: 'работа стоит ' + cost + ' зол., у тебя ' + (c.gold || 0), cost: cost }; }
+  var before = G.N.itemName(it);
+  if (lookCh) { c.gold = (c.gold || 0) - cost; if (L1) it.look = L1; else delete it.look; }
+  if (nameCh) { if (nm) it.mname = nm; else delete it.mname; }
+  var now = G.N.itemName(it), desc = GL.say(it), msg = '⚒ ' + (lookCh ? (w && w.free ? 'Даром переделали' : 'Мастера переделали') + ' вещь «' + before + '»' + (cost ? ' за ' + cost + ' зол.' : '') : 'Новое имя вещи') + (nameCh ? ' — теперь это «' + now + '»' : '') + (lookCh && desc ? ': ' + desc : '') + '.';
+  if (Array.isArray(st.log)) st.log.push({ t: 'sys', s: msg });
+  if (Array.isArray(st.history)) st.history.push({ role: 'user', content: '[ДВИЖОК] Герой ' + (lookCh ? 'отдал мастерам переделать снаряжение — ' : 'дал вещи имя — ') + '«' + now + '»' + (nameCh && before !== now ? ' (прежде: ' + before + ')' : '') + (desc ? ': ' + desc : '') + '. Только облик: свойства вещи прежние. Описывай героя так.' });
+  if (G.DM.autosave) try { G.DM.autosave(st); } catch (e) {}
+  return { ok: true, cost: cost, say: (lookCh ? 'Готово' + (cost ? ' — ' + cost + ' зол.' : '') : 'Имя дано') };
+};
+GL.cur = function (it, L) {
+  var p = GL.part(it), clone = Object.assign({}, it, { look: L && Object.keys(L).length ? L : null }), o = { p: p };
+  try {
+    if (p === 'armor') { var b = GP.armorSpec(clone); o.k = b.k; o.col = b.R.col || ''; o.trim = b.trim || ''; o.style = b.style; o.emb = b.emblem || ''; o.tab = b.ex.tabard ? (b.ex.tabard.col || 'red') : ''; o.ex = (GL.EX.armor).filter(function (e) { return !!b.ex[e]; }); o.fin = b.polish ? 'polish' : b.ex.blood ? 'worn' : ''; }
+    if (p === 'head') { var h = GP.headSpec(clone); o.k = h.sk; o.col = h.R.col || ''; o.trim = h.R.trim || ''; o.shape = h.shape; o.ex = GL.EX.head.filter(function (e) { return !!h.ex[e]; }); o.fin = h.ex.blood ? 'worn' : ''; }
+    if (p === 'cloak') { var cl = GP.cloakSpec(clone); o.k = cl.k; o.col = (L && L.col !== undefined) ? L.col : cl.R.col || ''; o.trim = (L && L.trim !== undefined) ? L.trim : cl.R.trim || ''; o.hood = cl.hood ? 1 : 0; o.clasp = cl.clasp || ''; o.ex = GL.EX.cloak.filter(function (e) { return !!cl.ex[e]; }); }
+    if (p === 'shield') { var s = GP.shieldSpec(clone); o.k = s.k; o.col = s.R.col || ''; o.trim = s.R.trim || ''; o.round = s.round ? 1 : 0; o.emb = s.emb || ''; o.ex = GL.EX.shield.filter(function (e) { return !!s.ex[e]; }); o.fin = s.ex.blood ? 'worn' : ''; }
+    if (p === 'weapon') { var w = GP.weaponSpec(clone); o.k = w.k; o.col = w.R.col || ''; o.trim = w.R.trim || ''; o.t = w.t; o.ex = GL.EX.weapon.filter(function (e) { return !!w.ex[e]; }); o.fin = w.ex.blood ? 'worn' : ''; o.glow = L && L.glow !== undefined ? L.glow : ''; o.grip = L && L.grip || ''; }
+  } catch (e) { if (G.DEBUG) throw e; }
+  if (L && L.emb === 'arms') o.emb = 'arms'; if (L && L.tab === 'arms') o.tab = 'arms';
+  return o;
+};
+// the look the item has now (its own look, or what its name and make give), as a clean look: the editor starts from it, the price counts from it
+GL.eff = function (it, L) { var o = GL.cur(it, L === undefined ? it.look : L); delete o.p; delete o.t; if (L === undefined && it.look && it.look.arms) o.arms = it.look.arms; else if (L && L.arms) o.arms = L.arms; return GL.norm(o, it) || {}; };
+// ---------------------------------------------------------------- the hero's byname («Железная Ирис», «Вороново Крыло»): the player's choice, the master uses it
+GL.nickOk = function (s) { var v = clean(s, 30).replace(/[^A-Za-zА-Яа-яЁё0-9' -]/g, '').replace(/\s+/g, ' ').trim(); return v.length >= 2 ? v : ''; };
+GL.nick = function (st, s) {
+  var c = st && st.pc; if (!c) return { ok: false, why: 'нет героя' }; var v = s ? GL.nickOk(s) : ''; if (s && !v) return { ok: false, why: 'прозвище — от 2 букв' };
+  if ((c.nick || '') === v) return { ok: false, why: 'ничего не изменилось' }; var was = c.nick || ''; if (v) c.nick = v; else delete c.nick;
+  if (Array.isArray(st.log)) st.log.push({ t: 'sys', s: v ? '✎ Прозвище героя: «' + v + '»' : '✎ Прозвище забыто' });
+  if (Array.isArray(st.history)) st.history.push({ role: 'user', content: '[ДВИЖОК] ' + (v ? 'У героя теперь прозвище «' + v + '»' + (was ? ' (прежде «' + was + '»)' : '') + ': так его зовут те, кто о нём слышал. Можно звать так, когда это к месту.' : 'Игрок убрал прозвище героя' + (was ? ' «' + was + '»' : '') + ': больше так не зови.') });
+  return { ok: true, say: v ? 'прозвище: «' + v + '»' : 'прозвище убрано' };
+};
+var _ctx = G.PR.context; G.PR.context = function (st) { var s = _ctx.apply(this, arguments); try { var n = st && st.pc && st.pc.nick ? GL.nickOk(st.pc.nick) : ''; if (n) { var line = 'ПРОЗВИЩЕ ГЕРОЯ: «' + n + '» — так героя зовут люди, кто о нём слышал.', end = s.indexOf('=== КОНЕЦ КОНТЕКСТА'); s = end >= 0 ? s.slice(0, end) + line + '\n' + s.slice(end) : s + '\n' + line; } } catch (e) { if (G.DEBUG) throw e; } return s; };
+var _mig = G.DM.migrate; G.DM.migrate = function (x) { var r = _mig.apply(this, arguments); try { if (r && r.pc) { if (r.pc.nick !== undefined) { var n = GL.nickOk(r.pc.nick); if (n) r.pc.nick = n; else delete r.pc.nick; }
+  (r.pc.inv || []).forEach(function (it) { if (it && it.look !== undefined) { var L = GL.norm(it.look, it); if (L) it.look = L; else delete it.look; } }); } } catch (e) { if (G.DEBUG) throw e; } return r; };
+GL.DOC = 'Облик снаряжения героя (металл, краска, отделка, табард, герб, шипы, имя вещи) выбирает игрок в «Гардеробе» → «Облик снаряжения»; движок сообщит. Это только вид: свойства вещи прежние. Описывай героя так, как сказано в «облике снаряжения».';
+G.PR.SYSTEM = G.PR.SYSTEM + '\n' + GL.DOC;
 })();
 
 // a9_mock: deterministic mock DM for tests (never used in production unless G.LLM.mock is set by a test).
@@ -19165,6 +19711,241 @@ var _info = G.UI.mapInfo; G.UI.mapInfo = function (st, id) { var s = _info.apply
     if (x) { var gv = RL.holder(st, 'land.' + id + '.gov'); s += '<div style="margin-top:4px;font-size:.86em;color:' + GOLD + '" data-mapland>⚑ Земля твоего двора' + (LD.settled(id) ? ' · порядок ' + x.ord + '/10' : '') + ' · ' + (gv ? 'наместни' + (gv.g === 'f' ? 'ца ' : 'к ') + esc(gv.name) : 'без наместника') + '</div>'; }
     else { var lo = LD.lord(st, id); s += '<div style="margin-top:4px;font-size:.84em" data-mapland><span class="muted">Держит:</span> ' + (lo ? '<span style="color:' + ((G.UI.FCOL || {})[lo.id] || '#d9d0c0') + '">●</span> ' : '') + esc(LD.holderRu(st, id)) + (RL.get(st) && LD.reach(st, id) ? ' <span class="muted">· штурм ~' + LD.pct(st, id) + '% («Власть и двор» → «Земли»)</span>' : '') + '</div>'; } } catch (e) { if (G.DEBUG) throw e; }
   return s; };
+})();
+
+// c0zzzzzzzzzzzzzzzzzzzzzzzy_growth: v0.9.13 «Развитие» of the court's lands («Власть и двор» → «Земли» → a land → «🏗 Развитие…»).
+//  - The land's card shows its size, buildings and the work going on; «🏗 Развитие…» opens the land's own sheet: grow it (rebuild the
+//    ruins / settle the wilds with a name of the player's choice; hamlet → village → town → city) with what it needs, the work going
+//    on (and «Остановить»), every building with its price, days and effect (or why not yet), the way of life, a new name for a place
+//    the court built itself, and — when the land has a forge — «⚒ Облик снаряжения» for free.
+//  - The map: a grown land wears its new name and icon (the world follows the save); the place sheet tells how it grew.
+(function () {
+var esc = G.esc, RL = G.RL, LD = G.LD; if (!RL || !LD || !LD.GROW) return;
+var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+var NN = function (k) { return (G.MAP.NODES[k] || {}).name || k; };
+var B = function (attrs, label, why, cls) { return '<button class="btn small' + (cls ? ' ' + cls : '') + '" ' + attrs + (why ? ' disabled title="' + esc(why) + '"' : '') + ' style="margin:4px 6px 0 0;min-height:0;padding:5px 11px">' + label + '</button>'; };
+var why = function (s) { return s ? '<div class="muted" style="font-size:.76em;color:#c9a27a">' + esc(cap(s)) + '</div>' : ''; };
+var dn = function (n) { return n + ' ' + G.plural(n, 'день', 'дня', 'дней'); };
+var TR = function (t) { return G.MAP.TYPE_RU[t] || t; };
+
+// ---------------------------------------------------------------- the land's card in «Земли»: one more line and a button
+LD.devLine = function (st, k) {
+  var x = LD.dev(st, k), bl = LD.blist(st, k), g = LD.GROW[LD.T(k)], out = [];
+  out.push('🏗 ' + cap(LD.typeRu(k)) + (LD.slots(st, k) ? ' · построек ' + LD.used(st, k) + '/' + LD.slots(st, k) : '') + (bl.length ? ' ' + bl.map(function (b) { return LD.BLD[b].ic; }).join('') : ''));
+  if (x && x.pj) out.push('<span style="color:#d8b25a">⚒ ' + esc(cap(LD.pjRu(st, k))) + ' — до дня ' + x.pj.end + '</span>');
+  else if (g) out.push('<span class="muted">' + esc(g.ru) + (g.found ? '' : ' → ' + TR(g.to)) + '</span>');
+  if (x && x.way) out.push('<span class="muted">уклад: ' + esc(LD.WAYS[x.way].ru.toLowerCase()) + '</span>');
+  return out.join(' · ');
+};
+var _oc = G.UI.ldOwnCard; G.UI.ldOwnCard = function (st, k) {
+  var s = _oc.apply(this, arguments); try {
+    var line = '<div style="font-size:.84em;margin-top:4px" data-lddevline>' + LD.devLine(st, k) + '</div>', at = s.indexOf('<button');
+    var btn = B('data-lddev="' + esc(k) + '"', '🏗 Развитие…', '', 'red');
+    s = at >= 0 ? s.slice(0, at) + line + btn + s.slice(at) : s.replace(/<\/div>$/, line + btn + '</div>');
+    var x = LD.dev(st, k); if (x && (x.nm || x.ty)) s = s.replace('</span>', ' · прежде ' + esc(x.nm ? LD.baseName(k) : TR(LD.baseType(k))) + '</span>');
+  } catch (e) { if (G.DEBUG) throw e; } return s;
+};
+
+// ---------------------------------------------------------------- the land's own sheet
+G.UI.ldDev = function (k) {
+  var st = G.UI.st; if (!st || !st.pc || !LD.has(st, k)) return;
+  var old = document.querySelector('.modal.lddevm'); if (old) old.remove();
+  var m = G.UI.modal('Развитие: ' + NN(k), ''); m.classList.add('lddevm'); var body = m.querySelector('.scroll') || m, nameDraft = null;
+  var draw = function () {
+    if (!LD.has(st, k)) { m.remove(); return; }
+    var y = body.scrollTop, R = RL.get(st), x = LD.get(st, k), dv = LD.dev(st, k) || { b: {} }, t = LD.T(k), g = LD.GROW[t], set = LD.settled(k), h = '';
+    h += '<div class="card" style="padding:8px 10px;font-size:.88em;line-height:1.6"><b style="font-size:1.05em">⚑ ' + esc(NN(k)) + '</b> <span class="muted">· ' + esc(LD.typeRu(k)) + (dv.nm || dv.ty ? ' · прежде ' + esc(dv.nm ? LD.baseName(k) + ' (' + TR(LD.baseType(k)) + ')' : TR(LD.baseType(k))) : '') + '</span><br>' +
+      (set ? '⚖ Порядок ' + x.ord + '/10 · ' : '') + '💰 налог ' + (LD.tax(st, k) ? '+' + LD.tax(st, k) + ' зол./день' : 'нет') + ' · 🛡 оборона ' + LD.defense(st, k) + ' · удержать ' + LD.hold(st, k) +
+      '<br>🏛 В казне «' + esc(R ? R.name : '') + '»: <b>' + (R ? R.gold : 0) + '</b> зол. · людей ' + (R ? R.members : 0) + (LD.slots(st, k) ? ' · постройки ' + LD.used(st, k) + '/' + LD.slots(st, k) : '') + '</div>';
+    if (dv.pj) h += '<div class="card" style="padding:8px 10px;font-size:.88em;border-left:3px solid #d8b25a" data-ldpj>⚒ Идёт работа: <b>' + esc(cap(LD.pjRu(st, k))) + '</b>' + (dv.pj.nm ? ' — «' + esc(dv.pj.nm) + '»' : '') + ' · готово к дню ' + dv.pj.end + ' (сегодня ' + (st.day || 1) + ')' +
+      '<div>' + B('data-ldstop', 'Остановить (вернётся ' + Math.floor(dv.pj.paid / 2) + ' зол.)') + '</div></div>';
+    // grow
+    h += '<h3 style="margin:10px 0 4px">Рост</h3>';
+    if (!g) h += '<p class="muted" style="font-size:.84em;font-family:\'DQBody\',serif">' + (t === 'city' ? 'Это большой город — выше расти некуда. Строй и укрепляй.' : 'Обитель не растёт в город — в ней можно строить.') + '</p>';
+    else if (dv.pj && dv.pj.id === 'grow') h += '<p class="muted" style="font-size:.84em;font-family:\'DQBody\',serif">' + esc(g.ru) + (dv.pj.nm ? ' «' + esc(dv.pj.nm) + '»' : '') + ' — работа уже идёт, готово к дню ' + dv.pj.end + '.</p>';
+    else {
+      var c = LD.canGrow(st, k), need = [];
+      if (g.ord) need.push('порядок ' + g.ord + '+ (сейчас ' + x.ord + ')'); if (g.nb) need.push(g.nb + ' ' + G.plural(g.nb, 'постройка', 'постройки', 'построек') + ' (есть ' + LD.blist(st, k).length + ')');
+      (g.req || []).forEach(function (r) { need.push(LD.BLD[r].ru.toLowerCase() + (LD.built(st, k, r) ? ' ✓' : '')); }); need.push(g.men + ' человек при дворе');
+      h += '<div class="card" style="padding:8px 10px;font-size:.86em" data-ldgrow><b>' + esc(g.ru) + '</b> → ' + esc(TR(g.to)) + ' · ' + c.cost + ' зол., ' + dn(c.days) +
+        '<div class="muted" style="font-size:.92em;margin-top:2px">Нужно: ' + esc(need.join(', ')) + '. ' + (g.found ? 'Поселение получит имя, налог, порядок, жителей и постройки.' : 'Больше налогов, людей и места для построек.') + '</div>';
+      if (g.found) { var nv = nameDraft !== null ? nameDraft : (LD.NEWNAME[k] || LD.baseName(k)); h += '<div style="margin-top:6px">Имя поселения: <input id="ldNewName" maxlength="24" value="' + esc(nv) + '" style="width:60%"></div>'; }
+      h += B('data-ldgrowgo', '⬆ ' + esc(g.ru) + ' · ' + c.cost + ' зол.', c.ok ? '' : c.why, 'red') + why(c.ok ? '' : c.why) + '</div>';
+    }
+    // buildings
+    h += '<h3 style="margin:10px 0 4px">Постройки</h3>';
+    if (!LD.RANK[t]) h += '<p class="muted" style="font-size:.84em;font-family:\'DQBody\',serif">' + (t === 'ruins' ? 'Среди руин строить не для кого: сначала отстрой поселение.' : 'В глуши строить не для кого: сначала поставь поселение.') + '</p>';
+    else h += LD.BLD_ORDER.map(function (b) {
+      var D = LD.BLD[b], have = LD.built(st, k, b), cb = LD.canBuild(st, k, b), hide = b === 'palisade' && LD.built(st, k, 'walls');
+      if (hide) return '';
+      return '<div class="card" style="padding:6px 10px;margin:5px 0;font-size:.85em" data-ldb="' + b + '"><b>' + D.ic + ' ' + esc(D.ru) + '</b>' + (have ? ' <span style="color:#7fb77e">✓ построено</span>' : ' <span class="muted">· ' + cb.cost + ' зол., ' + dn(cb.days) + '</span>') +
+        '<div class="muted" style="font-size:.92em">' + esc(cap(D.say)) + '</div>' + (have ? '' : B('data-ldbuild="' + b + '"', 'Строить', cb.ok ? '' : cb.why) + why(cb.ok ? '' : cb.why)) + '</div>';
+    }).join('');
+    // the way of life
+    h += '<h3 style="margin:10px 0 4px">Уклад</h3><p class="muted" style="font-size:.8em;margin:0 0 4px;font-family:\'DQBody\',serif">Чем живут люди этой земли. Первый выбор даром, потом — 10 зол. и не чаще раза в 10 дней.</p>';
+    h += LD.WAY_ORDER.map(function (w) { var W = LD.WAYS[w], on = dv.way === w; return '<div class="card" style="padding:6px 10px;margin:5px 0;font-size:.85em' + (on ? ';border-left:3px solid #d8b25a' : '') + '" data-ldw="' + w + '"><b>' + esc(W.ru) + '</b>' + (on ? ' <span style="color:#d8b25a">✓ так и живут</span>' : '') + '<div class="muted" style="font-size:.92em">' + esc(cap(W.say)) + '</div>' + (on ? '' : B('data-ldway="' + w + '"', 'Выбрать')) + '</div>'; }).join('');
+    // a name
+    if (LD.founded(st, k)) h += '<h3 style="margin:10px 0 4px">Имя</h3><div class="card" style="padding:8px 10px;font-size:.86em">Это место поставил твой двор — назови его как хочешь.<div style="margin-top:6px"><input id="ldRename" maxlength="24" value="' + esc(NN(k)) + '" style="width:60%"> ' + B('data-ldrename', 'Переименовать') + '</div></div>';
+    if (LD.built(st, k, 'smithy') && G.UI.forge) h += '<div class="card" style="padding:8px 10px;font-size:.86em">⚒ В кузне этой земли героя переоденут и перекуют даром — если герой здесь.' + B('data-ldforge', '⚒ Облик снаряжения', G.MAP.here(st) === k ? '' : 'герой не здесь') + '</div>';
+    h += '<div class="row" style="margin-top:10px"><button class="btn ghost" id="ldDevX" style="min-height:44px">Закрыть</button></div>';
+    body.innerHTML = h; body.scrollTop = y;
+    var done = function (r) { if (G.UI.rlDone(r)) { nameDraft = null; } draw(); if (document.querySelector('.modal.courtm')) { try { var sc = document.querySelector('.modal.courtm .scroll'), yy = sc ? sc.scrollTop : 0; G.UI.court('lands'); var s2 = document.querySelector('.modal.courtm .scroll'); if (s2) s2.scrollTop = yy; var me = document.querySelector('.modal.lddevm'); if (me) document.body.appendChild(me); } catch (e) {} } };
+    var q = function (s) { return body.querySelector(s); };
+    var nn = q('#ldNewName'); if (nn) nn.oninput = function () { nameDraft = nn.value; };
+    if (q('[data-ldstop]')) q('[data-ldstop]').onclick = function () { G.UI.confirm('Остановить работу? В казну вернётся половина заплаченного.', function () { done(LD.stop(st, k)); }); };
+    if (q('[data-ldgrowgo]')) q('[data-ldgrowgo]').onclick = function () { var c = LD.canGrow(st, k); if (!c.ok) { G.UI.toast(cap(c.why)); return; } var nm = nn ? nn.value : undefined; if (nn) { var v = LD.nameOk(st, k, nm); if (!v.ok) { G.UI.toast(cap(v.why)); return; } nm = v.nm; }
+      G.UI.confirm(c.g.ru + (nm ? ' «' + nm + '»' : '') + '? Из казны — ' + c.cost + ' зол., работа на ' + dn(c.days) + '.', function () { done(LD.grow(st, k, { name: nm })); }); };
+    body.querySelectorAll('[data-ldbuild]').forEach(function (b) { b.onclick = function () { if (b.disabled) return; var id = b.dataset.ldbuild, c = LD.canBuild(st, k, id); if (!c.ok) { G.UI.toast(cap(c.why)); return; } G.UI.confirm('Строить: ' + LD.BLD[id].ru.toLowerCase() + '? Из казны — ' + c.cost + ' зол., ' + dn(c.days) + '.', function () { done(LD.build(st, k, id)); }); }; });
+    body.querySelectorAll('[data-ldway]').forEach(function (b) { b.onclick = function () { done(LD.setWay(st, k, b.dataset.ldway)); }; });
+    if (q('[data-ldrename]')) q('[data-ldrename]').onclick = function () { done(LD.rename(st, k, q('#ldRename').value)); };
+    if (q('[data-ldforge]')) q('[data-ldforge]').onclick = function () { if (q('[data-ldforge]').disabled) return; G.UI.forge(); };
+    q('#ldDevX').onclick = function () { m.remove(); };
+  };
+  draw(); return m;
+};
+document.addEventListener('click', function (ev) { var b = ev.target && ev.target.closest ? ev.target.closest('[data-lddev]') : null; if (!b || b.disabled) return; ev.stopPropagation(); G.UI.ldDev(b.dataset.lddev); }, true);
+
+// ---------------------------------------------------------------- the map: the place sheet says how a land grew
+var _mi = G.UI.mapInfo; G.UI.mapInfo = function (st, id) { var s = _mi.apply(this, arguments);
+  try { if (!id || !G.MAP.known(st, id)) return s; var x = LD.dev(st, id); if (!x) return s; var add = [];
+    if (x.nm || x.ty) add.push('прежде — ' + esc(x.nm ? LD.baseName(id) + ' (' + TR(LD.baseType(id)) + ')' : TR(LD.baseType(id))));
+    var bl = LD.blist(st, id); if (bl.length) add.push(bl.map(function (b) { return LD.BLD[b].ic + ' ' + esc(LD.BLD[b].ru.toLowerCase()); }).join(', '));
+    if (x.pj && LD.has(st, id)) add.push('⚒ ' + esc(LD.pjRu(st, id)) + ' до дня ' + x.pj.end);
+    if (add.length) s += '<div style="margin-top:4px;font-size:.82em" class="muted" data-mapgrow>🏗 ' + add.join(' · ') + '</div>'; } catch (e) { if (G.DEBUG) throw e; }
+  return s; };
+// the map draws what the save made of the world
+if (G.UI.mapSvg) { var _ms = G.UI.mapSvg; G.UI.mapSvg = function (st) { try { if (st && st.pc) LD.ensure(st); } catch (e) { if (G.DEBUG) throw e; } return _ms.apply(this, arguments); }; }
+})();
+
+// c0zzzzzzzzzzzzzzzzzzzzzzzz_forge: v0.9.13 «Облик снаряжения» — the player reworks the look of the hero's armour, helmet, cloak,
+// shield and weapon (G.GL): a live portrait, the price for what really changes, the craftsman (or the court's forge / the hideout's
+// workshop — free), a name for the thing. Opened from the sheet («⚒ Облик снаряжения»), the wardrobe and the court's forge.
+(function () {
+var esc = G.esc, GL = G.GL; if (!GL) return;
+var cap = function (s) { s = String(s || ''); return s.charAt(0).toUpperCase() + s.slice(1); };
+var CH = 'display:inline-block;width:auto;flex:0 0 auto;min-height:38px;padding:6px 11px;margin:3px;font-size:.88em';
+var lbl = function (s) { return '<div class="lklbl">' + s + '</div>'; };
+var row = function (h) { return '<div class="lkrow" style="display:flex;flex-wrap:wrap">' + h + '</div>'; };
+var chip = function (attr, on, label, dis) { return '<button class="btn' + (on ? ' red' : '') + '" ' + attr + (dis ? ' disabled title="' + esc(dis) + '"' : '') + ' style="' + CH + '">' + label + '</button>'; };
+var sw = function (hex) { return '<span class="lksw" style="background:' + esc(hex) + '"></span>'; };
+var hexOf = function (v) { return GL.hex(v) || G.GP.COLHEX[v] || ''; };
+
+G.UI.forge = function (pick) {
+  var st = G.UI.st; if (!st || !st.pc) return; var c = st.pc;
+  if (st.combat && !st.combat.over) { G.UI.toast('В бою не до кузни — сначала закончи бой.'); return; }
+  var list = GL.items(c); if (!list.length) { G.UI.toast('Переделывать нечего: нет ни доспеха, ни шлема, ни плаща, ни щита, ни оружия.'); return; }
+  var first = list.filter(function (x) { return x.it.eq; })[0] || list[0];
+  var d = { i: typeof pick === 'number' && c.inv[pick] && GL.part(c.inv[pick]) ? pick : first.i };
+  var load = function () { var it = c.inv[d.i]; d.L = JSON.parse(JSON.stringify(GL.eff(it))); d.name = it.mname || ''; d.hex = '#7a2a2a'; };
+  load();
+  var m = G.UI.modal('Облик снаряжения', ''); m.classList.add('forgem'); var body = m.querySelector('.scroll') || m;
+  var preview = function () {
+    var cl = G.clone(c), it = cl.inv[d.i], p = GL.part(it);
+    if (!it.eq) { cl.inv.forEach(function (x) { if (x !== it && GL.part(x) === p && x.eq && !(p === 'weapon' && x.slot === 'off')) x.eq = false; }); it.eq = true; if (p === 'weapon') it.slot = 'main'; }
+    it.look = GL.norm(d.L, it); if (!it.look) delete it.look; if (d.name) it.mname = d.name; else delete it.mname;
+    if (p === 'armor') { cl.look = Object.assign({}, G.AP.norm(cl.look, G.GN.of(cl)), { armorVis: 'show' }); }
+    return cl;
+  };
+  var draw = function () {
+    var y = body.scrollTop, it = c.inv[d.i], p = GL.part(it), L = d.L, pv = preview(), pit = pv.inv[d.i];
+    var w = GL.where(st), L0 = GL.eff(it), L1 = GL.norm(L, it) || {}, ch = !GL.same(L0, L1), price = ch && w.ok && !w.free ? GL.price(it, L0, L1) : 0;
+    var nameCh = (d.name || '') !== (it.mname || ''), say = GL.say(pit);
+    var h = '<div class="lked">';
+    h += '<div class="card" style="display:flex;gap:12px;align-items:flex-start;padding:10px"><div class="pxframe" style="flex:0 0 auto;margin:4px">' + G.AP.svg(pv, { size: G.LK.PV }) + '</div><div style="flex:1;min-width:0">' +
+      '<div class="lkcap" style="color:var(--bone)">' + esc(G.N.itemName(pit)) + '</div><p style="font-size:.82em;margin:6px 0 0;font-family:\'DQBody\',serif" data-fgsay>' + esc(say ? cap(say) : 'Как есть — без переделки.') + '</p>' +
+      '<p style="font-size:.8em;margin:6px 0 0;font-family:\'DQBody\',serif;color:#c9a27a" data-fgwhere>' + (w.ok ? '⚒ ' + esc(cap(w.who)) + (w.free ? ' — даром' : '') : '⚠ ' + esc(cap(w.why))) + '</p>' +
+      '<p class="muted" style="font-size:.76em;margin:4px 0 0;font-family:\'DQBody\',serif">Меняется только вид: КД, урон и чары прежние.</p></div></div>';
+    h += lbl('Вещь') + row(GL.items(c).map(function (x) { return chip('data-fg-i="' + x.i + '"', x.i === d.i, (x.it.eq ? '✓ ' : '') + esc(G.N.itemName(x.it))); }).join(''));
+    h += lbl('Имя вещи') + '<input id="fgName" maxlength="40" placeholder="' + esc((G.R.ITEMS[it.id] || {}).name || '') + '" value="' + esc(d.name) + '" style="width:100%;margin:2px 0 4px">';
+    var mats = GL.mats(p, it, L), colRow = function (key, title, none) {
+      var cur = L[key] || '', custom = GL.hex(cur), cs = GL.COLS.map(function (k) { return chip('data-fg-c="' + key + '" data-v="' + k + '"', cur === k, sw(G.GP.COLHEX[k]) + GL.COLRU[k]); }).join('');
+      return lbl(title) + row(chip('data-fg-c="' + key + '" data-v=""', !cur, none) + cs + '<label class="btn' + (custom ? ' red' : '') + '" style="' + CH + ';cursor:pointer">' + sw(custom || d.hex) + 'свой <input type="color" data-fg-hex="' + key + '" value="' + esc(custom || d.hex) + '" style="width:26px;height:22px;padding:0;border:0;background:none;vertical-align:middle"></label>');
+    };
+    var exRow = function () { var E = GL.EX[p] || []; if (!E.length) return ''; return lbl('Украшения') + row(E.map(function (e) { var on = (L.ex || []).indexOf(e) >= 0; return chip('data-fg-x="' + e + '"', on, (on ? '✓ ' : '') + GL.EXRU[e]); }).join('')); };
+    var finRow = function () { return lbl('Поверхность') + row([['', 'как есть'], ['polish', 'зеркальная полировка'], ['worn', 'следы боёв']].map(function (o) { return chip('data-fg-f="' + o[0] + '"', (L.fin || '') === o[0], o[1]); }).join('')); };
+    var arms = GL.armsOf(st), embRow = function (title) {
+      var cur = L.emb || ''; return lbl(title) + row(chip('data-fg-e=""', !cur, 'нет') + chip('data-fg-e="arms"', cur === 'arms', '⚜ герб двора', arms ? '' : 'сначала основай своё дело и утверди знамя') +
+        GL.EMB.map(function (e) { return chip('data-fg-e="' + e + '"', cur === e, GL.EMBRU[e]); }).join(''));
+    };
+    if (p === 'armor') {
+      var sty = GL.styles(it), s0 = L.style || GL.styleOf(it);
+      if (sty.length > 1) h += lbl('Покрой <span class="muted" style="font-size:.85em">(в пределах веса доспеха)</span>') + row(sty.map(function (s) { return chip('data-fg-s="' + s + '"', s0 === s, esc(G.GP.SRU[s] || s)); }).join(''));
+    }
+    if (p === 'head') { var shs = GL.shapes(it), sh0 = L.shape || GL.shapeOf(it); if (shs.length > 1) h += lbl('Форма') + row(shs.map(function (s) { return chip('data-fg-h="' + s + '"', sh0 === s, esc(G.GP.HRU[s] || s)); }).join('')); }
+    if (p === 'shield') h += lbl('Форма') + row(chip('data-fg-r="0"', !L.round, 'треугольный') + chip('data-fg-r="1"', !!L.round, 'круглый'));
+    h += lbl(p === 'cloak' ? 'Ткань' : p === 'weapon' ? 'Металл клинка' : 'Основа') + row(mats.map(function (k) { return chip('data-fg-k="' + k + '"', L.k === k, esc(cap(GL.MATRU[k] || k))); }).join(''));
+    h += colRow('col', p === 'shield' ? 'Поле щита' : p === 'cloak' ? 'Цвет' : 'Краска', p === 'shield' ? 'не красить' : 'без краски');
+    h += lbl(p === 'cloak' ? 'Застёжка' : p === 'shield' ? 'Обод' : p === 'weapon' ? 'Гарда и навершие' : 'Отделка') + row(GL.TRIMS.map(function (t) { return chip('data-fg-t="' + t + '"', (L.trim || '') === t, t ? esc(cap(GL.TRIMRU[t])) : 'простая'); }).join(''));
+    if (p === 'armor') {
+      var tab = L.tab || '', tcust = GL.hex(tab);
+      h += lbl('Табард поверх доспеха') + row(chip('data-fg-tb=""', !tab, 'нет') + chip('data-fg-tb="arms"', tab === 'arms', '⚜ в цветах герба', arms ? '' : 'нужен двор со знаменем') + GL.COLS.map(function (k) { return chip('data-fg-tb="' + k + '"', tab === k, sw(G.GP.COLHEX[k]) + GL.COLRU[k]); }).join('') +
+        '<label class="btn' + (tcust ? ' red' : '') + '" style="' + CH + ';cursor:pointer">' + sw(tcust || d.hex) + 'свой <input type="color" data-fg-hex="tab" value="' + esc(tcust || d.hex) + '" style="width:26px;height:22px;padding:0;border:0;background:none;vertical-align:middle"></label>');
+      h += embRow('Знак на груди');
+    }
+    if (p === 'shield') h += embRow('Знак на щите');
+    if (p === 'cloak') {
+      h += lbl('Знак на застёжке') + row([['', 'нет'], ['eye', 'око'], ['skull', 'череп']].map(function (o) { return chip('data-fg-cl="' + o[0] + '"', (L.clasp || '') === o[0], o[1]); }).join(''));
+      h += lbl('Капюшон') + row(chip('data-fg-hd="0"', !L.hood, 'без капюшона') + chip('data-fg-hd="1"', !!L.hood, 'с капюшоном'));
+    }
+    if (p === 'weapon') {
+      h += lbl('Рукоять') + row(GL.GRIPS.map(function (g) { return chip('data-fg-g="' + g + '"', (L.grip || 'leather') === g, esc(cap(GL.MATRU[g]))); }).join(''));
+      h += lbl('Гравировка') + row(chip('data-fg-w=""', !L.glow, 'нет') + Object.keys(GL.GLOW).map(function (g) { return chip('data-fg-w="' + g + '"', L.glow === g, esc(cap(GL.GLOWRU[g]))); }).join(''));
+    }
+    h += exRow(); if (p !== 'cloak') h += finRow();
+    var okTxt = ch ? (w.ok ? 'Переделать' + (price ? ' · ' + price + ' зол.' : ' · даром') : 'Здесь не переделать') : nameCh ? 'Дать имя' : 'Без изменений';
+    var dis = (!ch && !nameCh) || (ch && !w.ok) || (ch && price > (c.gold || 0));
+    h += '<p class="muted" style="font-size:.8em;margin:10px 0 0;font-family:\'DQBody\',serif" data-fgprice>' + (ch ? (w.ok ? (price ? 'Работа: ' + price + ' зол. (у тебя ' + (c.gold || 0) + ')' + (price > (c.gold || 0) ? ' — не хватает' : '') : 'Работа даром') : esc(cap(w.why))) : 'Выбери, что изменить — портрет покажет.') + '</p>';
+    h += '<div class="row" style="margin-top:8px;flex-wrap:wrap;gap:6px"><button class="btn red" id="fgOk" style="min-height:46px"' + (dis ? ' disabled' : '') + '>' + okTxt + '</button>' + (it.look ? '<button class="btn ghost" id="fgReset" style="min-height:46px">Вернуть прежний вид</button>' : '') + '<button class="btn ghost" id="fgNo" style="min-height:46px">Закрыть</button></div></div>';
+    body.innerHTML = h; body.scrollTop = y;
+    var on = function (sel, fn) { body.querySelectorAll(sel).forEach(function (b) { b.onclick = function (ev) { if (b.disabled) return; fn(b, ev); draw(); }; }); };
+    on('[data-fg-i]', function (b) { d.i = +b.dataset.fgI; load(); });
+    on('[data-fg-s]', function (b) { L.style = b.dataset.fgS; var ms = GL.mats('armor', it, L); if (ms.indexOf(L.k) < 0) L.k = ms[0]; });
+    on('[data-fg-h]', function (b) { L.shape = b.dataset.fgH; var ms = GL.mats('head', it, L); if (ms.indexOf(L.k) < 0) L.k = ms[0]; });
+    on('[data-fg-r]', function (b) { L.round = +b.dataset.fgR; });
+    on('[data-fg-k]', function (b) { L.k = b.dataset.fgK; });
+    on('[data-fg-c]', function (b) { L[b.dataset.fgC] = b.dataset.v; });
+    on('[data-fg-t]', function (b) { L.trim = b.dataset.fgT; });
+    on('[data-fg-tb]', function (b) { L.tab = b.dataset.fgTb; if (L.tab === 'arms') L.arms = arms; });
+    on('[data-fg-e]', function (b) { L.emb = b.dataset.fgE; if (L.emb === 'arms') L.arms = arms; });
+    on('[data-fg-cl]', function (b) { L.clasp = b.dataset.fgCl; });
+    on('[data-fg-hd]', function (b) { L.hood = +b.dataset.fgHd; });
+    on('[data-fg-g]', function (b) { L.grip = b.dataset.fgG; });
+    on('[data-fg-w]', function (b) { L.glow = b.dataset.fgW; });
+    on('[data-fg-f]', function (b) { L.fin = b.dataset.fgF; });
+    on('[data-fg-x]', function (b) { var e = b.dataset.fgX, a = (L.ex || []).slice(), j = a.indexOf(e); if (j >= 0) a.splice(j, 1); else a.push(e); L.ex = a; });
+    body.querySelectorAll('[data-fg-hex]').forEach(function (inp) { inp.onchange = function () { var v = GL.hex(inp.value); if (!v) return; d.hex = v; L[inp.dataset.fgHex] = v; draw(); }; inp.onclick = function (ev) { ev.stopPropagation(); }; });
+    var nm = body.querySelector('#fgName'); nm.oninput = function () { d.name = nm.value; var b = body.querySelector('#fgOk'), ch2 = !GL.same(GL.eff(c.inv[d.i]), GL.norm(d.L, c.inv[d.i]) || {}); if (b && !ch2) { var nc = (d.name.trim() || '') !== (c.inv[d.i].mname || ''); b.disabled = !nc; b.textContent = nc ? 'Дать имя' : 'Без изменений'; } };
+    nm.onchange = function () { d.name = nm.value.trim(); draw(); };
+    body.querySelector('#fgNo').onclick = function () { m.remove(); };
+    var rs = body.querySelector('#fgReset'); if (rs) rs.onclick = function () { var r = GL.apply(st, d.i, { look: null }); if (!r.ok) { G.UI.toast(cap(r.why)); return; } G.UI.toast('Вещь снова выглядит как прежде'); load(); after(); draw(); };
+    body.querySelector('#fgOk').onclick = function () {
+      var o = { name: (nm.value || '').trim() }; if (!GL.same(GL.eff(c.inv[d.i]), GL.norm(d.L, c.inv[d.i]) || {})) o.look = d.L;
+      var r = GL.apply(st, d.i, o); if (!r.ok) { G.UI.toast(cap(r.why)); return; } G.UI.toast(r.say); load(); after(); draw();
+    };
+  };
+  var after = function () { if (G.UI.renderTop) G.UI.renderTop(); if (G.UI.renderGame && document.getElementById('story')) G.UI.renderGame(); };
+  draw();
+  return m;
+};
+// the sheet and the wardrobe open it
+var _sh = G.UI.sheet; G.UI.sheet = function () { var r = _sh.apply(this, arguments); try { var st = G.UI.st, m = G.UI.topModal; if (!m || !st || !st.pc || m.querySelector('#bForge')) return r; var at = m.querySelector('#bWard');
+  if (at && GL.items(st.pc).length) { at.insertAdjacentHTML('afterend', ' <button class="btn small" id="bForge" style="margin-top:8px">⚒ Облик снаряжения</button>'); m.querySelector('#bForge').onclick = function () { m.remove(); G.UI.forge(); }; } } catch (e) { if (G.DEBUG) throw e; } return r; };
+// the hero's byname
+G.UI.nick = function () {
+  var st = G.UI.st; if (!st || !st.pc) return; var c = st.pc, m = G.UI.modal('Прозвище героя', '<p class="muted" style="font-size:.86em;font-family:\'DQBody\',serif">Как героя зовут в народе: «Железная Ирис», «Вороново Крыло», «Сольвычский Лис». Мастер будет звать так, когда это к месту.</p>' +
+    '<input id="nkIn" maxlength="30" value="' + esc(c.nick || '') + '" placeholder="без прозвища" style="width:100%;margin:6px 0">' +
+    '<div class="row" style="gap:8px;margin-top:8px"><button class="btn red" id="nkOk" style="flex:1">Сохранить</button>' + (c.nick ? '<button class="btn ghost" id="nkDel" style="flex:1">Убрать</button>' : '') + '</div>');
+  m.classList.add('nickm');
+  var fin = function (r) { if (!r.ok) { G.UI.toast(cap(r.why)); return; } G.UI.toast(cap(r.say)); m.remove(); if (G.DM.autosave) G.DM.autosave(st); if (G.UI.renderGame && document.getElementById('story')) G.UI.renderGame(); };
+  m.querySelector('#nkOk').onclick = function () { fin(GL.nick(st, m.querySelector('#nkIn').value)); };
+  var dl = m.querySelector('#nkDel'); if (dl) dl.onclick = function () { fin(GL.nick(st, '')); };
+  return m;
+};
+var _sh2 = G.UI.sheet; G.UI.sheet = function () { var r = _sh2.apply(this, arguments); try { var st = G.UI.st, m = G.UI.topModal; if (!m || !st || !st.pc || m.querySelector('#bNick')) return r; var at = m.querySelector('#bLook');
+  if (at) { at.insertAdjacentHTML('afterend', ' <button class="btn small" id="bNick" style="margin-top:8px">✎ Прозвище' + (st.pc.nick ? ': «' + esc(st.pc.nick) + '»' : '') + '</button>'); m.querySelector('#bNick').onclick = function () { m.remove(); G.UI.nick(); }; } } catch (e) { if (G.DEBUG) throw e; } return r; };
+var _wd = G.UI.wardrobe; G.UI.wardrobe = function () { var m = _wd.apply(this, arguments); try { var st = G.UI.st; if (!m || !st || !st.pc || !GL.items(st.pc).length) return m; var body = m.querySelector('.scroll') || m;
+  var add = function () { if (body.querySelector('#wdForge')) return; var ok = body.querySelector('#wdOk'); if (!ok) return; var rowEl = ok.parentNode; rowEl.insertAdjacentHTML('beforebegin', '<button class="btn" id="wdForge" style="margin-top:10px;width:100%">⚒ Облик снаряжения — металл, краска, герб, шипы…</button>'); body.querySelector('#wdForge').onclick = function () { m.remove(); G.UI.forge(); }; };
+  add(); new MutationObserver(add).observe(body, { childList: true }); } catch (e) { if (G.DEBUG) throw e; } return m; };
 })();
 
 // c1_create: character creation wizard

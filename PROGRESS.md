@@ -189,6 +189,57 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.13 — the lands grow; the look of the hero's gear (versionCode 50)
+Request: change the look of armour and customise it; more customisation overall; develop and improve the court's lands, rebuild ruins,
+raise controlled hamlets and villages up to cities.
+Lands (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzy_growth.js`, extends `G.LD`; state `st.lands.dev = {node: {ty, nm, f, b, pj, way, wd}}`):
+- The ladder: ruins → «Отстроить из руин» (60 gold, 6 days, 6 people) and wilds → «Основать поселение» (40, 5, 5) give a hamlet the
+  player names (ready names: Злотоград, Огнеславль, Вороново, Марьино, Двузнаменск); hamlet → village (50, 5 days, order 5, 1 building),
+  village → town (120, 8, order 6, 2 buildings incl. a palisade, 12 people), town → city (300, 14, order 7, 4 buildings incl. stone
+  walls and a market, 25 people). A monastery and a city do not grow.
+- Buildings (slots: hamlet 2, village 3, monastery 4, town 5, city 7; none among ruins and in the wilds): palisade (def +3, hold +2),
+  watchtower (def +2, hold +1, raids −2), mill (tax +1, order +1 higher), chapel (order +1 higher, riots −15%), market (tax +1, in a town
+  +2), forge (tax +1; the hero's gear is reworked there for free), outpost (hold +4, new people), inn (tax +1/+2; fame every 6 days),
+  stone walls (town+, in place of the palisade: def +10, hold +6). One work at a time; it ends in the court's day; «Остановить» returns
+  half. Prices: the way «Ремесло» −25% and a day faster; the quartermaster's discount; a capable governor a day faster.
+- Ways of life (уклад), one per land: fields (order +1, new people), trade (tax +1/+2), crafts, stronghold (def +4, hold +3), piety
+  (order +1, riots −20%). The first is free, then 10 gold and not more often than every 10 days.
+- What the buildings and the way add goes through `LD.fx` (new hooks in the lands module: defence, hold, tax, order cap, riot chance,
+  new people, raid strength).
+- A grown place is what it became: `LD.world(st)` sets `G.MAP.NODES[k]` (type, name, search words, danger, mood), `TW.CASES` and the
+  grammar from the save — so the map, the place sheet, the townsfolk count, town fame and law, and the master see a town where a
+  village stood. It is set whenever the lands of a game are touched (load, new game, context, the map), and a new game restores the
+  world. A new name only for a place the court built itself; names are cleaned and may not clash with another place.
+- A lost land loses its work; walls and houses stay with the place. Disbanding leaves the lands, the places stay grown.
+- The master: each land's line has «прежде — …», buildings, the way, the work; SYSTEM has a short paragraph (the player builds).
+Gear (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzz_forge.js`, `G.GL`; `it.look`):
+- Armour: cut within its weight (light/medium/heavy), metal or leather, paint (palette or own colour), trim, tabard (colour or the
+  court's arms), emblem on the chest (11 signs + 16 heraldic charges as pixel glyphs, or the court's arms), extras (spikes, skulls, fur,
+  chains, runes, gems), finish (polished / battle-worn). Helmet: shape within soft or metal, material, paint, trim, horns, plume, crest,
+  wings, spikes, gems, runes, fur. Cloak: cloth/fur/hide/leather/feathers, colour, clasp metal and sign, hood. Shield: round or heater,
+  wood or metal, painted field, rim, emblem or the court's arms with the division of the field (`GP.divIn`). Weapon: metal, guard,
+  grip, glowing runes / fiery engraving (a look, not a spell), gems, spikes. A name for any of these things.
+- Only the look: AC, damage and bonuses stay. The price counts only what changes (enchanted things ×1.5); a craftsman in any
+  settlement; in the wilds only a name; the court's forge in a land and the hideout's workshop work for free. Not in a fight.
+  «Вернуть прежний вид» is free. The portrait (G.GP) reads the look over the item's name; the cache key includes it.
+- The master: «облик снаряжения: доспех — …» in the hero's outfit line; a note when the gear is reworked; the armour's own name.
+- The hero's byname («Прозвище», `pc.nick`): the sheet, the context line «ПРОЗВИЩЕ ГЕРОЯ», a note to the master.
+UI: `src/c0zzzzzzzzzzzzzzzzzzzzzzzz_forge.js` — «⚒ Облик снаряжения» (sheet, wardrobe, the land's forge): live portrait, chips by part,
+own colour pickers, price line; «✎ Прозвище». `src/c0zzzzzzzzzzzzzzzzzzzzzzzy_growth.js` — the land's card shows size, buildings, the
+work and «🏗 Развитие…»: the land's sheet with growth and its needs, buildings (price, effect, why not), the way of life, a name; the
+place sheet on the map tells how it grew; the map draws the grown world.
+- Also: `G.DR.say` names the armour by its own name.
+- Where the gear sits on the portrait (the player's report: shields and weapons looked unnatural). A weapon on the back now comes
+  out from behind the shoulder by the neck, leaning out: only the hilt and the scabbard's mouth (an axe's, a mace's, a hammer's head)
+  show above the shoulder, over the hair behind the back and under the locks in front (it used to float high beside the head, the
+  bare blade showing). The main weapon goes over the hero's right shoulder (the viewer's left), a second one crosswise over the other;
+  a bow and a crossbow over the left one, the quiver over the right; the baldric follows. A staff, a spear, a trident, a glaive and a
+  halberd are held upright in the hand at the hero's side (a bare hand, a leather glove or a gauntlet by the armour), with no baldric;
+  the words say «посох в руке». The shield is on the hero's left forearm (the viewer's right), in front of the body, whole in the frame,
+  with a shadow on the body (it used to stick out of the frame's corner on the other side).
+- Tests: v0913 (139), v0913.browser (49). Screenshots logs/v0913_forge.png, logs/v0913_dev.png.
+- Not verified: the economy of growth over a long game; a real master describing the reworked gear and grown towns.
+
 ## v0.9.12 — the hero's lands in «Власть и двор» (versionCode 49)
 Request: proclaim lands as the hero's own and conquer them, together with the court («Двор»).
 Engine (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzz_lands.js`, `G.LD`; state `st.lands = {own, lord, cd}`):

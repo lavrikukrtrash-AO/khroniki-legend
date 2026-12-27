@@ -242,8 +242,8 @@ G.AP.paint = function (c, opts) {
       feat.push('tail');
     }
   };
-  if (GX) G.GP.back(GX, K);
   drawBack();
+  if (GX) G.GP.back(GX, K); // v0.9.13: over the hair that falls behind the back, under the body and the locks in front
 
   // ======== 4. body: neck, shoulders, clothes (outfit layers in G.NP.pxBody / armour below), skin in the neckline
   var neckT = drag ? 'crew' : ({ robe: 'wrap', plate: 'gorget', chain: 'crew', leather: 'v', tunic: 'v' })[arm] || 'v', vd = ({ v: 13, wrap: 9, crew: 3, gorget: 0 })[neckT];
