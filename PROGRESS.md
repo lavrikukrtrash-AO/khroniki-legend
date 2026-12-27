@@ -189,6 +189,43 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.12 — the hero's lands in «Власть и двор» (versionCode 49)
+Request: proclaim lands as the hero's own and conquer them, together with the court («Двор»).
+Engine (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzz_lands.js`, `G.LD`; state `st.lands = {own, lord, cd}`):
+- Every map place has a holder: the crown («Королевский двор») or a world faction (the church holds the monastery, the bandits the
+  frontier, the guild Беловодье and Сольвыч…), or nobody (Курья Слобода, Кривоборье, Марь, Башня Огнеслава). A faction that is gone
+  holds nothing; a broken one cannot defend; a bowed one serves the hero.
+- Claim («Провозгласить своей»): on the spot, for the court's gold (8–40 by the type of place) and with people to hold it (3–18). Where
+  nobody holds it, its holder is broken or bowed (half price, no war), or the town calls the hero its own (fame 8+) and the court has
+  influence 30+ — then the old holder goes to war. Never the king's capital (only by assault). Not where the hero is hated (fame −5).
+- Assault («Захватить»): the court's force (people, drill, marshal; the hero there adds 2×level) against the defence (walls by type,
+  2×danger, the holder's strength by how much of it stands there, +20 for the capital). Odds P²/(P²+D²), 3–97%. Here or next to the
+  seat or a land. Costs gold; people fall either way (healer and infirmary help); the holder goes to war and takes a blow
+  («потеряна Ольховка»); taking costs fame there (−2). A failed assault waits until the next day.
+- How many lands: 1 + one per 8 people of the court (max 17). The places next to the seat and the lands become known on the map.
+- Every day (inside the court's day): taxes into the treasury (0–5 by type, half at order 3–4, none at 2), new people from loyal
+  settlements (order 6+), order 0..10 — raised by a governor (the new post «Наместник <места>», `land.<node>.gov`) and the hero's
+  presence, falling without them and in the court's own unrest; at order 2 and below a settlement may rise (the land is lost, no claim
+  for 10 days). A former holder at war raids every 4 days and wins it back if stronger than the court's hold there; at peace it does not.
+- Lands count for the standing (`G.PW.nums`: «земли», a name also held by [TERRITORY] counts once): one land and enough people make
+  the hero «хозяин/хозяйка округи» (rank 2). In the court's own lands (order 5+) the guards do not chase the hero. Disbanding the
+  court leaves its lands.
+- Grammar of places: gender and accusative («Бродище взято», «отбили Ольховку»).
+- The master: block «ЗЕМЛИ ГЕРОЯ» (lands, order, governors, taxes, threats; who holds the place here, the claim and the odds), the rule
+  `[LAND op=claim|take|lose place=…]` only for what happened in the story (a claim only on the spot, a take by a word only with force
+  ≥ 60% of the defence, two a turn); `[POST … post=governor realm=<место>]` names a land's governor. Short prompt: «ЗЕМЛИ ГЕРОЯ: …».
+- `[LAND]` / `[ЗЕМЛЯ]` were aliases of `[TERRITORY]` (a holding off the map, e.g. «Заречные луга»): without `op=` they still are; `op=lose`
+  of a name that is not a map place takes such a holding away; an unknown place with claim/take is rejected with a hint.
+UI (`src/c0zzzzzzzzzzzzzzzzzzzzzzz_lands.js`):
+- «Власть и двор» → tab «Земли» (after «Штаб»): the court's lands (n of cap, taxes) with order, tax, governor («Назначить наместника…»
+  through the court's picker), the old holder at war, «Оставить»; «Здесь» with «⚑ Провозгласить своей»; «Рядом» with the court's force,
+  the defence, the odds and «⚔ Захватить»; a disabled button says why under it; other known places folded with their holders.
+  Confirm dialogs. Without a court it says why. The header counts «⚑ Земель N»; the posts tab has «Земли двора».
+- The map: layer «Земли» (a dashed ring and a pennant in the banner's colour), a legend row, and the place sheet tells who holds it
+  (and the odds of an assault when the court can reach it).
+- Tests: v0912 (116), v0912.browser (36); v069.browser now expects 7+ map layers. Screenshots logs/v0912_lands.png, logs/v0912_map.png.
+- Not verified: balance over a long game; a real master using [LAND].
+
 ## v0.9.11 — namesakes are different people (versionCode 48)
 Bug: in the king's line («Тайная аудиенция», ql_ink) the master named the chamberlain «Владислав Ворон», and Князь Ворон of the
 barrows turned up in «Знакомые» (with his role and portrait). The name key (`G.NP.alias`) took the canonical word «Ворон» out of any

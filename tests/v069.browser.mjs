@@ -42,7 +42,7 @@ await page.evaluate(() => { localStorage.removeItem('dq_maplayers'); G.UI._mapVB
 await sleep(300);
 // ------------------------------------------------------------------ map
 await page.$eval('#bMap', e => e.click()); await sleep(500);
-ok(await page.evaluate(() => !!document.querySelector('.mapm #mapsvg') && document.querySelectorAll('.mapm .mlays [data-lay]').length === 7 && document.querySelectorAll('.mapm .mzoom [data-z]').length === 4), 'map: svg, 7 layer chips, 4 zoom buttons');
+ok(await page.evaluate(() => !!document.querySelector('.mapm #mapsvg') && document.querySelectorAll('.mapm .mlays [data-lay]').length >= 7 && document.querySelectorAll('.mapm .mzoom [data-z]').length === 4), 'map: svg, 7+ layer chips (v0.9.12: «Земли»), 4 zoom buttons');
 let v0 = await vb(); ok(v0[2] < 1000 && v0[2] >= 230, 'opens zoomed in on the hero: ' + v0.join(' '));
 ok(await page.evaluate(() => { const r = document.querySelector('#mapwrap').getBoundingClientRect(); return r.height >= 240 && r.width <= 350; }), 'a map window of a fixed height');
 ok(await fits(), 'map fits 360px'); await shot('01_map');
