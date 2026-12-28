@@ -4,8 +4,8 @@ G.MAP = {};
 G.MAP.TYPE_RU = { city: 'город', town: 'городок', village: 'село', hamlet: 'хутор', monastery: 'обитель', ruins: 'руины', wilds: 'дикие земли' };
 // map nodes: x/y on a 1000x700 sheet; regions = engine regions inside the node (entry = where you arrive)
 G.MAP.NODES = {
-  velgrad: { name: 'Вельград', type: 'city', danger: 2, x: 480, y: 360, regions: ['gate', 'lower', 'upper', 'sewers', 'catacombs'], entry: 'gate', prov: 'marka', words: [/вельград/], mood: 'город на карантине: пепел, колокола, страх', factions: ['church', 'inquisition', 'widows', 'doctors', 'cult'] },
-  olkhovka: { name: 'Ольховка', type: 'village', danger: 2, x: 585, y: 295, prov: 'marka', words: [/ольховк/], mood: 'сожжённое село, где начался мор', factions: ['church'] },
+  velgrad: { name: 'Вельград', type: 'city', danger: 2, x: 480, y: 360, regions: ['gate', 'lower', 'upper', 'sewers', 'catacombs'], entry: 'gate', prov: 'marka', words: [/вельград/], mood: 'город на карантине: колокола, костры, страх', factions: ['church', 'inquisition', 'widows', 'doctors', 'cult'] },
+  olkhovka: { name: 'Ольховка', type: 'village', danger: 2, x: 585, y: 295, prov: 'marka', words: [/ольховк/], mood: 'сожжённое село, где началась хворь', factions: ['church'] },
   barrows: { name: 'Вороново поле', type: 'wilds', danger: 3, x: 600, y: 195, prov: 'marka', words: [/воронов[оа]* пол/, /курган/], mood: 'ветер, вороньё и вскрытые могилы', factions: ['barrow'] },
   mire: { name: 'Марь', type: 'wilds', danger: 2, x: 470, y: 480, prov: 'mar', words: [/\bмар[ьи]\b/, /гнил[ыие]+ топ/, /топ[ия]\b/, /болот/], mood: 'туман, утопленники, знахарка на сваях', factions: [] },
   monastery: { name: 'Монастырь Святой Ирмы', type: 'monastery', danger: 3, x: 575, y: 545, prov: 'mar', words: [/ирм/, /монастыр/, /обител/], mood: 'мёртвая обитель над болотом', factions: ['church', 'cult'] },
@@ -89,7 +89,7 @@ G.TV = {};
 G.TV.rations = function (c) { return (c.inv || []).filter(function (i) { return i.id === 'rations'; }).reduce(function (a, i) { return a + i.qty; }, 0); };
 G.TV.cost = function (st, rt) { var need = Math.floor(rt.days + 1e-9), have = G.TV.rations(st.pc); return { days: rt.days, rations: need, have: have, short: Math.max(0, need - have) }; };
 G.TV.chance = function (leg) { return G.clamp(0.04 + 0.06 * leg.danger * Math.max(0.5, leg.days), 0, 0.55); };
-G.TV.EVENTS = ['обоз беженцев с востока, тянущий телеги с больными', 'виселица на перекрёстке с табличкой «мародёр»', 'сгоревшая телега и разбросанные по грязи иконы', 'паломники, бредущие к собору с цепями на шеях', 'вестовой, загнавший коня', 'одинокий крест с вороньими перьями', 'брошенная застава с чумным флагом', 'стая ворон над свежей ямой у обочины', 'бродячий лудильщик, распевающий похабные песни', 'дождь с пеплом, от которого щиплет глаза'];
+G.TV.EVENTS = ['обоз беженцев с востока, тянущий телеги с больными', 'виселица на перекрёстке с табличкой «мародёр»', 'сгоревшая телега и разбросанные по грязи иконы', 'паломники, бредущие к собору с цепями на шеях', 'вестовой, загнавший коня', 'одинокий крест с вороньими перьями', 'брошенная застава с чёрным флагом на шесте', 'стая ворон над свежей ямой у обочины', 'бродячий лудильщик, распевающий похабные песни', 'ледяной дождь со снегом посреди лета'];
 G.TV.encounter = function (st, leg) {
   if (G.rng() >= G.TV.chance(leg)) return null;
   var lvl = st.pc.lvl || 1, budget = G.P.xpBudget(lvl) * (0.5 + 0.15 * leg.danger), pool = [];

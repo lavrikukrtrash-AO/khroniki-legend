@@ -12,7 +12,7 @@ G.R.ITEMS.crown.rarity = 'artifact';
 (function () {
   var M = {
     plus1_dagger: { name: 'Кинжал Шёпота (+1)', kind: 'weapon', dmg: '1d4', type: 'колющий', props: ['finesse', 'light', 'thrown'], bonus: 1, cost: 400, rarity: 'uncommon' },
-    plus2_sword: { name: 'Меч Пепельной Присяги (+2)', kind: 'weapon', dmg: '1d8', type: 'рубящий', props: ['versatile'], bonus: 2, cost: 2000, rarity: 'rare' },
+    plus2_sword: { name: 'Меч Последней Присяги (+2)', kind: 'weapon', dmg: '1d8', type: 'рубящий', props: ['versatile'], bonus: 2, cost: 2000, rarity: 'rare' },
     plus3_sword: { name: 'Клинок Последней Зари (+3)', kind: 'weapon', dmg: '1d8', type: 'рубящий', props: ['versatile'], bonus: 3, cost: 8000, rarity: 'very_rare' },
     plus2_longbow: { name: 'Лук Серого Сокола (+2)', kind: 'weapon', dmg: '1d8', type: 'колющий', props: ['ranged', 'two', 'heavy'], bonus: 2, cost: 2000, rarity: 'rare' },
     plus1_leather: { name: 'Кожанка Ночной Тени (+1)', kind: 'armor', ac: 11, dexMax: 99, bonus: 1, cost: 500, rarity: 'uncommon' },
@@ -24,16 +24,16 @@ G.R.ITEMS.crown.rarity = 'artifact';
     ring_fire: { name: 'Кольцо огнестойкости', kind: 'gear', slot: 'ring', attune: true, resist: ['огонь'], cost: 1200, rarity: 'rare' },
     ring_mind: { name: 'Кольцо ясного разума', kind: 'gear', slot: 'ring', attune: true, saveAdv: ['charm', 'fear'], cost: 600, rarity: 'uncommon' },
     amulet_health: { name: 'Амулет здоровья', kind: 'gear', slot: 'neck', attune: true, abil: { con: 2 }, cost: 2500, rarity: 'rare' },
-    amulet_heal: { name: 'Ладанка Сестры Ирмы', kind: 'gear', slot: 'neck', attune: true, charges: 3, heal: '2d4+2', cost: 700, rarity: 'uncommon' },
-    amulet_plague: { name: 'Оберег от мора', kind: 'gear', slot: 'neck', saveAdv: ['disease'], cost: 300, rarity: 'uncommon' },
+    amulet_heal: { name: 'Мощевик Сестры Ирмы', kind: 'gear', slot: 'neck', attune: true, charges: 3, heal: '2d4+2', cost: 700, rarity: 'uncommon' },
+    amulet_plague: { name: 'Оберег от хвори', kind: 'gear', slot: 'neck', saveAdv: ['disease'], cost: 300, rarity: 'uncommon' },
     cloak_shadow: { name: 'Плащ Тени', kind: 'gear', slot: 'cloak', attune: true, skillAdv: ['stealth'], cost: 800, rarity: 'uncommon' },
-    cloak_ash: { name: 'Плащ Пепла', kind: 'gear', slot: 'cloak', attune: true, resist: ['некротика'], saveBonus: 1, cost: 1800, rarity: 'rare' },
+    cloak_ash: { name: 'Плащ Сумерек', kind: 'gear', slot: 'cloak', attune: true, resist: ['некротика'], saveBonus: 1, cost: 1800, rarity: 'rare' },
     crown_sun: { name: 'Венец Скованного Солнца', kind: 'gear', slot: 'neck', attune: true, abil: { wis: 2, cha: 2 }, saveBonus: 2, resist: ['излучение'], cost: 50000, rarity: 'artifact' }
   };
   Object.keys(M).forEach(function (k) { G.R.ITEMS[k] = M[k]; });
   var I = {
     plus1_dagger: [1, 'Тонкий кинжал с рунами вдоль дола: +1 к попаданию и урону.', 'Говорят, он режет тише, чем дышит его хозяин.'],
-    plus2_sword: [3, 'Длинный меч, закалённый в пепле сожжённых знамён: +2 к попаданию и урону.', 'Каждая присяга оставила на клинке серый след.'],
+    plus2_sword: [3, 'Длинный меч, перекованный из клинков павших знаменосцев: +2 к попаданию и урону.', 'Каждая присяга оставила на клинке серый след.'],
     plus3_sword: [3, 'Легендарный меч из светлой стали: +3 к попаданию и урону.', 'Его последний хозяин погиб на рассвете — и рассвет всё равно наступил.'],
     plus2_longbow: [2, 'Длинный лук из серого ясеня: +2 к попаданию и урону.', 'Стрела из него летит, как сокол на добычу, — молча.'],
     plus1_leather: [10, 'Чёрная кожанка с вшитыми оберегами: лёгкий доспех, +1 к КД.', 'В темноте она почти не видна — как и тот, кто её носит.'],
@@ -44,8 +44,8 @@ G.R.ITEMS.crown.rarity = 'artifact';
     ring_prot: [0, 'Серебряное кольцо с тусклым камнем: +1 к КД и ко всем спасброскам. Нужна настройка.', 'Камень теплеет, когда беда рядом.'],
     ring_fire: [0, 'Медное кольцо с красной жилкой: сопротивление урону огнём. Нужна настройка.', 'Пламя лижет кожу, как старая собака, — и не кусает.'],
     ring_mind: [0, 'Простое железное кольцо: преимущество на спасброски от очарования и страха. Нужна настройка.', 'В голове от него становится тихо и пусто, как в храме после службы.'],
-    amulet_health: [0, 'Янтарный амулет с застывшей пчелой: +2 к Телосложению. Нужна настройка.', 'Пока он на тебе, мор обходит стороной — почти всегда.'],
-    amulet_heal: [0, 'Ладанка с частицей мощей: 3 заряда, каждый лечит 2к4+2 хитов (действие). Заряды возвращаются после долгого отдыха. Нужна настройка.', 'Пахнет ладаном и чужой молитвой.'],
+    amulet_health: [0, 'Янтарный амулет с застывшей пчелой: +2 к Телосложению. Нужна настройка.', 'Пока он на тебе, хвори обходят стороной — почти всегда.'],
+    amulet_heal: [0, 'Мощевик с частицей мощей: 3 заряда, каждый лечит 2к4+2 хитов (действие). Заряды возвращаются после долгого отдыха. Нужна настройка.', 'Пахнет воском и чужой молитвой.'],
     amulet_plague: [0, 'Оберег из трав и кости на шнурке: преимущество на спасброски от болезни. Без настройки.', 'Старухи на рынке клянутся, что он работает. Иногда они правы.'],
     cloak_shadow: [1, 'Плащ цвета мокрой сажи: преимущество на проверки Скрытности. Нужна настройка.', 'В нём тень принимает тебя за свою.'],
     cloak_ash: [1, 'Серый плащ, пахнущий гарью: сопротивление некротике и +1 к спасброскам. Нужна настройка.', 'Сшит из погребальных покровов — и потому мёртвые его боятся.'],

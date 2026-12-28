@@ -112,7 +112,7 @@ const reachAll = (st) => { st.flags.thread_olkhovka = 1; st.flags.thread_monaste
   const plagueRum = G.W.rumors.filter(x => /мор|Вельград|собор|Ольховк|Ирм/i.test(x)).length; ok(G.W.rumors.length >= 10 && plagueRum <= G.W.rumors.length / 3, 'rumours are mostly about the realm: ' + plagueRum + '/' + G.W.rumors.length);
   ok(!/лишь фон|сюжету мора|сюжет мора|Часы мора тикают/.test(G.PR.SYSTEM) && /семь равноправных легенд/.test(G.PR.SYSTEM), 'system prompt: seven equal legends');
   ok(!/лишь фон|Часы тикают сами/.test(G.PR.SYSTEM_LITE) && /Семь легенд «Хроник» равноправны/.test(G.PR.SYSTEM_LITE), 'lite prompt: seven equal legends');
-  ok(!/фоновой линии мора/.test(G.PR.SYSTEM) && /линии «Пепельный мор»/.test(G.PR.SYSTEM), 'MILESTONE documented as the plague line');
+  ok(!/фоновой линии мора/.test(G.PR.SYSTEM) && /линии «Могильная хворь»/.test(G.PR.SYSTEM), 'MILESTONE documented as the plague line');
   st = G.DM.newState(mk(), 3, { scenario: 'frontier' }); ok(!/мор\)|сюжет мора/.test(G.W.slice(st)) && /семь легенд/.test(G.W.slice(st)), 'no ambition: the slice offers the seven legends, not the plague');
   ok(!/финальный противник акта/.test(G.W.npcs.silvestr.role), 'Silvestr is the plague line villain, not the act boss');
 

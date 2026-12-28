@@ -5,13 +5,13 @@ G.MOCK.reply = function (msgs) {
   G.MOCK.calls++;
   var sys = msgs[0].content;
   if (/летописец/.test(sys)) return 'Герой прибыл к Воротам Скорби, говорил с Гретой и Тишей, прошёл в Нижний город. Лазарь указал на Ольховку и монастырь. Угрозы: инквизитор Ансельм готовит сожжение.';
-  if (/ВНЕ игры/.test(sys)) return 'Вне игры: у тебя есть короткий и долгий отдых; долгий восстанавливает силы (а если ты ведёшь линию «Пепельный мор», ещё и двигает Часы мора). Скрытая атака работает при преимуществе.';
+  if (/ВНЕ игры/.test(sys)) return 'Вне игры: у тебя есть короткий и долгий отдых; долгий восстанавливает силы (а если ты ведёшь линию «Могильная хворь», ещё и двигает Часы мора). Скрытая атака работает при преимуществе.';
   var ctx = msgs.map(function (m) { return m.content; }).join('\n');
   var ms = (ctx.match(/Текущая веха: (m\d_[a-z]+)/) || [])[1] || '', /* v0.6.2d: off the plague line the mock does not push the plague */ turn = +((ctx.match(/"ход":(\d+)/) || [])[1] || 0);
   var last = msgs[msgs.length - 1].content, lastLine = last.split('\n').filter(Boolean).pop() || '';
   var flags = (ctx.match(/"флаги":(\{[^}]*\})/) || [])[1] || '{}';
   var h = (G.MOCK.calls * 2654435761 >>> 0) % 7;
-  var prose = function (s) { return s + ' Дождь стучит по капюшону, пепел оседает на рукавах, и где-то за стеной снова бьёт соборный колокол — ровно, безжалостно. Люди вокруг смотрят на тебя так, словно уже прикидывают, сколько стоят твои сапоги. Воздух пахнет хлоркой, мокрой шерстью и горелым жиром; под ногами чавкает грязь, в которой больше костей, чем камней. Ты чувствуешь, как время утекает сквозь пальцы. Что дальше?'; };
+  var prose = function (s) { return s + ' Дождь стучит по капюшону, холод пробирает до костей, и где-то за стеной снова бьёт соборный колокол — ровно, безжалостно. Люди вокруг смотрят на тебя так, словно уже прикидывают, сколько стоят твои сапоги. Воздух пахнет хлоркой, мокрой шерстью и горелым жиром; под ногами чавкает грязь, в которой больше костей, чем камней. Ты чувствуешь, как время утекает сквозь пальцы. Что дальше?'; };
   var acts = function (a) { return h === 3 && G.MOCK.malformed ? '[действия ' + a.join(' | ') + ']' : '[ACTIONS ' + a.join(' | ') + ']'; };
   var notes = function (n) { return h === 5 && G.MOCK.malformed ? '[NOTES ' + n : '[NOTES ' + n + ']'; }; // unclosed tag variant
   var A = ['Осмотреться', 'Поговорить с местными', 'Идти дальше'];
@@ -25,7 +25,7 @@ G.MOCK.reply = function (msgs) {
     if (ok || turn % 2 === 0) {
       if (!ms) adv = '';
       else if (ms === 'm1_gate') adv = '[SCENE region=lower loc="Чумной двор"]\n[MILESTONE m1_gate]\n[NPC id=greta rel=+1 note="пропустила"]';
-      else if (ms === 'm2_source') adv = '[MILESTONE m2_source]\n[QUEST add=threads title="Пройти по следу мора" desc="Лазарь просит выяснить, откуда пришла зараза: следы ведут в Ольховку, в монастырь Святой Ирмы и к курганам на Вороновом поле." giver="Лазарь"]\n[NPC id=lazar rel=+1]';
+      else if (ms === 'm2_source') adv = '[MILESTONE m2_source]\n[QUEST add=threads title="Пройти по следу хвори" desc="Лазарь просит выяснить, откуда пришла зараза: следы ведут в Ольховку, в монастырь Святой Ирмы и к курганам на Вороновом поле." giver="Лазарь"]\n[NPC id=lazar rel=+1]';
       else if (ms === 'm3_threads') adv = flags.indexOf('thread_olkhovka') < 0 ? '[SCENE region=olkhovka]\n[FLAG thread_olkhovka=yes]\n[NPC id=jan rel=+1]' : flags.indexOf('thread_monastery') < 0 ? '[SCENE region=monastery]\n[FLAG thread_monastery=yes]' : '[MILESTONE m3_threads]\n[QUEST done=threads]';
       else if (ms === 'm4_truth') adv = '[MILESTONE m4_truth]\n[SCENE region=upper]\n[NPC id=anselm rel=-1]';
       else adv = '[SCENE region=catacombs loc="купель Чаши"]';
@@ -44,7 +44,7 @@ G.MOCK.reply = function (msgs) {
   if (/вру|лгу|соврать|обман|говорю.*что я|скажу.*что/.test(p)) return prose('Стражник щурится.') + (h === 2 && G.MOCK.malformed ? '\n{"tag":"check","skill":"deception","dc":"14"}' : '\n[CHECK skill=deception dc=14 adv=dis]') + '\n' + acts(A) + '\n' + notes('ложь');
   // v0.6.3.3: killing a named NPC outside a fight — Марта with the tag, Грета without it (the engine reads the death from the text)
   if (/(убиваю|прикончу|казню|зарежу)[^.]*март/.test(p)) return prose('Нож входит под рёбра. Марта Беззубая хватается за стойку, оседает на пол «Висельного гуся» и испускает дух.') + '\n[DEATH name="Марта Беззубая" how="зарезана героем в трактире"]\n' + notes('смерть Марты');
-  if (/(убиваю|прикончу|казню|зарежу)[^.]*грет/.test(p)) return prose('Клинок находит щель в кольчуге. Грета оседает в пепел у ворот и испускает дух.') + '\n' + notes('смерть Греты');
+  if (/(убиваю|прикончу|казню|зарежу)[^.]*грет/.test(p)) return prose('Клинок находит щель в кольчуге. Грета оседает в грязь у ворот и испускает дух.') + '\n' + notes('смерть Греты');
   if (/атак|бью|напад|убить|драк|меч|стреля|сражен/.test(p)) return prose('Сталь покидает ножны.') + '\n[COMBAT enemies=' + (turn % 3 === 0 ? 'bandit*2' : 'zombie') + ' why="герой атаковал"]\n' + notes('бой');
   if (/отдых|сплю|лагер|привал/.test(p)) return prose('Ты находишь угол, где не дует.') + '\n[REST ' + (turn % 4 === 0 ? 'long' : 'short') + ']\n' + acts(A) + '\n' + notes('отдых');
   if (/вернуться|снова|опять|ещё раз/.test(p)) return prose('Знакомое лицо узнаёт тебя.') + '\n[NPC id=greta rel=+1 note="вспомнила героя"]\n' + acts(A) + '\n' + notes('возврат');
@@ -66,8 +66,8 @@ G.MOCK.reply = function (msgs) {
     var bad = G.MOCK._reply0(base.concat([{ role: 'user', content: '[ДВИЖОК] Проверка: d20=3 +2 = 5 против СЛ 12 — ПРОВАЛ.' }]));
     out = out.replace(/\n?\[ACTIONS[^\]]*\]?/g, '').replace(/\n?\[NOTES[^\]]*\]?/g, '') + '\n[SUCCESS]\n' + ok + '\n[/SUCCESS]\n[FAIL]\n' + bad + '\n[/FAIL]\n[NOTES ветки]';
   }
-  if (wantSum) out += '\n[SUMMARY Герой прибыл к Воротам Скорби, говорил с Гретой и Тишей, прошёл в Нижний город; Лазарь указал на Ольховку и монастырь Святой Ирмы; долги и обещания не накоплены, мор продолжается.]';
-  if (wantSum && G.MOCK.calls % 2 === 0) out += '\n[CHAPTER title="Пепел у ворот" Герой пришёл к Воротам Скорби, торговался с капитаном Гретой о пропуске, расспрашивал беженцев и узнал о лазе через Клоаку. Город за стеной молчал, а колокол собора бил без устали.]';
+  if (wantSum) out += '\n[SUMMARY Герой прибыл к Воротам Скорби, говорил с Гретой и Тишей, прошёл в Нижний город; Лазарь указал на Ольховку и монастырь Святой Ирмы; долги и обещания не накоплены, хворь продолжается.]';
+  if (wantSum && G.MOCK.calls % 2 === 0) out += '\n[CHAPTER title="Кровь у ворот" Герой пришёл к Воротам Скорби, торговался с капитаном Гретой о пропуске, расспрашивал беженцев и узнал о лазе через Клоаку. Город за стеной молчал, а колокол собора бил без устали.]';
   return out;
 };
 // v0.6.3: an invitation to come along — the mock person agrees ([COMPANION join]); the engine still checks who may join

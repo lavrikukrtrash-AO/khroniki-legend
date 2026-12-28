@@ -113,7 +113,7 @@ G.ST.LIST.forEach(sc => {
   const p = JSON.stringify(G.PR.state(s)); ok(p.indexOf(G.W.regions[sc.region].name) >= 0, sc.id + ': master state names the region');
 });
 const low = G.DM.newState(mk(), 4, { scenario: 'lower' }); ok(low.milestones.m1_gate && G.W.currentMilestone(low).id === 'm2_source', 'inside the city: the gate milestone counts as reached');
-const cap = G.DM.newState(mk(), 4, { scenario: 'capital' }); const letter = cap.pc.inv.find(i => i.quest === 'irena_letter'); ok(letter && /Пепельного/.test(letter.name), 'capital start: quest letter in the bag, linked to its quest');
+const cap = G.DM.newState(mk(), 4, { scenario: 'capital' }); const letter = cap.pc.inv.find(i => i.quest === 'irena_letter'); ok(letter && /Багряного/.test(letter.name), 'capital start: quest letter in the bag, linked to its quest');
 const fr = G.DM.newState(mk(), 4, { scenario: 'frontier' }); ok(fr.npcRel.bogdan === 1, 'frontier start: the ataman likes the hero');
 const seen = {}; for (let i = 0; i < 200; i++) seen[G.ST.random()] = 1; ok(Object.keys(seen).length === G.ST.LIST.length, 'random start covers all');
 // milestone on turn 0 counts

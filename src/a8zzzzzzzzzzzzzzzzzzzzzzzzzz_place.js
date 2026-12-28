@@ -150,7 +150,7 @@ if (G.FK && G.FK.fixNames) {
   G.FK.ownerOf = function (st, N, node) { var o = _own.apply(this, arguments); try { if (o && o.kind === 'world' && LOC._prose && LOC.explained(o.id, LOC._prose)) return null; } catch (e) { if (G.DEBUG) throw e; } return o; };
 }
 // a faction put where it does not act: the text stays, the master is asked to fix it in the next answer
-LOC.FRE = { inquisition: /инквизи|пепельн\S* крест/i, cult: /тих\S* матер/i, widows: /пс(ы|ов|ам|ами|ах) вдов/i, barrow: /курганн\S* народ/i, guild: /соля\S* гильди/i, river: /речн\S* братств/i, silent: /молчальник/i, bandits: /вольниц|люд\S* богдан/i, marauders: /мародёр\S* ефросин|люд\S* ефросин/i, court: /королевск\S* двор/i };
+LOC.FRE = { inquisition: /инквизи|пепельн\S* крест|багрян\S* крест/i, cult: /тих\S* матер/i, widows: /пс(ы|ов|ам|ами|ах) вдов/i, barrow: /курганн\S* народ/i, guild: /соля\S* гильди/i, river: /речн\S* братств/i, silent: /молчальник/i, bandits: /вольниц|люд\S* богдан/i, marauders: /мародёр\S* ефросин|люд\S* ефросин/i, court: /королевск\S* двор/i };
 LOC.factions = function (st, v, prose) {
   var node = LOC.node(st); if (!node) return; var ss = LOC.sentences(prose), seen = [];
   Object.keys(LOC.FRE).forEach(function (f) { if (!G.W.factions[f] || LOC.local(f, node)) return; var re = LOC.FRE[f];

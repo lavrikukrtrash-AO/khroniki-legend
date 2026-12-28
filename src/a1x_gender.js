@@ -6,7 +6,7 @@ G.GN.of = function (c) { return c && (c.gender === 'f' || c.gender === 'n') ? c.
 G.GN.f = function (c, m, f, n) { var g = G.GN.of(c); return g === 'f' ? f : g === 'n' ? (n !== undefined ? n : m) : m; };
 G.GN.pron = function (c) { var g = G.GN.of(c); return g === 'f' ? 'она' : g === 'n' ? 'они' : 'он'; };
 G.GN.cls = function (c) { var n = G.R.CLASSES[c.cls].name; if (G.GN.of(c) !== 'f') return n; return { fighter: 'Воительница', rogue: 'Плутовка', wizard: 'Волшебница', cleric: 'Жрица', ranger: 'Следопыт', warlock: 'Колдунья' }[c.cls] || n; };
-G.GN.bg = function (c) { var n = G.R.BACKGROUNDS[c.bg].name; if (G.GN.of(c) !== 'f') return n; return { acolyte: 'Послушница', deserter: 'Дезертир', leech: 'Ученица чумного лекаря', convict: 'Беглая каторжница', puppeteer: 'Бродячая кукольница', scribe: 'Изгнанная книжница', gravedigger: 'Могильщица', smuggler: 'Речная контрабандистка', noble: 'Опальная дворянка', hunter: 'Лесная охотница', informer: 'Бывшая осведомительница Инквизиции', urchin: 'Чумная сирота' }[c.bg] || n; };
+G.GN.bg = function (c) { var n = G.R.BACKGROUNDS[c.bg].name; if (G.GN.of(c) !== 'f') return n; return { acolyte: 'Послушница', deserter: 'Дезертир', leech: 'Ученица лекаря-клювоноса', convict: 'Беглая каторжница', puppeteer: 'Бродячая кукольница', scribe: 'Изгнанная книжница', gravedigger: 'Могильщица', smuggler: 'Речная контрабандистка', noble: 'Лишённая наследства', hunter: 'Лесная охотница', informer: 'Бывшая осведомительница Инквизиции', urchin: 'Уличная сирота' }[c.bg] || n; };
 // rewrite engine-written texts composed for a male hero
 G.GN.PAIRS = [
   ['заражён', 'заражена'], ['парализован', 'парализована'], ['Ты стабилен', 'Ты стабильна'], ['Ты ушёл', 'Ты ушла'],
@@ -26,7 +26,7 @@ G.AP.FIELDS = [
   { k: 'body', grp: 'base', name: 'Телосложение', opts: [['thin', 'худощавое'], ['lean', 'стройное'], ['avg', 'обычное'], ['strong', 'крепкое'], ['muscular', 'мускулистое'], ['full', 'полное']] },
   { k: 'height', grp: 'base', name: 'Рост', opts: [['short', 'низкий'], ['mid', 'средний'], ['tall', 'высокий']] },
   { k: 'shoulders', grp: 'base', name: 'Плечи', opts: [['narrow', 'узкие'], ['mid', 'обычные'], ['broad', 'широкие']] }, // v0.9.7
-  { k: 'hairColor', grp: 'hair', name: 'Цвет волос', opts: [['black', 'чёрные'], ['dark', 'тёмно-русые'], ['brown', 'каштановые'], ['red', 'рыжие'], ['copper', 'медные'], ['blond', 'светлые'], ['ash', 'пепельные'], ['grey', 'седые'], ['white', 'белые'], ['shaved', 'нет (бритая голова)']] },
+  { k: 'hairColor', grp: 'hair', name: 'Цвет волос', opts: [['black', 'чёрные'], ['dark', 'тёмно-русые'], ['brown', 'каштановые'], ['red', 'рыжие'], ['copper', 'медные'], ['blond', 'светлые'], ['ash', 'дымчатые'], ['grey', 'седые'], ['white', 'белые'], ['shaved', 'нет (бритая голова)']] },
   { k: 'hairLen', grp: 'hair', name: 'Длина волос', opts: [['bald', 'наголо'], ['short', 'короткие'], ['mid', 'до плеч'], ['long', 'длинные']] },
   { k: 'hairStyle', grp: 'hair', name: 'Причёска', opts: [['loose', 'распущенные'], ['side', 'на косой пробор'], ['back', 'зачёсанные назад'], ['messy', 'растрёпанные'], ['curly', 'кудри'], ['tail', 'хвост'], ['braid', 'коса'], ['twin', 'две косы'], ['bun', 'пучок'], ['shaved', 'выбритые виски'], ['mohawk', 'ирокез']] },
   { k: 'eyes', grp: 'face', name: 'Цвет глаз', opts: [['brown', 'карие'], ['hazel', 'ореховые'], ['grey', 'серые'], ['blue', 'голубые'], ['green', 'зелёные'], ['amber', 'янтарные'], ['violet', 'фиалковые'], ['black', 'чёрные'], ['odd', 'разные']] },
@@ -42,7 +42,7 @@ G.AP.FIELDS = [
   { k: 'lips', grp: 'face', name: 'Губы', opts: [['natural', 'обычные'], ['thin', 'тонкие'], ['full', 'полные']] },
   { k: 'mood', grp: 'face', name: 'Выражение лица', opts: [['calm', 'спокойное'], ['smile', 'улыбка'], ['smirk', 'усмешка'], ['stern', 'суровое'], ['angry', 'гневное'], ['cold', 'холодное'], ['sad', 'печальное'], ['weary', 'усталое']] },
   { k: 'beard', grp: 'hair', name: 'Борода и усы', male: true, opts: [['none', 'нет'], ['stubble', 'щетина'], ['moustache', 'усы'], ['goatee', 'бородка'], ['sideburns', 'бакенбарды'], ['short', 'короткая борода'], ['beard', 'борода'], ['forked', 'раздвоенная борода'], ['long', 'длинная борода']] },
-  { k: 'paint', grp: 'marks', name: 'Раскраска', opts: [['none', 'нет'], ['kohl', 'подведённые глаза'], ['lips', 'подкрашенные губы'], ['war', 'боевая раскраска'], ['ash', 'пепельный знак на лбу']] },
+  { k: 'paint', grp: 'marks', name: 'Раскраска', opts: [['none', 'нет'], ['kohl', 'подведённые глаза'], ['lips', 'подкрашенные губы'], ['war', 'боевая раскраска'], ['ash', 'знак углём на лбу']] },
   { k: 'head', grp: 'marks', name: 'Головной убор', opts: [['none', 'нет'], ['hood', 'капюшон'], ['circlet', 'обруч'], ['kerchief', 'платок'], ['headband', 'повязка на лбу']] },
   { k: 'acc', grp: 'marks', name: 'Украшения и мелочи', multi: 3, opts: [['earring', 'серьга'], ['earrings', 'серьги в обоих ушах'], ['nosering', 'кольцо в носу'], ['amulet', 'амулет на шнурке'], ['chain', 'цепочка'], ['eyepatch', 'повязка на глазу']] }
 ];

@@ -186,7 +186,7 @@ G.C.enemyTurn = function (st) {
       if (hit) { var dmg = G.roll(a[2], crit).total; dmg = G.CL.reduceHit(st, e, a, dmg);
         var taken = G.E.damage(c, dmg, a[3], cb.log); G.C.log(cb, 'hurt', (crit ? 'КРИТ! ' : '') + e.name + ' — ' + a[0] + ': ' + taken + ' урона (' + tot + ' против КД ' + ac + ').'); G.CL.afterHitMe(st, e, taken);
         if (a[4] === 'prone' && G.E.save(c, { abil: 'str', dc: 11 }).success === false) { G.E.addCond(c, 'prone'); G.C.log(cb, 'hurt', 'Тебя сбивают с ног.'); }
-        if (a[4] === 'disease' && !G.E.hasCond(c, 'plague') && !G.CL.immuneCond(c, 'plague')) { var ds = G.E.save(c, { abil: 'con', dc: 11, vs: 'disease' }); if (!ds.success) { G.E.addCond(c, 'plague'); G.C.log(cb, 'hurt', 'Под кожей расползается серая сыпь. Ты заражён.', ds); } }
+        if (a[4] === 'disease' && !G.E.hasCond(c, 'plague') && !G.CL.immuneCond(c, 'plague')) { var ds = G.E.save(c, { abil: 'con', dc: 11, vs: 'disease' }); if (!ds.success) { G.E.addCond(c, 'plague'); G.C.log(cb, 'hurt', 'Под кожей расползаются серые пятна могильной хвори. Ты заражён.', ds); } }
         if (a[4] === 'paralyze10') { var ps = G.E.save(c, { abil: 'con', dc: 10 }); if (!ps.success && c.race !== 'elf') { G.E.addCond(c, 'paralyzed'); G.C.log(cb, 'hurt', 'Мышцы немеют — ты парализован до своего хода.', ps); } }
       } else G.C.log(cb, 'enemy', e.name + ' — ' + a[0] + ': промах (' + tot + ' против КД ' + ac + ').');
       if (c.hp <= 0 && !c.dead) G.C.log(cb, 'hurt', 'Ты падаешь. Мир сужается до звона в ушах.');

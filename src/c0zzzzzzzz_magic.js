@@ -30,7 +30,7 @@ G.UI.workshop = function (tab) {
         if (x.spells.length < MX.MAX_SPELLS) {
           var dmgF = d.form !== 'mend' && d.form !== 'ward', top = MX.maxCircle(c), circles = []; for (var i = 0; i <= top; i++) circles.push([String(i), i ? i + ' круг' : 'заговор']);
           if (d.lvl === 0 && d.form !== 'bolt' && d.form !== 'touch') d.lvl = 1;
-          h += lbl('Новое заклинание') + '<input type="text" id="wsName" autocomplete="off" maxlength="32" placeholder="Имя, например «Пепельный шип»" value="' + esc(d.name) + '" style="width:100%;box-sizing:border-box">';
+          h += lbl('Новое заклинание') + '<input type="text" id="wsName" autocomplete="off" maxlength="32" placeholder="Имя, например «Чёрный шип»" value="' + esc(d.name) + '" style="width:100%;box-sizing:border-box">';
           h += lbl('Форма') + chips('wsform', pairs(MX.FORM, ['bolt', 'touch', 'burst', 'mend', 'ward']), d.form);
           if (dmgF) h += lbl('Стихия') + chips('wselem', pairs(MX.ELEM), d.elem);
           h += lbl('Круг') + chips('wslvl', circles, String(d.lvl), function (k) { return k === '0' && (d.form !== 'bolt' && d.form !== 'touch' || x.spells.some(function (s) { return s.lvl === 0; })); });
@@ -44,7 +44,7 @@ G.UI.workshop = function (tab) {
       h += note('Своя магия — один уникальный дар героя, для любого класса. Сила растёт с уровнем: сейчас как заклинание <b>' + P + ' круга</b> (до 5-го). Зарядов на долгий отдых: <b>' + MX.sigMax(c) + '</b>. Ты сам решаешь, откуда она берётся, — от этой характеристики считаются попадание и сложность спасброска.');
       if (x.sig) h += card(x.sig.name + ' · ' + G.R.ABIL_RU[x.sig.abil], MX.says(MX.def(x.sig, P, true), P) + ' · заряды ' + (c.res.sig || 0) + '/' + MX.sigMax(c), (!inCombat ? '<button class="btn small" data-wsuse="sig:1">Применить</button>' : '') + '<button class="btn small ghost" data-wsdel="sig:1">✕</button>');
       var dmgG = ['mend', 'ward', 'veil'].indexOf(d.gform) < 0;
-      h += lbl(x.sig ? 'Перековать свою магию' : 'Создать свою магию') + '<input type="text" id="wsGName" autocomplete="off" maxlength="32" placeholder="Имя, например «Пепельная кровь»" value="' + esc(d.gname) + '" style="width:100%;box-sizing:border-box">';
+      h += lbl(x.sig ? 'Перековать свою магию' : 'Создать свою магию') + '<input type="text" id="wsGName" autocomplete="off" maxlength="32" placeholder="Имя, например «Волчья кровь»" value="' + esc(d.gname) + '" style="width:100%;box-sizing:border-box">';
       h += lbl('Форма') + chips('wsgform', pairs(MX.FORM), d.gform);
       if (dmgG) h += lbl('Стихия') + chips('wsgelem', pairs(MX.ELEM), d.gelem);
       h += lbl('Откуда сила') + chips('wsabil', MX.ABIL.map(function (k) { return [k, G.R.ABIL_RU[k] + ' ' + G.sgn(G.E.abilMod(c, k))]; }), d.abil);

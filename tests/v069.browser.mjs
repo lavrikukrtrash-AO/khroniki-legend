@@ -123,7 +123,7 @@ await page.evaluate(() => G.UI.closeModals());
 await page.evaluate(() => G.UI.menu()); await sleep(200);
 ok(await page.evaluate(() => !!document.querySelector('#mCodex')), 'menu: «📚 Энциклопедия»');
 await page.$eval('#mCodex', e => e.click()); await sleep(300);
-ok(await page.evaluate(() => document.querySelectorAll('.cxm .cxtile').length === 14 && !document.querySelector('.modal:not(.cxm)')), 'home: 14 sections, the menu closed');
+ok(await page.evaluate(() => document.querySelectorAll('.cxm .cxtile').length === G.CX.SECTIONS.length && G.CX.SECTIONS.length === 15 && !document.querySelector('.modal:not(.cxm)')), 'home: 15 sections (v0.9.14: «Королевство»), the menu closed');
 ok(await fits(), 'encyclopedia fits 360px'); await shot('05_home');
 await page.$eval('.cxm [data-cx="spells"]', e => e.click()); await sleep(300);
 let rows = await page.evaluate(() => document.querySelectorAll('.cxm .cxrow').length); ok(rows >= 217, 'spells: every spell listed (' + rows + ')');

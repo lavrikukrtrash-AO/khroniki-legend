@@ -5,11 +5,11 @@ G.LK.CHIP = 'display:inline-block;width:auto;flex:0 0 auto;min-height:44px;paddi
 G.LK.PRESETS = [
   ['veteran', 'Ветеран', { age: 45, body: 'strong', shoulders: 'broad', hairLen: 'short', hairStyle: 'messy', face: 'square', brows: 'thick', nose: 'broken', mood: 'stern', beard: 'short', marks: 'scar_face', tattoo: 'none', paint: 'none', head: 'none', acc: [] }],
   ['pilgrim', 'Паломник', { age: 35, body: 'thin', hairLen: 'mid', hairStyle: 'loose', face: 'gaunt', mood: 'weary', paint: 'ash', head: 'hood', acc: ['amulet'], marks: 'none' }],
-  ['noble', 'Опальный аристократ', { age: 28, body: 'lean', shoulders: 'mid', hairLen: 'long', hairStyle: 'back', face: 'oval', eyeShape: 'hooded', brows: 'arched', nose: 'straight', mood: 'cold', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none', tattoo: 'none' }],
+  ['noble', 'Лишённый наследства', { age: 28, body: 'lean', shoulders: 'mid', hairLen: 'long', hairStyle: 'back', face: 'oval', eyeShape: 'hooded', brows: 'arched', nose: 'straight', mood: 'cold', beard: 'moustache', head: 'circlet', acc: ['chain', 'earring'], paint: 'none', marks: 'none', tattoo: 'none' }],
   ['tramp', 'Бродяга', { age: 30, body: 'lean', hairLen: 'mid', hairStyle: 'messy', face: 'gaunt', skin: 'ruddy', mood: 'calm', beard: 'stubble', head: 'kerchief', acc: [], paint: 'none' }],
   ['healer', 'Знахарь', { age: 40, hairLen: 'long', hairStyle: 'braid', eyes: 'odd', paint: 'kohl', head: 'headband', acc: ['amulet', 'earrings'], mood: 'calm', beard: 'goatee' }],
   ['raider', 'Речной головорез', { age: 32, body: 'muscular', shoulders: 'broad', hairLen: 'mid', hairStyle: 'mohawk', paint: 'war', marks: 'claws', tattoo: 'face', acc: ['nosering'], beard: 'forked', mood: 'angry', head: 'none' }],
-  ['plague', 'Переживший мор', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', eyeShape: 'hooded', head: 'hood', paint: 'none', acc: [] }],
+  ['plague', 'Переживший хворь', { age: 50, skin: 'ashen', hairColor: 'grey', hairLen: 'short', marks: 'pox', brows: 'frown', mood: 'weary', eyeShape: 'hooded', head: 'hood', paint: 'none', acc: [] }],
   ['wanderer', 'Душа компании', { age: 26, body: 'lean', hairLen: 'mid', hairStyle: 'side', face: 'round', eyeShape: 'big', mood: 'smile', brows: 'arched', beard: 'none', marks: 'mole', tattoo: 'none', head: 'none', paint: 'none', acc: ['earring'] }],
   ['steppe', 'Из степей', { age: 30, body: 'strong', hairLen: 'long', hairStyle: 'twin', face: 'sharp', eyeShape: 'tilted', skin: 'tan', mood: 'calm', tattoo: 'cheek', marks: 'none', head: 'headband', paint: 'none', acc: ['amulet'] }]
 ];
@@ -89,7 +89,7 @@ G.LK.html = function (d, opts) {
       h += (G.LK.colorsHtml ? G.LK.colorsHtml(d, look) : '') + '<div class="lklbl" style="margin-top:12px">Светлее или темнее (для готовых цветов)</div><p class="muted" style="font-size:.8em;margin:0 0 4px">Левее — темнее, правее — светлее. Если для части выбран свой цвет, ползунок не действует.</p>' + G.AP.TONES.map(function (t) { var own = look.col && look.col[t[0]]; return '<label style="display:flex;align-items:center;gap:10px;margin:10px 0' + (own ? ';opacity:.45' : '') + '"><span style="flex:0 0 64px">' + t[1] + '</span><input type="range" min="-3" max="3" step="1" data-lk-tone="' + t[0] + '" value="' + look.tone[t[0]] + '"' + (own ? ' disabled' : '') + ' style="flex:1;min-height:14px"><span class="muted" style="flex:0 0 22px;text-align:right" data-lk-tv="' + t[0] + '">' + (look.tone[t[0]] > 0 ? '+' : '') + look.tone[t[0]] + '</span></label>'; }).join('');
     } else if (gr[0] === 'fine' && G.LK.fineHtml) h += G.LK.fineHtml(d, look);
     else G.AP.FIELDS.forEach(function (f) { if ((f.grp || 'base') === gr[0]) h += G.LK.fieldHtml(f, look, g, d); });
-    if (gr[0] === 'marks') h += '<div class="lklbl">Особые приметы (своими словами)</div><textarea id="lkCustom" maxlength="' + G.AP.MARKS_MAX + '" rows="2" placeholder="например: хромает на левую ногу, пахнет ладаном, серебряная серьга" style="width:100%;min-height:60px">' + G.esc(look.custom) + '</textarea>';
+    if (gr[0] === 'marks') h += '<div class="lklbl">Особые приметы (своими словами)</div><textarea id="lkCustom" maxlength="' + G.AP.MARKS_MAX + '" rows="2" placeholder="например: хромает на левую ногу, пахнет воском и дымом, серебряная серьга" style="width:100%;min-height:60px">' + G.esc(look.custom) + '</textarea>';
     h += '</div>';
   });
   return h + '</div>';

@@ -249,7 +249,7 @@ G.DM.migrate = function (st) {
   if (!st.qlv && G.QL) { // v0.6.2d: the plague became one of the «Хроники» lines
     var pe = st.ended && G.W.endings[st.ended] && !G.W.endings[st.ended].sandbox && st.ended !== 'fallen' ? st.ended : '';
     if (pe || Object.keys(st.milestones || {}).length) { G.QL.take(st, G.QL.PLAGUE, null, true); G.QL.plagueSync(st); if (st.clock >= G.W.clock.max) G.QL.plagueFall(st); }
-    if (pe) { var pq = st.quests[G.QL.plagueKey(st)]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, G.QL.plagueKey(st), pe, null); } st.ended = null; st.journal.push({ t: 'ms', s: 'Мор позади, но летопись продолжается: впереди другие легенды Вельмарки.' }); }
+    if (pe) { var pq = st.quests[G.QL.plagueKey(st)]; if (pq && pq.state === 'active') { pq.state = 'done'; pq.endDay = st.day || 1; G.QL.finish(st, G.QL.plagueKey(st), pe, null); } st.ended = null; st.journal.push({ t: 'ms', s: 'Хворь позади, но летопись продолжается: впереди другие легенды Вельмарки.' }); }
   }
   st.qlv = 1;
   if (G.QL && G.QL.plagueFacts) { try { G.QL.plagueFacts(st); } catch (e) { if (G.DEBUG) throw e; } } // v0.9.5: old saves stuck at «этап 1» inside the city heal on load
@@ -258,14 +258,14 @@ G.DM.migrate = function (st) {
   st.v = 3; return st;
 };
 // v0.5 sandbox: the plague clock ticks on its own (every 18 turns without a long rest advancing it); at max the city falls, the game goes on.
-// v0.6.2d: only while the «Пепельный мор» line is active; the fall fails that line
+// v0.6.2d: only while the «Могильная хворь» line is active; the fall fails that line
 G.DM.TICK = 18;
 G.DM.tick = function (st) {
   if (st.combat) return; if (st.lastClockTick === undefined) st.lastClockTick = st.turn;
   if (G.QL && G.QL.plagueFacts) G.QL.plagueFacts(st); // v0.9.5: the hero is inside Velgrad / Сильвестр is dead
   var last = Math.max(st.lastClockTick, st.lastLongRest || 0);
   if (st.turn - last < G.DM.TICK) return; st.lastClockTick = st.turn;
-  if (G.QL && !G.QL.plagueOn(st)) return; // v0.6.2d: the plague clock runs only while the hero is on the «Пепельный мор» line
+  if (G.QL && !G.QL.plagueOn(st)) return; // v0.6.2d: the plague clock runs only while the hero is on the «Могильная хворь» line
   if (G.QL && G.QL.plCapped && G.QL.plCapped(st)) return; // v0.9.5: after the truth about the Cup the city does not fall on its own
   if (st.clock < G.W.clock.max) { st.clock++; var b = G.W.clock.beats[st.clock]; if (b) { st.journal.push({ t: 'ms', s: 'Мир меняется: ' + b }); st.log.push({ t: 'sys', s: '⏳ ' + b }); st.history.push({ role: 'user', content: '[ДВИЖОК] Мир сдвинулся сам по себе (часы мора ' + st.clock + '/' + G.W.clock.max + '): ' + b + ' Вплети это фоном, если уместно.' }); } if (G.QL) G.QL.plagueFall(st); else if (st.clock >= G.W.clock.max) st.flags.city_fallen = '1'; }
 };

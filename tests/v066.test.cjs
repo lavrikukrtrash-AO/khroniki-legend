@@ -53,7 +53,7 @@ const fresh = st => { st.cr = null; CR.ensure(st); };
     ok(CR.take(st, 'npc', k, 'skin').ok && CR.corpses(st)[0].parts.length === 6, 'the skin too; six parts left');
     st.day += 4; ok(CR.corpses(st).length === 0, 'after more than three days the body is gone');
     // a child's body is never a trophy
-    const s2 = mk('gate'); s2.dead = { tisha: { name: 'Тиша-пепельник', id: 'tisha', role: 'мальчишка', turn: 1, day: 1, how: '', by: '' }, kid: { name: 'Мальчишка Петрусь', id: '', role: 'ребёнок', turn: 1, day: 1, how: '', by: '' } };
+    const s2 = mk('gate'); s2.dead = { tisha: { name: 'Тиша Воробей', id: 'tisha', role: 'мальчишка', turn: 1, day: 1, how: '', by: '' }, kid: { name: 'Мальчишка Петрусь', id: '', role: 'ребёнок', turn: 1, day: 1, how: '', by: '' } };
     ok(CR.corpses(s2).length === 0 && !CR.take(s2, 'npc', 'tisha', 'bones').ok, 'children\'s bodies give nothing');
     // a world person who is no faction member: no rep change
     const s3 = mk('gate'); turn(s3, '[DEATH name="Сестра Агата"]'); const rp = JSON.stringify(s3.rep); const ra = CR.take(s3, 'npc', CR.corpses(s3)[0].key, 'skin');

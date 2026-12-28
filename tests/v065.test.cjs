@@ -108,7 +108,7 @@ const fight = (st, keys) => { G.C.start(st, keys); st.combat.enemies.forEach(e =
   // ---------------------------------------------------------------- 5. the head's death, won fights
   {
     const st = mk('upper'); let r = turn(st, '[DEATH name="Брат Ансельм" by=hero]');
-    ok(S(st, 'inquisition') === 'war' && STR(st, 'inquisition') === 3 && r.ch.some(c => /война с «Орден Пепельного Креста/.test(c)) && r.ch.some(c => /брат Ансельм \(сила 3\/5\)/.test(c)), 'the hero kills the head: war, −2: ' + JSON.stringify(r.ch));
+    ok(S(st, 'inquisition') === 'war' && STR(st, 'inquisition') === 3 && r.ch.some(c => /война с «Орден Багряного Креста/.test(c)) && r.ch.some(c => /брат Ансельм \(сила 3\/5\)/.test(c)), 'the hero kills the head: war, −2: ' + JSON.stringify(r.ch));
     const st2 = mk('capital'); r = turn(st2, '[DEATH name="Барон Ростислав Сторож"]');
     ok(S(st2, 'court') === 'calm' && STR(st2, 'court') === 6 && r.ch.some(c => /Сторож и столичная стража/.test(c)), 'a weak-point person dies, not by the hero: weakened, no war');
     const st3 = mk('skit'); turn(st3, '[FACTION id=silent op=blow at=skit]'); turn(st3, '[FACTION id=silent op=blow]'); turn(st3, '[FACTION id=silent op=submit]');

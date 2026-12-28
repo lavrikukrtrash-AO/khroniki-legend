@@ -157,11 +157,11 @@ CL.RES = {
   // originals
   lastVerse: ['Последний куплет', 'long', function (c) { return CL.has(c, 'last_verse') ? 1 : 0; }], requiem: ['Реквием', 'long', function (c) { return CL.has(c, 'requiem') ? 1 : 0; }], kingMask: ['Маска короля', 'long', function (c) { return CL.has(c, 'king_mask') ? 1 : 0; }],
   spores: ['Споровое облако', 'short', function (c) { return CL.has(c, 'spores') ? 1 : 0; }], cycle: ['Круговорот', 'long', function (c) { return CL.has(c, 'cycle') ? 1 : 0; }], crow: ['Вестник', 'long', function (c) { return CL.has(c, 'crow_herald') ? Math.max(1, mod(c, 'wis')) : 0; }],
-  flock: ['Стая', 'short', function (c) { return CL.has(c, 'flock') ? 1 : 0; }], rebirth: ['Пепельное перерождение', 'long', function (c) { return CL.has(c, 'ash_rebirth') ? 1 : 0; }],
-  vial: ['Склянки', 'long', function (c) { return CL.has(c, 'vial') ? Math.max(1, mod(c, 'int')) : 0; }], flask: ['Чумная склянка', 'short', function (c) { return CL.has(c, 'plague_flask') ? 1 : 0; }], noTrace: ['Ни следа', 'short', function (c) { return CL.has(c, 'no_trace') ? 1 : 0; }],
+  flock: ['Стая', 'short', function (c) { return CL.has(c, 'flock') ? 1 : 0; }], rebirth: ['Воронье перерождение', 'long', function (c) { return CL.has(c, 'ash_rebirth') ? 1 : 0; }],
+  vial: ['Склянки', 'long', function (c) { return CL.has(c, 'vial') ? Math.max(1, mod(c, 'int')) : 0; }], flask: ['Ядовитая склянка', 'short', function (c) { return CL.has(c, 'plague_flask') ? 1 : 0; }], noTrace: ['Ни следа', 'short', function (c) { return CL.has(c, 'no_trace') ? 1 : 0; }],
   whisper: ['Шёпот Матери', 'long', function (c) { return CL.has(c, 'whisper') ? Math.max(1, mod(c, 'cha')) : 0; }], veil: ['Покров тишины', 'short', function (c) { return CL.has(c, 'veil') ? 1 : 0; }], esleep: ['Вечный сон', 'long', function (c) { return CL.has(c, 'eternal_sleep') ? 1 : 0; }],
   retinue: ['Свита из праха', 'short', function (c) { return CL.has(c, 'retinue') ? 1 : 0; }], judgment: ['Курганный суд', 'long', function (c) { return CL.has(c, 'barrow_judgment') ? 1 : 0; }],
-  quag: ['Трясина', 'long', function (c) { return CL.has(c, 'quagmire') ? Math.max(1, mod(c, 'wis')) : 0; }], pjudg: ['Чумной суд', 'long', function (c) { return CL.has(c, 'plague_judgment') ? 1 : 0; }],
+  quag: ['Трясина', 'long', function (c) { return CL.has(c, 'quagmire') ? Math.max(1, mod(c, 'wis')) : 0; }], pjudg: ['Суд чистоты', 'long', function (c) { return CL.has(c, 'plague_judgment') ? 1 : 0; }],
   innerLight: ['Свет в груди', 'long', function (c) { return CL.has(c, 'inner_light') ? 1 : 0; }], lastDawn: ['Последний рассвет', 'long', function (c) { return CL.has(c, 'last_dawn') ? 1 : 0; }],
   threshold: ['Хранительница порога', 'long', function (c) { return CL.has(c, 'threshold') ? 1 : 0; }], abell: ['Набат', 'short', function (c) { return CL.has(c, 'alarm_bell') ? 1 : 0; }],
   sreflect: ['Печать отражения', 'short', function (c) { return CL.has(c, 'seal_reflect') ? 1 : 0; }], gseal: ['Великая печать', 'long', function (c) { return CL.has(c, 'great_seal') ? 1 : 0; }], decay: ['Распад', 'long', function (c) { return CL.has(c, 'decay') ? 1 : 0; }]
@@ -478,7 +478,7 @@ CL.onDrop = function (c, log) {
   if (c.res.lastVerse > 0) { c.res.lastVerse = 0; return set(G.d(CL.inspDie(c)) + CL.lv(c, 'bard'), 'Последний куплет: ты поднимаешься с песней на губах.'); }
   if (c.res.threshold > 0) { c.res.threshold = 0; c.temp = Math.max(c.temp, CL.lv(c, 'cleric')); return set(1, 'Тихая Мать не пускает тебя за порог.'); }
   if (c.res.cycle > 0) { c.res.cycle = 0; return set(CL.lv(c, 'druid'), 'Круговорот: гниль отдаёт тебе свою силу.'); }
-  if (c.res.rebirth > 0) { c.res.rebirth = 0; return set(Math.max(1, Math.floor(c.hpMax / 2)), 'Ты рассыпаешься пеплом и вороньим граем — и собираешься снова.'); }
+  if (c.res.rebirth > 0) { c.res.rebirth = 0; return set(Math.max(1, Math.floor(c.hpMax / 2)), 'Ты рассыпаешься чёрными перьями и вороньим граем — и собираешься снова.'); }
   if (c.res.innerLight > 0) { c.res.innerLight = 0; return set(1, 'Свет в груди не гаснет.'); }
   return false;
 };

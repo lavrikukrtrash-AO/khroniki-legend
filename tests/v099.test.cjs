@@ -34,7 +34,7 @@ const say = async (st, input, reply) => { const real = G.LLM.chat; G.LLM.chat = 
   ok(st.saga.th.some(t => t.src === 'bg' && /договор/.test(t.s) && t.h.length > 40), 'a new background gives its personal thread');
   ok(st.log[0].s.indexOf(B.hellmarked.line) >= 0 && st.log[0].s.indexOf('\n\n\n\n') < 0, 'the gate opening has the background line');
   const st2 = G.DM.newState(hero({ bg: 'sailor' }), 3, { scenario: 'solvych' }); ok(st2.log[0].s.indexOf(B.sailor.line) >= 0, 'another start has it too');
-  const old = hero({ bg: 'urchin' }); ok(G.GN.bg(old) === 'Чумная сирота' && G.R.bgOf(old) === B.urchin, 'an old hero keeps a retired background');
+  const old = hero({ bg: 'urchin' }); ok(G.GN.bg(old) === 'Уличная сирота' && G.R.bgOf(old) === B.urchin, 'an old hero keeps a retired background');
   const sv = G.DM.migrate(JSON.parse(JSON.stringify(G.DM.newState(old, 3)))); ok(sv.pc.bg === 'urchin', 'a retired background survives loading');
   const ls = G.CX.list(null, 'backgrounds').map(e => e.id); ok(ls.indexOf('urchin') < 0 && ls.indexOf('custom') < 0 && ls.indexOf('witch') >= 0, 'the encyclopedia lists the live ones');
   const art = G.CX.ART.backgrounds(null, 'hellmarked'); ok(art && JSON.stringify(art).indexOf('Только для народа: Тифлинг') >= 0 && JSON.stringify(art).indexOf('Рога прорезались') >= 0, 'the encyclopedia article: story and people');
@@ -109,8 +109,8 @@ const say = async (st, input, reply) => { const real = G.LLM.chat; G.LLM.chat = 
   const nm = (st.folk.ren.find(r => r.from === 'Грета') || {}).to, boy = (st.folk.ren.find(r => r.from === 'Тиша') || {}).to;
   ok(!/Грет|Тиш|Вдовья/.test(out) && nm && out.indexOf('Капитан ' + nm) >= 0 && out.indexOf('бросает ' + nm) >= 0, 'Greta at Aurel\'s gate becomes a local captain: ' + out.slice(0, 140));
   ok(boy && G.NP.genderOf(st, { name: boy }).g === 'm' && out.indexOf('мальчишка ' + boy) >= 0, 'the boy gets a boy\'s name: ' + boy);
-  ok(/МЕСТО: Капитан Грета Вдовья живёт в «Вельград \(Ворота Скорби\)»/.test(st.engineNote) && /МЕСТО: Тиша-пепельник/.test(st.engineNote), 'the master is told why');
-  ok(!st.met.greta && !st.met.tisha && !(st.npcMet || {})[G.NP.alias('Капитан Грета Вдовья')] && !(st.npcMet || {})[G.NP.alias('Тиша-пепельник')], 'the Velgrad people are not «met» in Aurel');
+  ok(/МЕСТО: Капитан Грета Вдовья живёт в «Вельград \(Ворота Скорби\)»/.test(st.engineNote) && /МЕСТО: Тиша Воробей/.test(st.engineNote), 'the master is told why');
+  ok(!st.met.greta && !st.met.tisha && !(st.npcMet || {})[G.NP.alias('Капитан Грета Вдовья')] && !(st.npcMet || {})[G.NP.alias('Тиша Воробей')], 'the Velgrad people are not «met» in Aurel');
   out = await say(st, 'Спрашиваю капитана о городе', '— Аурель спит спокойно, — Грета пожимает плечами и смотрит на тебя.\n[NOTES y]');
   ok(out.indexOf(nm) >= 0 && !/Грет/.test(out), 'the next turn keeps the new name: ' + out.slice(0, 80));
   // what stays

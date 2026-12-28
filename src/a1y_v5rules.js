@@ -90,9 +90,9 @@ G.R.KNOWN = {
     deva: { name: 'Ангел Скованного Солнца', ac: 17, hp: '16d8+64', atk: [['пламенная булава', 8, '5d8+4', 'излучение']], n: 2, xp: 5900, cr: 10, dex: 4, morale: 0, talk: true, look: 'knight' },
     warlord: { name: 'Полководец', ac: 18, hp: '27d8+108', atk: [['двуручный меч', 9, '2d6+5', 'рубящий']], n: 3, xp: 8400, cr: 12, dex: 1, morale: 0.15, talk: true, look: 'veteran' },
     archmage: { name: 'Архимаг Короны', ac: 12, hp: '18d8+18', atk: [['молния', 8, '4d10', 'электричество'], ['конус холода', 0, '8d8', 'холод', 'save:con:17']], n: 2, xp: 8400, cr: 12, dex: 2, morale: 0.3, talk: true, look: 'fanatic' },
-    ash_dragon: { name: 'Пепельный змей', ac: 19, hp: '19d12+133', atk: [['укус', 14, '2d10+8', 'колющий'], ['когти', 14, '2d6+8', 'рубящий']], n: 3, xp: 18000, cr: 17, dex: 0, morale: 0, talk: true, look: 'boss', breath: { name: 'Пепельное дыхание', save: 'dex', dc: 21, dmg: '18d6', type: 'огонь' } },
-    pit_fiend: { name: 'Исчадие Пепла', ac: 19, hp: '21d12+136', atk: [['клинок', 14, '3d8+8', 'рубящий'], ['огненный бич', 14, '2d6+8', 'огонь']], n: 2, xp: 22000, cr: 19, dex: 2, morale: 0, talk: true, look: 'boss' },
-    ash_lich: { name: 'Пепельный лич', ac: 17, hp: '18d8+54', atk: [['парализующее касание', 12, '3d6', 'холод'], ['перст смерти', 0, '7d8+30', 'некротика', 'save:con:20']], n: 2, xp: 33000, cr: 21, undead: true, dex: 3, morale: 0, talk: true, look: 'wight' },
+    ash_dragon: { name: 'Древний огненный змей', ac: 19, hp: '19d12+133', atk: [['укус', 14, '2d10+8', 'колющий'], ['когти', 14, '2d6+8', 'рубящий']], n: 3, xp: 18000, cr: 17, dex: 0, morale: 0, talk: true, look: 'boss', breath: { name: 'Пламя змея', save: 'dex', dc: 21, dmg: '18d6', type: 'огонь' } },
+    pit_fiend: { name: 'Исчадие Бездны', ac: 19, hp: '21d12+136', atk: [['клинок', 14, '3d8+8', 'рубящий'], ['огненный бич', 14, '2d6+8', 'огонь']], n: 2, xp: 22000, cr: 19, dex: 2, morale: 0, talk: true, look: 'boss' },
+    ash_lich: { name: 'Безликий лич', ac: 17, hp: '18d8+54', atk: [['парализующее касание', 12, '3d6', 'холод'], ['перст смерти', 0, '7d8+30', 'некротика', 'save:con:20']], n: 2, xp: 33000, cr: 21, undead: true, dex: 3, morale: 0, talk: true, look: 'wight' },
     avatar: { name: 'Аватар павшего бога', ac: 22, hp: '30d12+240', atk: [['длань', 17, '4d10+10', 'излучение'], ['слово конца', 0, '12d10', 'психическая', 'save:wis:24']], n: 3, xp: 62000, cr: 26, dex: 4, morale: 0, talk: true, look: 'boss' }
   };
   Object.keys(M).forEach(function (k) { if (!G.R.MONSTERS[k]) G.R.MONSTERS[k] = M[k]; });

@@ -173,7 +173,7 @@ const DK = G.DK;
     const ctx = G.PR.context(st), i = ctx.indexOf('ТЁМНЫЕ СИЛЫ'), j = ctx.indexOf('СОСТОЯНИЕ (истина движка)');
     ok(i > 0 && j > i, 'the full context has the dark powers block before the engine state');
     ok(/«Дети Тихой Матери».*— ЗДЕСЬ/.test(ctx) && /Мать Ведана \(47 лет/.test(ctx) && /ГЕРОЙ И ТЬМА: скверна 11\/100/.test(ctx), 'the block: the sect here, its leader with age, the hero\'s скверна');
-    ok(/«Кольцо Пепла»/.test(ctx), 'a sect the hero knows of is listed');
+    ok(/«Неугасимые»/.test(ctx), 'a sect the hero knows of is listed');
     ok(/ТЁМНЫЕ СИЛЫ, КУЛЬТЫ И СЕКТЫ/.test(G.PR.SYSTEM) && /дети никогда не жертвы/.test(G.PR.SYSTEM) && /не бывают сексуальными/.test(G.PR.SYSTEM), 'system prompt: tags and hard limits');
     const L = G.PR.expand(G.PR.SYSTEM_LITE); ok(/ТЬМА:/.test(L) && /\[CULT/.test(L) && L.length < 7200, 'lite system prompt carries the tags and stays small: ' + L.length);
     st.history = [{ role: 'user', content: 'x'.repeat(900) }, { role: 'assistant', content: 'y'.repeat(900) }, { role: 'user', content: 'z'.repeat(400) }]; st.summary = 's'.repeat(1500);

@@ -113,12 +113,12 @@ G.P.milestone = function (st, out, raw) {
   var need = QL.plNeed(st, out, i); if (need) { out.rejected.push(need); return false; }
   out.apply.push({ k: 'milestone', id: mid }); return true;
 };
-// [QUEST step/upd] on «Пепельный мор» moves its milestones; true = handled here
+// [QUEST step/upd] on «Могильная хворь» moves its milestones; true = handled here
 G.P.plStep = function (st, out, id, to, note) {
   if (!G.QL || !G.QL.plStepTo) return false; var k = G.QI.key(st, id), q = k ? st.quests[k] : null, L = q ? G.QL.get(q.line) : G.QL.match(id, '');
   if (!L || !L.plague) return false; if (!q) { k = G.QL.plagueKey(st); q = k ? st.quests[k] : null; }
   if (q && q.state !== 'active') return false;
-  var mid = G.QL.plStepTo(st, out, to); if (mid) G.P.milestone(st, out, mid); else if (!note) out.rejected.push('«Пепельный мор»: все вехи уже пройдены — развязка тегом [QUEST done=' + (k || G.QL.PLAGUE) + ' end=<исход>]');
+  var mid = G.QL.plStepTo(st, out, to); if (mid) G.P.milestone(st, out, mid); else if (!note) out.rejected.push('«Могильная хворь»: все вехи уже пройдены — развязка тегом [QUEST done=' + (k || G.QL.PLAGUE) + ' end=<исход>]');
   if (note && k) out.apply.push({ k: 'questnote', id: k, note: note });
   return true;
 };
@@ -304,7 +304,7 @@ G.P.apply = function (st, v) {
       case 'intimate': { st.bond = st.bond || {}; if (e.paid) { c.gold -= e.paid; ch.push('−' + e.paid + ' зол.'); }
         if (e.id) { if (!e.paid) st.bond[e.id] = G.clamp((st.bond[e.id] || 0) + 1, -5, 10); st.flags['night_' + e.id] = String(st.turn); } else if (st.minor[e.name]) { st.minor[e.name].bond = G.clamp((st.minor[e.name].bond || 0) + (e.paid ? 0 : 1), -5, 10); }
         if (st.turn - (st.lastIntimate === undefined ? -99 : st.lastIntimate) >= 4) { var hh = G.E.heal(c, G.roll('1d6').total); ch.push(hh > 0 ? 'ночь без тревог: +' + hh + ' хитов' : 'ночь без тревог'); } st.lastIntimate = st.turn;
-        if (e.paid || !e.id) { var sv = G.E.save(c, { abil: 'con', dc: e.trade ? 7 : 9, vs: 'disease' }); if (!sv.success && G.E.addCond(c, 'plague')) ch.push('рискованная ночь: Пепельная сыпь'); }
+        if (e.paid || !e.id) { var sv = G.E.save(c, { abil: 'con', dc: e.trade ? 7 : 9, vs: 'disease' }); if (!sv.success && G.E.addCond(c, 'plague')) ch.push('рискованная ночь: могильная хворь'); }
         st.journal.push({ t: 'npc', s: 'Ночь с ' + e.name + (e.paid ? ' (за плату)' : '') + '.' }); break; }
       case 'minor': { if (!st.minor[e.name] && Object.keys(st.minor).length < 30) st.journal.push({ t: 'npc', s: 'Встреча: ' + e.name + (e.note ? ' — ' + e.note : '') }); var om = st.minor[e.name] || {}; st.minor[e.name] = { note: e.note || om.note || '', rel: G.clamp((om.rel || 0) + e.d, -10, 10), bond: om.bond || 0, age: e.age > 0 && e.age < 18 ? Math.min(om.age || 999, e.age) : om.age || e.age || 0 }; if (e.g === 'f' || e.g === 'm') st.minor[e.name].g = e.g; else if (om.g) st.minor[e.name].g = om.g; break; } // v0.6.3.2: the first named age stays; an age under 18 always sticks
       case 'align': { var c0 = st.pc, before = G.AL.key(c0.al), kept0 = G.AL.oathKept(c0), faith0 = G.AL.faithOk(c0); c0.al.lc = G.clamp(c0.al.lc + e.lc, -G.AL.MAX, G.AL.MAX); c0.al.ge = G.clamp(c0.al.ge + e.ge, -G.AL.MAX, G.AL.MAX);
@@ -356,7 +356,7 @@ G.P.apply = function (st, v) {
 G.P.resolveRoll = function (st, b) {
   var c = st.pc, r;
   if (b.tag === 'CHECK') r = G.E.check(c, { skill: b.skill, abil: b.abil, dc: b.dc, adv: b.adv });
-  else { r = G.E.save(c, { abil: b.abil, dc: b.dc, vs: b.vs || (/яд/.test(b.type) ? 'poison' : /болез|мор|сып/.test(b.type) ? 'disease' : null) }); }
+  else { r = G.E.save(c, { abil: b.abil, dc: b.dc, vs: b.vs || (/яд/.test(b.type) ? 'poison' : /болез|мор|сып|хвор/.test(b.type) ? 'disease' : null) }); }
   var fb = (b.tag === 'CHECK' ? r.label : r.label) + ': d20=' + (r.dice.length > 1 ? '[' + r.dice.join(', ') + ']→' : '') + r.die + ' ' + G.sgn(r.mod) + ' = ' + r.total + ' против СЛ ' + r.dc + ' — ' + (r.success ? 'УСПЕХ' : 'ПРОВАЛ') + (r.nat20 ? ' (естественная 20!)' : r.nat1 ? ' (естественная 1!)' : '') + '.';
   if (b.tag === 'SAVE' && b.dmg) { var d = G.roll(b.dmg).total; d = r.success ? (b.half ? Math.floor(d / 2) : 0) : d; var got = d ? G.E.damage(c, d, b.type, []) : 0; if (c.hp <= 0 && !c.dead) c.hp = 1; fb += ' Урон: ' + got + '. Хиты: ' + c.hp + '/' + c.hpMax + '.'; r.dmgTaken = got; }
   if (b.tag === 'SAVE' && b.cond && !r.success) { G.E.addCond(c, b.cond); fb += ' Состояние: ' + G.R.CONDITIONS[b.cond] + '.'; }

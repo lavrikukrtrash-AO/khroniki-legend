@@ -36,7 +36,7 @@ await page.evaluate(() => { G.SK.manual = false; G.UI.noDice = true; if (G.TV) G
 ok(await stage() === 'active:2', 'the old save opens at stage 2: ' + await stage());
 await page.evaluate(() => G.UI.journal('quests')); await sleep(300);
 let t = await top();
-ok(/Пепельный мор/.test(t) && /Нулевой больной/.test(t), 'the quests tab: the plague at «Нулевой больной»: ' + (t.match(/Пепельный мор.{0,160}/) || [''])[0]);
+ok(/Могильная хворь/.test(t) && /Нулевой больной/.test(t), 'the quests tab: the plague at «Нулевой больной»: ' + (t.match(/Могильная хворь.{0,160}/) || [''])[0]);
 ok(await page.evaluate(() => G.UI.st.journal.some(j => j.s === 'Веха: Войти в Вельград')), 'the milestone is in the journal');
 ok(await fits(), '360 px');
 await shot('1_healed');
@@ -58,11 +58,11 @@ await page.evaluate(() => { G.LLM.mock = () => 'Лазарь долго молч
 const k = await page.evaluate(() => G.QL.plagueKey(G.UI.st));
 ok(await page.evaluate((k) => !!document.querySelector('[data-quest="' + k + '"] [data-turnin]') || !!document.querySelector('[data-turnin="' + k + '"]'), k), 'the plague has «Сдать квест»');
 await page.evaluate((k) => document.querySelector('[data-turnin="' + k + '"]').click(), k); await sleep(250);
-t = await top(); ok(/Сдать квест «Пепельный мор»/.test(t), 'the confirmation: ' + t.slice(0, 100));
+t = await top(); ok(/Сдать квест «Могильная хворь»/.test(t), 'the confirmation: ' + t.slice(0, 100));
 await page.evaluate(() => document.querySelector('#bYes').click());
 for (let i = 0; i < 40; i++) { await sleep(150); if (await page.evaluate(() => !G.UI.busy && !G.UI.st.turnIn)) break; } await sleep(300);
 s = await story();
-ok(/📜 Квест «Пепельный мор» сдан — засчитан ✔/.test(s), 'counted ✔: ' + s.slice(-220));
+ok(/📜 Квест «Могильная хворь» сдан — засчитан ✔/.test(s), 'counted ✔: ' + s.slice(-220));
 ok(await stage() === 'done:6' || /^done:/.test(await stage()), 'the line is done: ' + await stage());
 ok(await page.evaluate(() => !G.UI.st.flags.city_fallen && !G.UI.st.ended), 'no fall, the game goes on');
 await shot('3_turnin');

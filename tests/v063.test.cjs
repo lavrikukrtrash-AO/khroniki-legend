@@ -102,7 +102,7 @@ const c = G.E.newChar({ name: 'Ярош', race: 'human', cls: 'fighter', bg: 'ac
 G.E.levelUp(c); G.E.levelUp(c); G.E.levelUp(c); G.E.levelUp(c); // level 5
 const st = G.DM.newState(c, 5);
 const tag = (raw) => { const p = G.P.parse('Проза.\n' + raw); const v = G.P.validate(st, p.tags); const ch = G.P.apply(st, v); return { v, ch }; };
-let x = tag('[COMPANION join="Тиша-пепельник"]'); ok(!st.party || !st.party.length, 'child refused: ' + x.v.rejected);
+let x = tag('[COMPANION join="Тиша Воробей"]'); ok(!st.party || !st.party.length, 'child refused: ' + x.v.rejected);
 x = tag('[COMPANION join="Король Казимир IV"]'); ok(!G.PT.list(st).length, 'king refused: ' + x.v.rejected);
 x = tag('[COMPANION join="Капитан Грета Вдовья"]'); ok(G.PT.list(st).length === 1 && G.PT.list(st)[0].role === 'tank', 'Greta joins as tank: ' + JSON.stringify(G.PT.list(st)[0]) + ' ch=' + JSON.stringify(x.ch));
 x = tag('[COMPANION join="Грета"]'); ok(G.PT.list(st).length === 1 && /уже идёт/.test(x.v.rejected.join()), 'no duplicate: ' + x.v.rejected);

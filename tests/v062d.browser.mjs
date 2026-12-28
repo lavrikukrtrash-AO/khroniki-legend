@@ -51,7 +51,7 @@ await page.evaluate(() => G.UI.journal('story')); await sleep(250);
 let j = await page.evaluate(() => { const m = document.querySelector('.modal'); return { txt: m ? m.innerText : '', lines: [...document.querySelectorAll('.modal [data-line]')].map(e => e.dataset.line + (e.classList.contains('sel') ? '*' : '')), tabs: [...document.querySelectorAll('.modal button')].map(b => b.textContent).join('|'), sw: document.documentElement.scrollWidth }; });
 ok(/Хроники/.test(j.tabs) && !/\|Мор\|/.test('|' + j.tabs + '|'), 'journal tab renamed «Хроники»: ' + j.tabs);
 ok(j.lines.length === 7 && j.lines[0] === 'ql_water*', 'seven lines, the taken one first: ' + j.lines);
-ok(/Семь легенд «Хроник»/.test(j.txt) && /Пепельный мор/.test(j.txt) && /Песня девятого горизонта/.test(j.txt) && !/Часы мора/.test(j.txt), 'board lists every line; no plague clock off the line');
+ok(/Семь легенд «Хроник»/.test(j.txt) && /Могильная хворь/.test(j.txt) && /Песня девятого горизонта/.test(j.txt) && !/Часы мора/.test(j.txt), 'board lists every line; no plague clock off the line');
 ok(j.sw <= 360, 'journal fits 360 px');
 await page.screenshot({ path: root + '/logs/v062d_chronicles.png' });
 await page.evaluate(() => G.UI.closeModals());

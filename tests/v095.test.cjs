@@ -161,7 +161,7 @@ G.TV.chance = () => 0;
   ok(/QUEST step=/.test(c) && /пропущенные движок засчитает/.test(c) && !/\(не QUEST step\)/.test(c), 'the context: step works, catch-up');
   ok(/Развязка — когда сюжет дойдёт до неё/.test(c), 'the finale: not yet');
   st.visited.catacombs = 1; c = G.QL.context(st, false); ok(/Развязка уже доступна/.test(c), 'the finale: open');
-  const p = G.PR.context ? G.PR.context(st) : ''; ok(/«Пепельный мор»/.test(p) && !/летописец/i.test(p), 'in the full context, no forbidden word');
+  const p = G.PR.context ? G.PR.context(st) : ''; ok(/«Могильная хворь»/.test(p) && !/летописец/i.test(p), 'in the full context, no forbidden word');
   ok(!/только после вехи m5_cathedral/.test(G.PR.SYSTEM || '') , 'SYSTEM: no strict m5 rule');
 }
 console.log(bad ? 'v095: ' + bad + ' of ' + n + ' FAILED' : 'v095: all ' + n + ' passed');

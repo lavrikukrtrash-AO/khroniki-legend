@@ -28,7 +28,7 @@ var _finish = C.finish;
 C.finish = function (st) { var c = st.pc; CL.inCombat = false; var wasFrenzy = c.effects.frenzy && c.effects.rage; ['rage', 'frenzy', 'rrDC', 'insp', 'dfavor', 'heroism', 'shield_faith', 'barkskin', 'blur', 'branding', 'magic_weapon', 'haste', 'beacon', 'greater_invis', 'stoneskin', 'fireShield', 'sacredW', 'candle', 'nimbus', 'pjudg', 'greatSeal', 'shillelagh', 'shroud'].forEach(function (k) { delete c.effects[k]; }); if (wasFrenzy) E.addCond(c, 'exhausted'); if (c.shape) c.shape = null; var r = _finish(st); if (wasFrenzy) r.summary += ' После бешенства героя ломит усталость (истощение).'; return r; };
 CL.endTurn = function (st) { var c = st.pc, cb = st.combat;
   if (c.effects.nimbus) { alive(cb).forEach(function (e) { C.hitEnemy(st, e, 10, 'излучение'); }); log(cb, 'hit', 'Святой нимб опаляет врагов: по 10 излучения.'); c.effects.nimbus--; }
-  if (CL.has(c, 'plague_king')) alive(cb).slice(0, 3).forEach(function (e) { var d = G.roll('2d6').total; C.hitEnemy(st, e, d, 'яд'); log(cb, 'hit', 'Чумной король: ' + e.name + ' получает ' + d + ' яда.'); });
+  if (CL.has(c, 'plague_king')) alive(cb).slice(0, 3).forEach(function (e) { var d = G.roll('2d6').total; C.hitEnemy(st, e, d, 'яд'); log(cb, 'hit', 'Король гнили: ' + e.name + ' получает ' + d + ' яда.'); });
   if (CL.has(c, 'swallow')) alive(cb).forEach(function (e) { if (CL.hasEC(e, 'restrained')) { var d = G.roll('2d6').total; C.hitEnemy(st, e, d, 'дробящий'); log(cb, 'hit', 'Трясина поглощает ' + e.name + ': ' + d + '.'); } });
   if (c.effects.rage) { c.effects.rage--; if (c.effects.rage <= 0) { delete c.effects.rage; log(cb, 'sys', 'Ярость угасает.'); if (c.effects.frenzy) { delete c.effects.frenzy; E.addCond(c, 'exhausted'); } } }
 };
@@ -65,9 +65,9 @@ CL.reduceHit = function (st, e, a, dmg) { var c = st.pc, cb = st.combat;
   if (c.res.sreflect > 0 && dmg >= 8 && !cb.reactUsed) { c.res.sreflect--; cb.reactUsed = true; log(cb, 'sys', 'Печать отражения гасит половину удара.'); return Math.floor(dmg / 2); }
   return dmg; };
 CL.afterHitMe = function (st, e, dmg) { var c = st.pc, cb = st.combat; if (e.dead) return; e.hitMeR = cb.round;
-  if (CL.has(c, 'ash_storm') && CL.raging(c) && !cb.ashStorm) { cb.ashStorm = true; var d = G.roll('2d6').total; C.hitEnemy(st, e, d, 'огонь'); log(cb, 'hit', 'Пепельная буря обжигает ' + e.name + ': ' + d + '.'); }
+  if (CL.has(c, 'ash_storm') && CL.raging(c) && !cb.ashStorm) { cb.ashStorm = true; var d = G.roll('2d6').total; C.hitEnemy(st, e, d, 'огонь'); log(cb, 'hit', 'Огненная буря обжигает ' + e.name + ': ' + d + '.'); }
   if (c.effects.fireShield && !e.dead) { var d2 = G.roll('2d8').total; C.hitEnemy(st, e, d2, 'огонь'); log(cb, 'hit', 'Огненный щит: ' + e.name + ' получает ' + d2 + '.'); }
-  if (CL.has(c, 'ash_halo') && !e.dead) { var d3 = G.roll('2d8').total; C.hitEnemy(st, e, d3, 'огонь'); log(cb, 'hit', 'Пепельный ореол: ' + d3 + ' огнём по ' + e.name + '.'); }
+  if (CL.has(c, 'ash_halo') && !e.dead) { var d3 = G.roll('2d8').total; C.hitEnemy(st, e, d3, 'огонь'); log(cb, 'hit', 'Огненный ореол: ' + d3 + ' огнём по ' + e.name + '.'); }
   if (c.res.rebuke > 0 && !e.dead && c.hp > 0 && !cb.reactUsed && (!cb.auto || cb.auto.rebuke !== false)) { c.res.rebuke = 0; cb.reactUsed = true; var sv = CL.enemySave(e, 'dex', E.spellDC(c, 'race_cha')), d4 = G.roll('3d10').total; d4 = sv.ok ? Math.floor(d4 / 2) : d4; C.hitEnemy(st, e, d4, 'огонь'); log(cb, 'hit', 'Адское возмездие (наследие тифлинга): ' + e.name + ' горит — ' + d4 + '.'); }
   if (CL.has(c, 'retaliation') && !cb.retal && !e.dead && c.hp > 0) { cb.retal = true; var keep = { a: cb.actionUsed, n: cb.attacksLeft, h: cb.hidden }; cb.attacksLeft = 1; C.attack(st, cb.enemies.indexOf(e), 0); cb.actionUsed = keep.a; cb.attacksLeft = keep.n; cb.hidden = keep.h; log(cb, 'sys', 'Ответный удар берсерка.'); }
 };
@@ -105,14 +105,14 @@ CL.onHit = function (st, e, s, crit, parts, w) {
   if (CL.has(c, 'fog_strike') && !cb.fogUsed) { cb.fogUsed = true; P('удар из тумана', CL.dice('2d6', crit)); }
   if (CL.lv(c, 'ranger') >= 20 && !cb.foeUsed && ((c.ch && c.ch.fe) || []).indexOf(CL.monType(e)) >= 0) { cb.foeUsed = true; P('убийца врагов', Math.max(0, mod(c, 'wis'))); }
   if (c.effects.candle) P('свеча в ночи', Math.max(1, mod(c, 'cha')));
-  if (c.effects.pjudg) P(CL.has(c, 'last_dawn') ? 'последний рассвет' : 'чумной суд', CL.dice('2d8', crit));
+  if (c.effects.pjudg) P(CL.has(c, 'last_dawn') ? 'последний рассвет' : 'суд чистоты', CL.dice('2d8', crit));
   if (CL.hasInv(c, 'lifedrinker') && melee && !s.beast) P('пьющий жизнь', Math.max(1, mod(c, 'cha')));
   if (cb.vialNext) { cb.vialNext = false; if (!m.undead) P('яд склянки', CL.dice('2d6', crit)); }
   if (cb.hurlNext && c.res.hurl > 0) { cb.hurlNext = false; c.res.hurl = 0; P('бросок сквозь ад', CL.dice('10d10')); }
   // on-hit riders with a save
   var dcK = CL.kiDC(c);
   if (cb.stunNext && c.res.ki > 0 && melee) { cb.stunNext = false; c.res.ki--; var sv = CL.enemySave(e, 'con', dcK); if (!sv.ok && !m.boss) { CL.addEC(e, 'stunned'); e.stunR = cb.round; parts.push('ошеломлён'); } else parts.push('устоял против ошеломления'); }
-  if (cb.ashNext && c.res.ki > 0 && melee) { cb.ashNext = false; c.res.ki--; P('пепельный удар', CL.dice('2d6', crit)); }
+  if (cb.ashNext && c.res.ki > 0 && melee) { cb.ashNext = false; c.res.ki--; P('удар костра', CL.dice('2d6', crit)); }
   if (cb.bellNext && c.res.ki > 0 && melee) { cb.bellNext = false; c.res.ki--; P('колокол', CL.dice('1d6', crit)); var sb = CL.enemySave(e, 'con', dcK); if (!sb.ok) { e.queasy = true; parts.push('оглушён звоном'); } }
   if (cb.quiverNext && c.res.ki >= 3 && melee) { cb.quiverNext = false; c.res.ki -= 3; var sq = CL.enemySave(e, 'con', dcK), qd = G.roll('10d10').total; P('дрожащая ладонь', sq.ok ? Math.floor(qd / 2) : qd); }
   if (cb.tollNext && c.res.ki >= 5 && melee) { cb.tollNext = false; c.res.ki -= 5; var st2 = CL.enemySave(e, 'con', dcK), td = G.roll('10d10').total; P('последний удар колокола', st2.ok ? Math.floor(td / 2) : td); }
@@ -170,7 +170,7 @@ C.cast = function (st, id, idx) {
   if (meta === 'twinned') { var tgt = C.targetOk(cb, idx), other = alive(cb).filter(function (x) { return x !== tgt; })[0]; if (other) { var snap = { s: c.slots.slice(), p: c.pact ? c.pact.cur : null, a: cb.actionUsed, b: cb.bonusUsed }; if (used && !c.pact) c.slots[used - 1]++; else if (used && c.pact && pactBefore !== null && c.pact.cur < pactBefore) c.pact.cur++; else if (used) c.slots[used - 1]++; rolls = rolls.concat(_cast(st, id, cb.enemies.indexOf(other))); c.slots = snap.s; if (c.pact) c.pact.cur = snap.p; cb.actionUsed = snap.a; cb.bonusUsed = snap.b; } }
   if (meta === 'quickened' && !sp.bonus) { cb.actionUsed = actBefore; cb.bonusUsed = true; }
   CL.spellFx(st, id, idx, up, cls);
-  if (CL.has(c, 'ash_ward') && used) { var t = 2 * used + Math.max(0, mod(c, 'int')); if (t > c.temp) { c.temp = t; log(cb, 'sys', 'Пепельный оберег: ' + t + ' временных хитов.'); } }
+  if (CL.has(c, 'ash_ward') && used) { var t = 2 * used + Math.max(0, mod(c, 'int')); if (t > c.temp) { c.temp = t; log(cb, 'sys', 'Оберег печати: ' + t + ' временных хитов.'); } }
   return rolls;
 };
 CL.spellFx = function (st, id, idx, up, cls) {
@@ -230,24 +230,24 @@ CL.feature = function (st, f, idx) {
     case 'offhand': var oh = c.inv.filter(function (x) { return x.eq && x.slot === 'off'; })[0]; if (oh) { rolls = CL.extraAttack(st, idx, oh, 'Атака второй рукой.'); cb.offUsed = true; } break;
     case 'smite': cb.smite = true; log(cb, 'sys', 'Следующее попадание рукопашным оружием — божественная кара (тратится ячейка).'); break;
     case 'stun': cb.stunNext = true; log(cb, 'sys', 'Следующее попадание — ошеломляющий удар (1 ци).'); break;
-    case 'ash_next': cb.ashNext = true; log(cb, 'sys', 'Следующее попадание — пепельный удар (1 ци).'); break;
+    case 'ash_next': cb.ashNext = true; log(cb, 'sys', 'Следующее попадание — удар костра (1 ци).'); break;
     case 'bell_next': cb.bellNext = true; log(cb, 'sys', 'Следующее попадание — удар колокола (1 ци).'); break;
     case 'quiver': cb.quiverNext = true; log(cb, 'sys', 'Следующее попадание — дрожащая ладонь (3 ци).'); break;
     case 'toll': cb.tollNext = true; log(cb, 'sys', 'Следующее попадание — последний удар колокола (5 ци).'); break;
     case 'hurl_next': cb.hurlNext = true; log(cb, 'sys', 'Следующее попадание — бросок сквозь ад.'); break;
     case 'over_next': cb.overNext = true; log(cb, 'sys', 'Следующее заклинание — с максимальным уроном.'); break;
-    case 'shroud': if (spend('ki', 2)) { cb.shroud = true; bonus(); log(cb, 'sys', 'Пепельный саван: атаки по тебе с помехой.'); } break;
-    case 'ash_step': if (spend('ki', 2)) { cb.adv1 = true; bonus(); log(cb, 'sys', 'Пепельный шаг: ты возникаешь у врага за спиной.'); } break;
-    case 'vial': if (spend('vial')) { cb.vialNext = true; bonus(); log(cb, 'sys', 'Клинок смазан чумной вытяжкой.'); } break;
+    case 'shroud': if (spend('ki', 2)) { cb.shroud = true; bonus(); log(cb, 'sys', 'Погребальный саван: атаки по тебе с помехой.'); } break;
+    case 'ash_step': if (spend('ki', 2)) { cb.adv1 = true; bonus(); log(cb, 'sys', 'Шаг сквозь дым: ты возникаешь у врага за спиной.'); } break;
+    case 'vial': if (spend('vial')) { cb.vialNext = true; bonus(); log(cb, 'sys', 'Клинок смазан трупной вытяжкой.'); } break;
     case 'dirty': if (e) { var ch1 = E.check(c, { skill: 'sleight', dc: 10 + C.enemyMod(e, 'wis') + G.d(20) - 10, noPractice: true }); rolls.push(ch1); bonus(); if (ch1.success) { cb.adv1 = true; log(cb, 'sys', 'Грязный приём удался: следующая атака с преимуществом.', ch1); } else log(cb, 'miss', 'Грязный приём не прошёл.', ch1); } break;
     case 'notrace': if (spend('noTrace')) { cb.hidden = true; bonus(); log(cb, 'sys', 'Ни следа: ты исчезаешь из виду.'); } break;
     case 'cunning_hide': rolls = C.feature(st, 'hide', idx); break;
-    case 'crow': if (spend('crow')) { cb.adv1 = true; bonus(); log(cb, 'sys', 'Пепельный ворон бьёт крылом в лицо врагу.'); } break;
+    case 'crow': if (spend('crow')) { cb.adv1 = true; bonus(); log(cb, 'sys', 'Чёрный ворон бьёт крылом в лицо врагу.'); } break;
     case 'retinue': if (spend('retinue')) { cb.adv1 = true; bonus(); log(cb, 'sys', 'Призрачный ворон Курганного Князя кружит над врагом.'); } break;
     case 'whisper': if (e && spend('whisper')) { var sw = CL.enemySave(e, 'wis', E.spellDC(c, 'warlock')); bonus(); if (!sw.ok) { CL.addEC(e, 'frightened'); log(cb, 'hit', e.name + ' слышит шёпот Матери и дрожит.'); } else log(cb, 'miss', e.name + ' не слышит шёпота.'); } break;
     case 'quag': if (e && spend('quag')) { var sq = CL.enemySave(e, 'str', E.spellDC(c, 'ranger')); bonus(); if (!sq.ok) { CL.addEC(e, 'restrained'); e.saveDC = E.spellDC(c, 'ranger'); log(cb, 'hit', e.name + ' вязнет в трясине.'); } else log(cb, 'miss', e.name + ' выдирается из трясины.'); } break;
     case 'qmark': if (e) { cb.enemies.forEach(function (x) { x.qmark = false; }); e.qmark = true; bonus(); log(cb, 'sys', e.name + ' помечен карантинной меткой.'); } break;
-    case 'plague_wings': if (e && spend('sorc', 3)) { var sp3 = CL.enemySave(e, 'con', E.spellDC(c, 'sorcerer')); bonus(); if (!sp3.ok) { CL.addEC(e, 'poisoned'); log(cb, 'hit', e.name + ' отравлен мором.'); } else log(cb, 'miss', e.name + ' устоял.'); } break;
+    case 'plague_wings': if (e && spend('sorc', 3)) { var sp3 = CL.enemySave(e, 'con', E.spellDC(c, 'sorcerer')); bonus(); if (!sp3.ok) { CL.addEC(e, 'poisoned'); log(cb, 'hit', e.name + ' отравлен гнилью.'); } else log(cb, 'miss', e.name + ' устоял.'); } break;
     case 'unshape': c.shape = null; bonus(); log(cb, 'sys', 'Ты возвращаешься в свой облик.'); break;
     case 'font_slot': var lv = CL.fontToSlot(c); if (lv) { bonus(); log(cb, 'sys', 'Гибкое колдовство: создана ячейка ' + lv + ' круга.'); } break;
     case 'meta_quickened': case 'meta_twinned': case 'meta_heightened': case 'meta_empowered': cb.meta = f.slice(5); log(cb, 'sys', 'Метамагия на следующее заклинание: ' + CL.META[cb.meta][0] + '.'); break;
@@ -265,13 +265,13 @@ CL.feature = function (st, f, idx) {
     case 'candle': if (spend('channel')) { c.effects.candle = 1; act(); log(cb, 'sys', 'Свеча в ночи: оружие горит светом.'); } break;
     case 'notfade': if (spend('channel')) { act(); var hn = E.heal(c, G.roll('2d8').total + CL.lv(c, 'paladin')); log(cb, 'heal', 'Не угаснет: +' + hn + '.'); } break;
     case 'nimbus': if (spend('nimbus')) { c.effects.nimbus = 10; act(); log(cb, 'sys', 'Святой нимб вспыхивает вокруг тебя.'); } break;
-    case 'pjudg': if (spend(CL.has(c, 'last_dawn') ? 'lastDawn' : 'pjudg')) { c.effects.pjudg = 1; act(); log(cb, 'sys', CL.has(c, 'last_dawn') ? 'Последний рассвет.' : 'Чумной суд.'); } break;
+    case 'pjudg': if (spend(CL.has(c, 'last_dawn') ? 'lastDawn' : 'pjudg')) { c.effects.pjudg = 1; act(); log(cb, 'sys', CL.has(c, 'last_dawn') ? 'Последний рассвет.' : 'Суд чистоты.'); } break;
     case 'wild': var b = CL.beastFor(c); if (b && spend('wild')) { if (r.wild >= 98) r.wild = 99; c.shape = { id: b.id, name: b.name, ac: b.ac, hp: b.hp, max: b.hp, atk: b.atk, n: b.n }; act(); cb.attacksLeft = b.n; log(cb, 'sys', 'Дикий облик: ' + b.name + ' (' + b.hp + ' хитов, КД ' + b.ac + ').'); } break;
     case 'spores': if (spend('spores')) { act(); alive(cb).forEach(function (x) { var s = CL.enemySave(x, 'con', E.spellDC(c, 'druid')); if (!s.ok && !R.MONSTERS[x.key].undead) { CL.addEC(x, 'poisoned'); log(cb, 'hit', x.name + ' кашляет спорами — отравлен.'); } }); } break;
     case 'flock': if (spend('flock')) { act(); CL.aoeSave(st, 'dex', E.spellDC(c, 'druid'), '3d8', 'колющий', 'Стая ворон'); } break;
     case 'requiem': if (spend('requiem')) { act(); alive(cb).forEach(function (x) { var m = R.MONSTERS[x.key], s = CL.enemySave(x, 'wis', E.spellDC(c, 'bard')); if (!s.ok && !m.boss) { x.fled = true; cb.xp += Math.floor(m.xp / 2); log(cb, 'hit', x.name + ' бежит от реквиема.'); } else log(cb, 'miss', x.name + ' выдерживает реквием.'); }); } break;
     case 'kingmask': if (spend('kingMask')) { act(); alive(cb).forEach(function (x) { var s = CL.enemySave(x, 'wis', E.spellDC(c, 'bard')); if (!s.ok && !R.MONSTERS[x.key].undead) { x.skipOnce = true; log(cb, 'hit', x.name + ' склоняет голову перед маской.'); } }); } break;
-    case 'flask': if (spend('flask')) { act(); alive(cb).slice(0, 4).forEach(function (x) { var s = CL.enemySave(x, 'con', CL.dcOf(c, 'int')), d = G.roll('4d6').total; d = s.ok ? Math.floor(d / 2) : d; C.hitEnemy(st, x, d, 'яд'); if (!s.ok && !R.MONSTERS[x.key].undead) CL.addEC(x, 'poisoned'); log(cb, 'hit', 'Чумная склянка: ' + x.name + ' — ' + d + (s.ok ? '' : ', отравлен') + '.'); }); } break;
+    case 'flask': if (spend('flask')) { act(); alive(cb).slice(0, 4).forEach(function (x) { var s = CL.enemySave(x, 'con', CL.dcOf(c, 'int')), d = G.roll('4d6').total; d = s.ok ? Math.floor(d / 2) : d; C.hitEnemy(st, x, d, 'яд'); if (!s.ok && !R.MONSTERS[x.key].undead) CL.addEC(x, 'poisoned'); log(cb, 'hit', 'Ядовитая склянка: ' + x.name + ' — ' + d + (s.ok ? '' : ', отравлен') + '.'); }); } break;
     case 'last_pyre': if (spend('ki', 4)) { act(); CL.aoeSave(st, 'dex', CL.kiDC(c), '8d6', 'огонь', 'Последний костёр'); } break;
     case 'abell': if (spend('abell')) { act(); alive(cb).forEach(function (x) { var s = CL.enemySave(x, 'wis', CL.kiDC(c)); if (!s.ok) { CL.addEC(x, 'frightened'); log(cb, 'hit', x.name + ' испуган набатом.'); } }); } break;
     case 'esleep': if (e && spend('esleep')) { act(); var se = CL.enemySave(e, 'wis', E.spellDC(c, 'warlock')); if (!se.ok && !R.MONSTERS[e.key].boss) { CL.addEC(e, 'asleep'); log(cb, 'hit', e.name + ' засыпает вечным сном.'); } else log(cb, 'miss', e.name + ' не засыпает.'); } break;
@@ -297,7 +297,7 @@ CL.buttons = function (st) {
   if (r.insp > 0 && bon && !c.effects.insp) b(B, 'insp', 'Вдохновить себя (к' + CL.inspDie(c) + ')');
   if (CL.has(c, 'dirge') && r.insp > 0 && bon) b(B, 'dirge', 'Плач по живым');
   if (CL.lv(c, 'monk')) { if (cb.actionUsed && bon && !cb.maUsed) b(B, 'martial', 'Безоружный удар (бонус)'); if (cb.actionUsed && bon && r.ki > 0) b(B, 'flurry', 'Шквал ударов (1 ци)'); if (bon && r.ki > 0) b(B, 'patient', 'Терпеливая оборона (1 ци)'); if (CL.lv(c, 'monk') >= 5 && r.ki > 0 && !cb.stunNext && act) b(F, 'stun', 'Ошеломить при попадании'); }
-  if (CL.has(c, 'ash_strike') && r.ki > 0 && !cb.ashNext) b(F, 'ash_next', 'Пепельный удар'); if (CL.has(c, 'shroud') && r.ki >= 2 && bon) b(B, 'shroud', 'Саван (2 ци)'); if (CL.has(c, 'ash_step') && r.ki >= 2 && bon) b(B, 'ash_step', 'Пепельный шаг (2 ци)');
+  if (CL.has(c, 'ash_strike') && r.ki > 0 && !cb.ashNext) b(F, 'ash_next', 'Удар костра'); if (CL.has(c, 'shroud') && r.ki >= 2 && bon) b(B, 'shroud', 'Саван (2 ци)'); if (CL.has(c, 'ash_step') && r.ki >= 2 && bon) b(B, 'ash_step', 'Шаг сквозь дым (2 ци)');
   if (CL.has(c, 'bell_strike') && r.ki > 0 && !cb.bellNext) b(F, 'bell_next', 'Удар колокола'); if (CL.has(c, 'quivering') && r.ki >= 3 && !cb.quiverNext) b(F, 'quiver', 'Дрожащая ладонь'); if (CL.has(c, 'last_toll') && r.ki >= 5 && !cb.tollNext) b(F, 'toll', 'Последний удар');
   var off = c.inv.filter(function (x) { return x.eq && x.slot === 'off'; })[0]; if (off && cb.actionUsed && bon && !cb.offUsed) b(B, 'offhand', 'Атака второй рукой');
   if (CL.lv(c, 'paladin') >= 2 && !cb.smite && melee && ((c.slots || []).some(function (v) { return v > 0; }) || c.pact && c.pact.cur > 0)) b(F, 'smite', 'Кара на попадание');
@@ -305,19 +305,19 @@ CL.buttons = function (st) {
   if (r.channel > 0 && act) { if (CL.subOfCls(c, 'cleric') === 'life') b(M, 'preserve', 'Сохранение жизни'); if (CL.subOfCls(c, 'cleric') === 'ash') b(M, 'pyre', 'Очищающий костёр'); if (CL.subOfCls(c, 'cleric') === 'silent') b(M, 'hush', 'Безмолвие');
     if (CL.lv(c, 'paladin') >= 3) { var po = CL.subOfCls(c, 'paladin'); if (po === 'devotion') { b(M, 'sacred', 'Священное оружие'); b(M, 'unholy', 'Изгнание нечестивых'); } if (po === 'quarantine') { b(M, 'seal', 'Печать карантина'); b(M, 'cleanse', 'Очищение'); } if (po === 'last_light') { b(M, 'candle', 'Свеча в ночи'); b(M, 'notfade', 'Не угаснет'); } } }
   if (r.intervention > 0 && act) b(M, 'intervention', 'Божественное вмешательство');
-  if (r.nimbus > 0 && act) b(M, 'nimbus', 'Святой нимб'); if ((r.pjudg > 0 || r.lastDawn > 0) && act) b(M, 'pjudg', CL.has(c, 'last_dawn') ? 'Последний рассвет' : 'Чумной суд');
+  if (r.nimbus > 0 && act) b(M, 'nimbus', 'Святой нимб'); if ((r.pjudg > 0 || r.lastDawn > 0) && act) b(M, 'pjudg', CL.has(c, 'last_dawn') ? 'Последний рассвет' : 'Суд чистоты');
   if (CL.lv(c, 'druid') >= 2 && !c.shape && r.wild > 0 && act && CL.beastFor(c)) b(M, 'wild', 'Дикий облик: ' + CL.beastFor(c).name);
   if (c.shape && bon) b(B, 'unshape', 'Сбросить облик');
   if (r.spores > 0 && act) b(M, 'spores', 'Споровое облако'); if (r.flock > 0 && act) b(M, 'flock', 'Стая ворон'); if (r.crow > 0 && bon) b(B, 'crow', 'Вестник-ворон');
   if (r.requiem > 0 && act) b(M, 'requiem', 'Реквием'); if (r.kingMask > 0 && act) b(M, 'kingmask', 'Маска короля');
-  if (r.vial > 0 && bon && !cb.vialNext) b(B, 'vial', 'Склянка на клинок'); if (r.flask > 0 && act) b(M, 'flask', 'Чумная склянка'); if (CL.has(c, 'dirty_trick') && bon) b(B, 'dirty', 'Грязный приём'); if (r.noTrace > 0 && bon) b(B, 'notrace', 'Ни следа');
+  if (r.vial > 0 && bon && !cb.vialNext) b(B, 'vial', 'Склянка на клинок'); if (r.flask > 0 && act) b(M, 'flask', 'Ядовитая склянка'); if (CL.has(c, 'dirty_trick') && bon) b(B, 'dirty', 'Грязный приём'); if (r.noTrace > 0 && bon) b(B, 'notrace', 'Ни следа');
   if (CL.lv(c, 'rogue') >= 2 && c.cls !== 'rogue' && bon) b(B, 'cunning_hide', 'Спрятаться (бонус)');
   if (r.last_pyre !== undefined) { } if (CL.has(c, 'last_pyre') && r.ki >= 4 && act) b(M, 'last_pyre', 'Последний костёр (4 ци)'); if (r.abell > 0 && act) b(M, 'abell', 'Набат');
   if (r.whisper > 0 && bon) b(B, 'whisper', 'Шёпот Матери'); if (r.esleep > 0 && act) b(M, 'esleep', 'Вечный сон'); if (r.retinue > 0 && bon) b(B, 'retinue', 'Свита из праха'); if (r.judgment > 0 && act) b(M, 'judgment', 'Курганный суд'); if (r.hurl > 0 && !cb.hurlNext) b(F, 'hurl_next', 'Бросок сквозь ад');
   if (r.quag > 0 && bon) b(B, 'quag', 'Трясина'); if (CL.has(c, 'qmark') && bon) b(B, 'qmark', 'Карантинная метка');
   if (CL.hunterOpt(c, 11) && act) b(M, 'volley', CL.hunterOpt(c, 11) === 'whirlwind' ? 'Вихрь' : 'Залп');
   if (r.wholeness > 0 && act && c.hp < c.hpMax) b(M, 'wholeness', 'Целостность тела');
-  if (CL.has(c, 'presence') && r.sorc >= 5 && act) b(M, 'presence', 'Драконье присутствие'); if (CL.has(c, 'plague_wings') && r.sorc >= 3 && bon) b(B, 'plague_wings', 'Мор на крыльях');
+  if (CL.has(c, 'presence') && r.sorc >= 5 && act) b(M, 'presence', 'Драконье присутствие'); if (CL.has(c, 'plague_wings') && r.sorc >= 3 && bon) b(B, 'plague_wings', 'Гниль на крыльях');
   if (CL.lv(c, 'sorcerer') >= 2 && r.sorc >= 2 && bon) b(B, 'font_slot', 'Очки → ячейка');
   ((c.ch && c.ch.meta) || []).forEach(function (m) { if (['quickened', 'twinned', 'heightened', 'empowered'].indexOf(m) >= 0 && r.sorc >= Math.max(1, CL.META[m][1]) && cb.meta !== m) b(F, 'meta_' + m, CL.META[m][0].split(' ')[0]); }); if (cb.meta) b(F, 'meta_off', 'Без метамагии');
   if (CL.has(c, 'intim_presence') && act) b(M, 'intim', 'Пугающее присутствие');

@@ -72,7 +72,8 @@ G.UI.mapSvg = function (st, sel) {
     s.push('<g data-route="1" pointer-events="none"><polyline points="' + pp + '" fill="none" stroke="' + K.hi + '" stroke-width="12" stroke-linecap="round" stroke-linejoin="round" opacity=".22"/><polyline points="' + pp + '" fill="none" stroke="' + K.hi + '" stroke-width="4" stroke-linecap="round" stroke-dasharray="14 10"><animate attributeName="stroke-dashoffset" from="48" to="0" dur="1.2s" repeatCount="indefinite"/></polyline></g>'); }
   s.push('<g data-layer="days" pointer-events="none">' + days.join('') + '</g>');
   // province names
-  Object.keys(G.MAP.PROV).forEach(function (pk) { var ids = Object.keys(N).filter(function (k) { return N[k].prov === pk; }), x = 0, y = 0; ids.forEach(function (k) { x += N[k].x; y += N[k].y; }); x /= ids.length; y /= ids.length; s.push('<text x="' + Math.round(x) + '" y="' + Math.round(y + 64) + '" font-size="22" fill="' + BN + '" opacity=".38" text-anchor="middle" letter-spacing="4" pointer-events="none">' + G.MAP.PROV[pk].name.toUpperCase() + '</text>'); });
+  Object.keys(G.MAP.PROV).forEach(function (pk) { var ids = Object.keys(N).filter(function (k) { return N[k].prov === pk; }), x = 0, y = 0; ids.forEach(function (k) { x += N[k].x; y += N[k].y; }); x /= ids.length; y /= ids.length; var nm = G.MAP.PROV[pk].name.toUpperCase(), lx = G.MAP.PROV[pk].lx != null ? G.MAP.PROV[pk].lx : Math.round(x), ly = G.MAP.PROV[pk].ly != null ? G.MAP.PROV[pk].ly : Math.round(y + 64), hw = Math.round(nm.length * 8.6 + 22); // v0.9.14: a land's name is a button: a small shield in its colour, a tap opens the land in the codex
+    s.push('<g data-prov="' + pk + '" style="cursor:pointer"><rect x="' + (lx - hw) + '" y="' + (ly - 22) + '" width="' + (hw * 2) + '" height="30" fill="#000" fill-opacity="0"/><path d="M' + (lx - hw + 4) + ' ' + (ly - 17) + ' h14 v9 q0 8 -7 11 q-7 -3 -7 -11 z" fill="' + (G.MAP.PROV[pk].col || BN) + '" stroke="' + BN + '" stroke-width="1.2" opacity=".75"/><text x="' + (lx + 8) + '" y="' + ly + '" font-size="22" fill="' + BN + '" opacity=".42" text-anchor="middle" letter-spacing="4">' + esc(nm) + '</text></g>'); });
   // places
   Object.keys(N).forEach(function (k) { var n = N[k], known = G.MAP.known(st, k), seen = G.MAP.seen(st, k); if (!seen) return; var x = n.x, y = n.y, mk = marks[k] || {};
     var isHere = k === here, isSel = k === sel, extra = '';
@@ -205,6 +206,7 @@ G.UI.mapView = function (m, st, sel0) {
   // taps: a place selects it, a road tells about itself
   wrap.addEventListener('click', function (e) { if (Date.now() < mv.noClick) return; var t = e.target; if (!t.closest || t.closest('.mzoom')) return;
     var g = t.closest('[data-node]'); if (g) { mv.select(g.getAttribute('data-node')); return; }
+    var pv = t.closest('[data-prov]'); if (pv) { if (G.UI.codex) G.UI.codex('realm:p-' + pv.getAttribute('data-prov')); return; }
     var r = t.closest('[data-road]'); if (r) { var R = G.MAP.ROADS[+r.getAttribute('data-road')]; if (R) G.UI.toast((R[3] ? R[3] + ': ' : '') + G.MAP.label(st, R[0]) + ' — ' + G.MAP.label(st, R[1]) + ' · ' + R[2] + ' дн. · опасность ' + R[4] + '/5', 2600); } });
   m.querySelectorAll('.mzoom [data-z]').forEach(function (b) { b.onclick = function () { var z = b.dataset.z; if (z === 'in') mv.zoomAt(W() / 2, H() / 2, 0.7); if (z === 'out') mv.zoomAt(W() / 2, H() / 2, 1 / 0.7); if (z === 'me') mv.center(G.MAP.here(st)); if (z === 'fit') mv.fit(); }; });
   // selecting a place: the sheet and the route change, the zoom stays

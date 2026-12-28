@@ -30,17 +30,17 @@ G.R.POINT_COST = { 8: 0, 9: 1, 10: 2, 11: 3, 12: 4, 13: 5, 14: 7, 15: 9 };
 
 G.R.RACES = {
   human: { name: 'Человек', bonus: { str: 1, dex: 1, con: 1, int: 1, wis: 1, cha: 1 }, speed: 30, traits: ['Разносторонность: +1 ко всем характеристикам', 'Лишний навык на выбор'], extraSkill: 1,
-    blurb: 'Самые многочисленные и самые упрямые. Люди Вельмарки пережили войну, голод и мор — и всё ещё торгуются за каждую корку.' },
+    blurb: 'Самые многочисленные и самые упрямые. Люди Вельмарки пережили войну, голод и мертвецов, что встают из курганов, — и всё ещё торгуются за каждую корку.' },
   elf: { name: 'Эльф', bonus: { dex: 2, int: 1 }, speed: 30, dark: true, skills: ['perception'], traits: ['Тёмное зрение', 'Наследие фей: преимущество против очарования, сон не властен', 'Острые чувства: владение Внимательностью', 'Транс: долгий отдых за 4 часа'],
     blurb: 'Последние из Древних Рощ, вырубленных под осадные машины. Живут долго — и помнят всё, что люди предпочли забыть.' },
   dwarf: { name: 'Дварф', bonus: { con: 2, wis: 1 }, speed: 25, dark: true, hpPerLevel: 1, resist: ['яд'], traits: ['Тёмное зрение', 'Дварфская стойкость: преимущество против яда, сопротивление яду', 'Крепость холмов: +1 хит за уровень'],
-    blurb: 'Горные кланы закрыли ворота, когда пришёл мор. Те, кто остался снаружи, — изгнанники, наёмники и должники.' },
+    blurb: 'Горные кланы замуровали ворота, когда в глубинах проснулось то, что они раскопали. Те, кто остался снаружи, — изгнанники, наёмники и должники.' },
   halfling: { name: 'Полурослик', bonus: { dex: 2, cha: 1 }, speed: 25, lucky: true, traits: ['Везучий: выпавшая 1 на d20 перебрасывается', 'Храбрый: преимущество против испуга', 'Проворство: проходит мимо больших существ'],
     blurb: 'Малый народ хуторов и мельниц. Их деревни горели первыми — их смех звучит последним.' },
   halforc: { name: 'Полуорк', bonus: { str: 2, con: 1 }, speed: 30, dark: true, skills: ['intimidation'], relentless: true, savage: true, traits: ['Тёмное зрение', 'Угрожающий вид: владение Запугиванием', 'Непоколебимая стойкость: раз за долгий отдых при 0 хитов остаётся с 1', 'Свирепые атаки: на крите +1 кость урона оружия'],
     blurb: 'Дети войны, которых не хотела ни одна из сторон. Наёмные роты платят им вдвое — и хоронят отдельно.' },
   tiefling: { name: 'Тифлинг', bonus: { int: 1, cha: 2 }, speed: 30, dark: true, resist: ['огонь'], traits: ['Тёмное зрение', 'Адское сопротивление: сопротивление огню', 'Дьявольское наследие: заклинание «Чудотворство»; с 3 уровня «Адское возмездие» раз в день'],
-    blurb: 'Рога, хвост и глаза цвета углей. Церковь называет их «отмеченными» и винит во всём, включая мор.' }
+    blurb: 'Рога, хвост и глаза цвета углей. Церковь называет их «отмеченными» и винит во всём — в неурожае, падеже и пропавших детях.' }
 };
 
 G.R.CLASSES = {
@@ -85,17 +85,17 @@ G.R.KNOWN = { full: { 1: 4, 2: 5, 3: 6, 4: 7, 5: 9 }, half: { 1: 0, 2: 2, 3: 3, 
 G.R.BACKGROUNDS = {
   acolyte: { name: 'Послушник', skills: ['insight', 'religion'], gold: 15, gear: ['holy_symbol', 'prayer_book', 'incense'], feature: 'Приют верующих: в храмах Скованного Солнца тебя накормят и выслушают — пока не узнают, что ты видел.' },
   deserter: { name: 'Дезертир', skills: ['athletics', 'intimidation'], gold: 10, gear: ['war_token', 'dice_set'], feature: 'Армейское братство: солдаты и наёмники узнают в тебе своего. Кое-кто — и как беглеца с виселичным приговором.' },
-  leech: { name: 'Ученик чумного лекаря', skills: ['medicine', 'nature'], gold: 10, gear: ['herb_mask', 'healers_kit', 'herbs'], feature: 'Клювастая маска: в карантинных кварталах тебя пропускают — и сторонятся.' },
+  leech: { name: 'Ученик лекаря-клювоноса', skills: ['medicine', 'nature'], gold: 10, gear: ['herb_mask', 'healers_kit', 'herbs'], feature: 'Клювастая маска: в карантинных кварталах тебя пропускают — и сторонятся.' },
   convict: { name: 'Беглый каторжник', skills: ['stealth', 'deception'], gold: 5, gear: ['crowbar', 'dark_cloak'], feature: 'Каторжные связи: в любой дыре найдётся тот, кто сидел с тобой на одной цепи.' },
   puppeteer: { name: 'Бродячий кукольник', skills: ['performance', 'sleight'], gold: 12, gear: ['puppet', 'disguise_kit'], feature: 'Ярмарочная слава: в сёлах тебя помнят по представлениям; люди говорят с тобой охотнее, чем с чужаками.' },
   scribe: { name: 'Изгнанный книжник', skills: ['history', 'arcana'], gold: 10, gear: ['ink_quill', 'letter_seal'], feature: 'Читатель запретного: ты знаешь, где в архивах прячут то, что Церковь пометила «сжечь».' },
   gravedigger: { name: 'Могильщик', skills: ['religion', 'perception'], gold: 8, gear: ['shovel', 'lantern'], feature: 'Друг мёртвых: могильщики, звонари и висельники рассказывают тебе то, о чём молчат живые.' },
   // v0.6.1.2
   smuggler: { name: 'Речной контрабандист', skills: ['athletics', 'deception'], gold: 14, gear: ['rope', 'smuggler_token'], feature: 'Тайные причалы: на любой реке ты знаешь, кому шепнуть, чтобы груз или человек переправился без досмотра — за долю.' },
-  noble: { name: 'Опальный дворянин', skills: ['history', 'persuasion'], gold: 25, gear: ['signet_ring', 'fine_clothes'], feature: 'Остатки имени: мелкие чиновники и стража ещё кланяются гербу на твоём перстне, а старые враги рода ищут этот перстень.' },
+  noble: { name: 'Лишённый наследства', skills: ['history', 'persuasion'], gold: 25, gear: ['signet_ring', 'fine_clothes'], feature: 'Остатки имени: мелкие чиновники и стража ещё кланяются гербу на твоём перстне, а старые враги рода ищут этот перстень.' },
   hunter: { name: 'Лесной охотник', skills: ['survival', 'animal'], gold: 10, gear: ['hunting_trap', 'rations'], feature: 'Лесная тропа: ты находишь дичь, воду и ночлег там, где другие голодают, и читаешь следы — звериные и не только.' },
   informer: { name: 'Бывший осведомитель Инквизиции', skills: ['investigation', 'insight'], gold: 12, gear: ['informer_badge', 'ink_quill'], feature: 'Списки доносов: ты помнишь пароли и тайные дома Инквизиции; старые кураторы могут помочь — или вспомнить о твоём побеге.' },
-  urchin: { name: 'Чумной сирота', skills: ['stealth', 'sleight'], gold: 4, gear: ['plague_map', 'torch'], feature: 'Дети улиц: беспризорники и нищие делятся с тобой слухами, прячут тебя и водят крышами и подвалами.' }
+  urchin: { name: 'Уличный сирота', skills: ['stealth', 'sleight'], gold: 4, gear: ['plague_map', 'torch'], feature: 'Дети улиц: беспризорники и нищие делятся с тобой слухами, прячут тебя и водят крышами и подвалами.' }
 };
 
 // ---------- items ----------
@@ -132,7 +132,7 @@ G.R.ITEMS = {
   healing_potion: { name: 'Зелье лечения', kind: 'potion', heal: '2d4+2', cost: 50 },
   greater_healing: { name: 'Большое зелье лечения', kind: 'potion', heal: '4d4+4', cost: 150, rarity: 'uncommon' },
   antitoxin: { name: 'Противоядие', kind: 'potion', cures: 'poisoned', cost: 50 },
-  ash_balm: { name: 'Пепельный бальзам', kind: 'potion', cures: 'plague', heal: '1d4', cost: 80 },
+  ash_balm: { name: 'Полынный бальзам', kind: 'potion', cures: 'plague', heal: '1d4', cost: 80 },
   holy_water: { name: 'Святая вода', kind: 'throw', dmg: '2d6', type: 'излучение', vsUndead: true, cost: 25 },
   alch_fire: { name: 'Алхимический огонь', kind: 'throw', dmg: '2d4', type: 'огонь', cost: 50 },
   bolts: { name: 'Арбалетные болты (20)', kind: 'ammo', cost: 1 },
@@ -146,7 +146,7 @@ G.R.ITEMS = {
   spellbook: { name: 'Книга заклинаний', kind: 'gear', cost: 50 },
   holy_symbol: { name: 'Символ Скованного Солнца', kind: 'gear', cost: 5 },
   prayer_book: { name: 'Молитвенник', kind: 'gear', cost: 25 },
-  incense: { name: 'Ладан (5 палочек)', kind: 'gear', cost: 1 },
+  incense: { name: 'Благовония (5 палочек)', kind: 'gear', cost: 1 },
   war_token: { name: 'Жетон роты с выцарапанным именем', kind: 'trinket', cost: 0 },
   dice_set: { name: 'Костяные кости', kind: 'trinket', cost: 0 },
   herb_mask: { name: 'Клювастая маска с травами', kind: 'gear', note: 'преимущество на спасброски от болезни', cost: 5 },
@@ -157,7 +157,7 @@ G.R.ITEMS = {
   puppet: { name: 'Кукла-скоморох', kind: 'trinket', cost: 0 },
   disguise_kit: { name: 'Набор для грима', kind: 'gear', cost: 25 },
   ink_quill: { name: 'Чернила и перо', kind: 'gear', cost: 10 },
-  letter_seal: { name: 'Печать опального аббатства', kind: 'trinket', cost: 0 },
+  letter_seal: { name: 'Печать отлучённого аббатства', kind: 'trinket', cost: 0 },
   shovel: { name: 'Лопата', kind: 'gear', cost: 2 },
   lantern: { name: 'Фонарь', kind: 'gear', cost: 5 },
   rope: { name: 'Пеньковая верёвка (50 футов)', kind: 'gear', cost: 1 },
@@ -165,7 +165,7 @@ G.R.ITEMS = {
   rations: { name: 'Сухой паёк (день)', kind: 'gear', cost: 1 },
   // v0.6.1.2: gear of the new backgrounds (keepsakes are worth nothing to traders, like the older ones)
   smuggler_token: { name: 'Подпиленная бляха Соляной гильдии', kind: 'trinket', cost: 0 },
-  signet_ring: { name: 'Перстень с гербом опального рода', kind: 'trinket', cost: 0 },
+  signet_ring: { name: 'Перстень с родовым гербом', kind: 'trinket', cost: 0 },
   fine_clothes: { name: 'Поношенный дворянский камзол', kind: 'gear', cost: 2 },
   hunting_trap: { name: 'Охотничий капкан', kind: 'gear', cost: 3 },
   informer_badge: { name: 'Медный знак осведомителя', kind: 'trinket', cost: 0 },
@@ -212,7 +212,7 @@ G.R.SPELLS = {
 // ---------- bestiary (SRD stat blocks, original names) ----------
 // atk: [name, toHit, dmg, type, extra]; n = attacks per turn; morale: hp fraction at which it may flee (0 = never); talk: can be talked down
 G.R.MONSTERS = {
-  zombie: { name: 'Чумной мертвец', ac: 8, hp: '3d8+9', atk: [['удар гнилыми руками', 3, '1d6+1', 'дробящий']], n: 1, xp: 50, cr: 0.25, undead: true, fort: true, dex: -2, morale: 0, talk: false, look: 'zombie' },
+  zombie: { name: 'Ходячий мертвец', ac: 8, hp: '3d8+9', atk: [['удар гнилыми руками', 3, '1d6+1', 'дробящий']], n: 1, xp: 50, cr: 0.25, undead: true, fort: true, dex: -2, morale: 0, talk: false, look: 'zombie' },
   ghoul: { name: 'Трупоед', ac: 12, hp: '5d8', atk: [['когти', 4, '2d4+2', 'рубящий', 'paralyze10']], n: 1, xp: 200, cr: 1, undead: true, dex: 2, morale: 0, talk: false, look: 'ghoul' },
   skeleton: { name: 'Костяной ратник', ac: 13, hp: '2d8+4', atk: [['ржавый меч', 4, '1d6+2', 'колющий']], n: 1, xp: 50, cr: 0.25, undead: true, dex: 2, vuln: ['дробящий'], morale: 0, talk: false, look: 'skeleton' },
   cultist: { name: 'Сектант Тихой Матери', ac: 12, hp: '2d8', atk: [['серп', 3, '1d6+1', 'рубящий']], n: 1, xp: 25, cr: 0.125, dex: 1, morale: 0.4, talk: true, look: 'cultist' },
@@ -222,9 +222,9 @@ G.R.MONSTERS = {
   thug: { name: 'Громила', ac: 11, hp: '5d8+10', atk: [['дубина', 4, '1d6+2', 'дробящий']], n: 2, xp: 100, cr: 0.5, dex: 0, morale: 0.4, talk: true, look: 'thug' },
   guard: { name: 'Карантинный стражник', ac: 16, hp: '2d8+2', atk: [['алебарда', 3, '1d10+1', 'рубящий']], n: 1, xp: 25, cr: 0.125, dex: 1, morale: 0.5, talk: true, look: 'guard' },
   veteran: { name: 'Пёс Вдовы, ветеран', ac: 17, hp: '9d8+18', atk: [['двуручник', 5, '2d6+3', 'рубящий']], n: 2, xp: 700, cr: 3, dex: 1, morale: 0.3, talk: true, look: 'veteran' },
-  wolf: { name: 'Пепельный волк', ac: 13, hp: '2d8+2', atk: [['укус', 4, '2d4+2', 'колющий', 'prone']], n: 1, xp: 50, cr: 0.25, dex: 2, morale: 0.3, talk: false, beast: true, look: 'wolf' },
+  wolf: { name: 'Серый волк', ac: 13, hp: '2d8+2', atk: [['укус', 4, '2d4+2', 'колющий', 'prone']], n: 1, xp: 50, cr: 0.25, dex: 2, morale: 0.3, talk: false, beast: true, look: 'wolf' },
   dire_wolf: { name: 'Курганный волкодлак', ac: 14, hp: '5d10+10', atk: [['укус', 5, '2d6+3', 'колющий', 'prone']], n: 1, xp: 200, cr: 1, dex: 2, morale: 0.25, talk: false, beast: true, look: 'wolf' },
-  rat: { name: 'Чумная крыса', ac: 12, hp: '2d6', atk: [['укус', 4, '1d4+2', 'колющий', 'disease']], n: 1, xp: 25, cr: 0.125, dex: 2, morale: 0.3, talk: false, beast: true, look: 'rat' },
+  rat: { name: 'Трупная крыса', ac: 12, hp: '2d6', atk: [['укус', 4, '1d4+2', 'колющий', 'disease']], n: 1, xp: 25, cr: 0.125, dex: 2, morale: 0.3, talk: false, beast: true, look: 'rat' },
   rat_swarm: { name: 'Крысиный вал', ac: 10, hp: '7d8-7', atk: [['сотни зубов', 2, '2d6', 'колющий', 'disease']], n: 1, xp: 50, cr: 0.25, dex: 0, morale: 0, talk: false, beast: true, look: 'rats' },
   wight: { name: 'Курганный князь', ac: 14, hp: '6d8+18', atk: [['древний меч', 4, '1d8+2', 'рубящий'], ['вытягивание жизни', 4, '1d6+2', 'некротика']], n: 2, xp: 700, cr: 3, undead: true, dex: 2, morale: 0, talk: true, look: 'wight' },
   shadow: { name: 'Тень утопленника', ac: 12, hp: '3d8+3', atk: [['касание', 4, '2d6+2', 'некротика']], n: 1, xp: 100, cr: 0.5, undead: true, dex: 2, morale: 0, talk: false, look: 'shadow' },
@@ -235,7 +235,7 @@ G.R.MONSTERS = {
   ogre: { name: 'Мясник с бойни', ac: 11, hp: '7d10+21', atk: [['мясницкий крюк', 6, '2d8+4', 'дробящий']], n: 1, xp: 450, cr: 2, dex: -1, morale: 0.3, talk: true, look: 'ogre' },
   plague_knight: { name: 'Рыцарь Гнилого Креста', ac: 18, hp: '8d8+24', atk: [['моргенштерн', 5, '1d8+3', 'дробящий'], ['моргенштерн', 5, '1d8+3', 'дробящий']], n: 2, xp: 700, cr: 3, dex: 0, morale: 0.2, talk: true, look: 'knight' },
   boss_silvestr: { name: 'Архидьякон Сильвестр, Святой Гнили', ac: 15, hp: '14d8+42', atk: [['посох-крест', 7, '2d8+4', 'дробящий'], ['гнилое касание', 7, '2d6', 'некротика', 'disease']], n: 2, xp: 1800, cr: 5, dex: 1, morale: 0, talk: true, boss: true,
-    breath: { name: 'Дыхание мора', save: 'con', dc: 14, dmg: '6d6', type: 'яд' }, summon: 'zombie', look: 'boss' },
+    breath: { name: 'Дыхание хвори', save: 'con', dc: 14, dmg: '6d6', type: 'яд' }, summon: 'zombie', look: 'boss' },
   boss_vedana: { name: 'Мать Ведана, Голос Тишины', ac: 13, hp: '12d8+24', atk: [['серп жатвы', 6, '2d6+3', 'рубящий'], ['колыбельная', 0, '3d8', 'психическая', 'save:wis:14']], n: 2, xp: 1100, cr: 4, dex: 2, morale: 0, talk: true, boss: true, summon: 'cultist', look: 'fanatic' }
 };
-G.R.CONDITIONS = { poisoned: 'Отравлен', prone: 'Сбит с ног', paralyzed: 'Парализован', frightened: 'Испуган', plague: 'Пепельная сыпь', blinded: 'Ослеплён', exhausted: 'Истощение', charmed: 'Очарован', restrained: 'Опутан', asleep: 'Спит', stunned: 'Ошеломлён', bleeding: 'Кровотечение' };
+G.R.CONDITIONS = { poisoned: 'Отравлен', prone: 'Сбит с ног', paralyzed: 'Парализован', frightened: 'Испуган', plague: 'Могильная хворь', blinded: 'Ослеплён', exhausted: 'Истощение', charmed: 'Очарован', restrained: 'Опутан', asleep: 'Спит', stunned: 'Ошеломлён', bleeding: 'Кровотечение' };

@@ -189,6 +189,79 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.14 — plain dark fantasy without the ash; the kingdom and eight lands (versionCode 51)
+Request: change the overall style a little: drop «опальный», «пепельный» and the like, make it plain dark fantasy at every level of
+the game, in every detail; and work out the kingdom itself: regions and so on, carefully.
+Style (every module that holds player-facing or master-facing text):
+- The plague line is now «Могильная хворь» (grey spots, the dead do not stay down). The plain word «мор» stays inside the Velgrad
+  texts, along with «Чумной двор», «Чумные лекари», «Часы мора» and «Чаша Первого Мора». The inquisition is «Орден Багряного Креста».
+- The urchin is «Тиша Воробей», who sells «святые» charms of bird bones. The fire sect is «Неугасимые» (Отец Даромир, the rank
+  «Искра», the gift «Огненная печать», «Огненный бес», «Кровавый жрец Неугасимых»), and «Исчадие Бездны» replaces «Исчадие Пепла».
+- Items:
+  - «Полынный бальзам» and «Благовония (5 палочек)»;
+  - «Мощевик Сестры Ирмы» and «Меч Последней Присяги (+2)»;
+  - «Печать отлучённого аббатства» and «Перстень с родовым гербом»;
+  - «Клювастая маска» and «Письмо с печатью Багряного Креста».
+- Beasts and the dead: «Ходячий мертвец», «Серый волк», «Трупная крыса», «Древний огненный змей» (breath «Пламя змея»),
+  «Безликий лич». The condition is «Могильная хворь».
+- Backgrounds: «Лишённый наследства / Лишённая наследства», «Уличная сирота», «Ученик лекаря-клювоноса», «Переживший хворь».
+- Subclass names were reworked and their ids kept (e.g. «Домен Костра», «Клятва Чистоты», «Лекарь-отравитель», «Школа Анатомов»).
+  Class blurbs, combat logs and buttons, the skills and resources (Воронье перерождение, Ядовитая склянка, Суд чистоты) follow.
+- The world:
+  - the opening rain is «холодный и тяжёлый»; the boy has charms of bird bones;
+  - Aurel was never touched by the war, but its gate is doubled;
+  - prince Ярослав vanished hunting in Кривой бор half a year ago (he did not die of the plague);
+  - the non-plague place hooks were rewritten: Чёрная зима, drowned men with sewn mouths, the bridge toll, the barrow curse;
+  - the travel events.
+- Prompts: «мрачное тёмное фэнтези: сталь, кровь, старые проклятия, вера»; tag examples «Волчий клык» and «Клинок Воронова поля».
+- The codex rules, the mock master («Кровь у ворот»), the editor presets and placeholders, the settings sample, the magic forge
+  placeholders («Чёрный шип», «Волчья кровь») were all reworked.
+- Recognisers that read the player's or the master's free text still know the old words: the colour «пепельный» on gear, the
+  generic words, the sect «кольцо пепла», the order «пепельный крест», and the quest-line title «Пепельный мор».
+Kingdom data (`src/a4zzz_mapz_kingdom.js`, `G.KD`):
+- `KD.REALM`: Королевство Вельмарка, 412 от Коронации; arms, motto, the dynasty; king Казимир IV (67); the heir prince Ярослав
+  (24, publicly «ill»; the truth is for the master only).
+- The council and court, all adults with ages: Ирена Валь, маршал Мстислав Тяжелорукий, барон Ростислав Сторож, казначей Гордей
+  Мена, Примас Феофан, камергер Владислав Ворон, мэтр Лукиан.
+- History from before the Coronation to 412: Огненная ночь 109, Чёрная зима 212, the court moved to Аурель 288, «Соляная грамота»
+  312, the Подгорные врата sealed 382, the War of Two Banners 401–402, the Княжий курган opened 411.
+- Seven laws, the coin, the faith, the estates, four neighbours: Дравения under Ольгерд Железный, Вольные города Поморья, the
+  mountain clans, the northern forests.
+- `KD.PROV`, eight lands. Each has a seat, arms, motto, a lord (adult, with house and character), its stance to the crown, history,
+  land, folk and customs, trade, local law, faith, today's troubles, dangers, rumours, notable holdings, the boundary sign, and a
+  secret for the master only:
+  - Королевский домен (the king);
+  - Соляные горы (наместник Ждан Полозов, 56; seat Сольвыч; Скит);
+  - Злотоградская земля (the throne is empty);
+  - Вельградская марка (маркграф Вышеслав, 58; castle Крутояр);
+  - Приречье (граф Яромир Белозёр, 44);
+  - Марь (no lord: the abbey of Святая Ирма);
+  - Кривой бор (воевода Борислав Лютый, 61);
+  - Пустошь Двух Знамён (атаман Богдан Чёрный, 45).
+- The map's provinces are these eight. Сольвыч and the Скит move to the mountains, Злотоград to its own land.
+Kingdom at play (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_kingdom.js`; state `st.kd = {prov, seen, cross}`, `st.kdv`):
+- Crossing into another land, by the map or after any move the next turn notices, writes «Граница: из края … в край …» to the
+  journal, puts the land's boundary sign in the log and adds a chip «⚑ край: …». The master hears of it for a turn.
+- The master's context gains «КОРОЛЕВСТВО:» (the realm, the king, the heir and the truth about him) and «КРАЙ:». The «КРАЙ:» block
+  holds the lord, the stance, law, customs, trade, faith, troubles and dangers, holdings, rumours and the secret, marked as for the
+  master only.
+- A court holding the land's seat makes the hero its lord: the codex says «Это твой край», and the master is told.
+- SYSTEM lists the eight lands and their lords. The backup prompt gets a one-line «КРАЙ:» only where it fits without pushing out
+  recent turns or the turn-in.
+- Codex: a new section «♛ Королевство» after the factions holds the realm, court, history, law and coin, faith and estates,
+  neighbours and the eight lands («ты здесь», «твоя земля»). No secret is ever shown. A place's article links to its land.
+- Map: each land's name carries a small shield in its colour, placed by hand between places. A tap opens the land in the codex.
+  The place sheet has «Край» (land, stance, lord or «ты», law) with «♛ О крае», and a route says «Через края: A → B».
+- «Земли» in «Власть и двор»: each land of the court names its land of the kingdom and its lord; the seat says «столица края — ты
+  его владетель».
+- Old saves are renamed once on load:
+  - quest titles, items, notes, summaries, NPC names in the state, in every grammatical case (Пепельный мор → Могильная хворь,
+    Тиша-пепельник → Тиша Воробей, Кольцо Пепла → Неугасимые, …);
+  - the hero's own name and nickname, the story history and the log are untouched;
+  - one log line «📜 Мир обновлён…»; the master gets the list of renames for three turns.
+Tests: `tests/v0914.test.cjs` (159), `tests/v0914.browser.mjs` (24). Tests that used the old names were updated
+(romance, v0612b, v062c, v062d, v063, v064, v065, v066, v053_browser, v069_browser, v095, v099, and the v062d/v095 browser tests).
+
 ## v0.9.13 — the lands grow; the look of the hero's gear (versionCode 50)
 Request: change the look of armour and customise it; more customisation overall; develop and improve the court's lands, rebuild ruins,
 raise controlled hamlets and villages up to cities.
