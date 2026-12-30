@@ -1,0 +1,2 @@
+// Все проверки разом: независимые наборы идут параллельно.
+import { spawn } from 'child_process'; const F = ['world.test.mjs', 'game.test.mjs', 'content.test.mjs', 'heist.test.mjs']; const r = await Promise.all(F.map(f => new Promise(ok => { const c = spawn(process.execPath, [new URL(f, import.meta.url).pathname], { stdio: 'inherit' }); c.on('exit', ok); }))); process.exitCode = r.some(Boolean) ? 1 : 0;

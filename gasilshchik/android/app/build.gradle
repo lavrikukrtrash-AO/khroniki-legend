@@ -1,0 +1,38 @@
+plugins { id 'com.android.application' }
+
+// Свой ключ для выпуска: GAS_KEYSTORE, GAS_STORE_PASS, GAS_KEY_ALIAS, GAS_KEY_PASS в окружении.
+// Без них сборка подписывается отладочным ключом этой машины: ставится, но поверх неё не обновить сборкой с другой.
+def ks = System.getenv('GAS_KEYSTORE')
+
+android {
+    namespace 'ua.lavrik.gasilshchik'
+    compileSdk 34
+    defaultConfig {
+        applicationId "ua.lavrik.gasilshchik"
+        minSdk 26
+        targetSdk 34
+        versionCode 1
+        versionName "0.1.0"
+    }
+    signingConfigs {
+        if (ks) { own { storeFile file(ks); storePassword System.getenv('GAS_STORE_PASS'); keyAlias System.getenv('GAS_KEY_ALIAS'); keyPassword System.getenv('GAS_KEY_PASS') } }
+    }
+    buildTypes {
+        release { minifyEnabled false; signingConfig ks ? signingConfigs.own : signingConfigs.debug }
+    }
+    compileOptions { sourceCompatibility JavaVersion.VERSION_17; targetCompatibility JavaVersion.VERSION_17 }
+    lint { checkReleaseBuilds false }
+}
+
+// страница игры из ../dist, с пометкой приложения и отступами под вырез экрана
+tasks.register('copyGame') {
+    def src = file('../../dist/index.html'), dst = file('src/main/assets/index.html')
+    inputs.file(src); outputs.file(dst)
+    doLast {
+        def h = src.getText('UTF-8')
+        if (!h.contains('user-scalable=no"')) throw new GradleException('В странице нет viewport')
+        h = h.replaceFirst('user-scalable=no"', 'user-scalable=no,viewport-fit=cover"').replaceFirst('<body>', '<body><script>window.GAS_APP=1</script>')
+        dst.parentFile.mkdirs(); dst.write(h, 'UTF-8')
+    }
+}
+preBuild.dependsOn copyGame

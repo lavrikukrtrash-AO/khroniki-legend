@@ -1,0 +1,8 @@
+// Сборка одной страницы: dist/index.html (игра целиком, без внешних файлов)
+import { build } from 'esbuild'; import { readFileSync, writeFileSync, mkdirSync, existsSync } from 'fs';
+const R = new URL('../', import.meta.url), p = f => new URL(f, R), b64 = f => readFileSync(p(f)).toString('base64'); const dbg = process.argv.includes('--debug');
+const r = await build({ entryPoints: [p('src/game/main.js').pathname], bundle: true, format: 'iife', minify: !dbg, write: false, target: ['chrome90', 'safari15'], charset: 'utf8', define: { DEBUG: dbg ? 'true' : 'false' }, legalComments: 'none' }); const js = r.outputFiles[0].text.replace(/<\/script/g, '<\\/script');
+const fonts = [['G', '../fonts/title.woff', 700, 'normal'], ['B', '../fonts/body.woff', 400, 'normal'], ['B', '../fonts/bodyb.woff', 700, 'normal'], ['B', '../fonts/bodyi.woff', 400, 'italic']].map(([f, u, w, s]) => `@font-face{font-family:'${f}';src:url(data:font/woff;base64,${b64(u)}) format('woff');font-weight:${w};font-style:${s};font-display:block}`).join('\n');
+const voice = existsSync(p('assets/voice.json')) ? readFileSync(p('assets/voice.json'), 'utf8') : '{}';
+const html = readFileSync(p('src/index.html'), 'utf8').replace('/*FONTS*/', () => fonts).replace('<!--DATA-->', () => `<script id="lvl" type="text/plain">${b64('assets/mission1.bin')}</script>\n<script id="voice" type="application/json">${voice}</script>`).replace('/*JS*/', () => js);
+mkdirSync(p('dist/'), { recursive: true }); writeFileSync(p('dist/index.html'), html); console.log('dist/index.html', (html.length / 1e6).toFixed(2), 'MB, js', (js.length / 1e3 | 0) + 'k');
