@@ -1,0 +1,8 @@
+// рендер дорожки в OfflineAudioContext: node aud.cjs 0-7
+const {chromium}=require('playwright');(async()=>{const b=await chromium.launch();const p=await b.newPage();p.on('pageerror',e=>console.log('ERR',e.message));
+await p.goto('file://'+require('path').resolve(__dirname,'../index.html'));await p.waitForFunction('window.READY===true');
+for(const i of process.argv[2].split(',').map(Number)){const r=await p.evaluate(async i=>{const tr=TRACKS[i],s16=60/tr.bpm/4,N=16*10,len=N*s16+1.5,x=new OfflineAudioContext(2,Math.ceil(len*22050),22050),s=new Synth(x);for(let k=0;k<N;k++)s.step(tr,k,.05+k*s16);const b=await x.startRendering(),d=b.getChannelData(0);let pk=0,sum=0,bad=0;for(const v of d){pk=Math.max(pk,Math.abs(v));sum+=v*v;if(!isFinite(v))bad++}
+ const seg=[];const n=Math.floor(d.length/8);for(let q=0;q<8;q++){let z=0;for(let j=q*n;j<(q+1)*n;j++)z+=d[j]*d[j];seg.push(Math.sqrt(z/n).toFixed(3))}
+ return `${tr.n}: ${len.toFixed(0)} c, пик ${pk.toFixed(2)}, rms ${Math.sqrt(sum/d.length).toFixed(3)}, битых ${bad}, по частям ${seg.join(' ')}`},i);console.log(r)}
+if(process.argv[3])console.log(await p.evaluate(async()=>{const x=new OfflineAudioContext(1,22050*4,22050),s=new Synth(x);const L=['tick','ok','back','no','talk','pour','dash','ice','shake','stir','blend','muddle','glass','serve','fizz','perfect','good','bad','coin','heart','level','door','sink','crowd','hic','water'];for(const n of L)s.fx(n,{ml:30,f:400});const b=await x.startRendering();let pk=0;for(const v of b.getChannelData(0))pk=Math.max(pk,Math.abs(v));return 'эффекты: '+L.length+', пик всех сразу '+pk.toFixed(2)}));
+await b.close()})();
