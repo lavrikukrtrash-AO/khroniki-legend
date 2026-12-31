@@ -3,7 +3,7 @@
 let T = 0, calm = false, hits = [], hclip = null, hintId = null, post = [];
 const G = { mode: 'load', ov: [], t: 0 };
 const ptr = { x: -9, y: -9, dn: false, id: null, over: null, sy: 0, moved: 0, sc: null, touch: false, foc: null };
-const SET = { m: .6, s: .7, spd: 1, auto: false, calm: false, crt: true, help: true };
+const SET = { m: .6, s: .7, spd: 1, auto: false, calm: false, crt: true, help: 2 };
 const META = { ends: {}, free: 0, love: false, runs: 0 };
 const store = { get(k) { try { return JSON.parse(localStorage.getItem('nol-promille.' + k)); } catch (e) { return null; } }, set(k, v) { try { localStorage.setItem('nol-promille.' + k, JSON.stringify(v)); } catch (e) {} }, del(k) { try { localStorage.removeItem('nol-promille.' + k); } catch (e) {} } };
 const saveSet = () => { store.set('set', SET); Snd.vol = { m: SET.m, s: SET.s }; Snd.apply(); calm = SET.calm || RM; };
@@ -13,7 +13,7 @@ const sfx = (n, o) => Snd.fx(n, o);
 function zone(id, x, y, w, h, fn, o = {}) {
   if (hclip) { const [a, b, d, e] = hclip, x2 = Math.min(x + w, a + d), y2 = Math.min(y + h, b + e); x = Math.max(x, a); y = Math.max(y, b); w = x2 - x; h = y2 - y; if (w <= 0 || h <= 0) return false; }
   hits.push({ id, x, y, w, h, fn, ...o });
-  if (hintId === id) post.push(() => { const p = 1 + Math.round((Math.sin(T * 6) + 1) * 1); frame(x - p, y - p, w + 2 * p, h + 2 * p, UI.am); frame(x - p - 1, y - p - 1, w + 2 * p + 2, h + 2 * p + 2, UI.am); });
+  if (hintId === id) post.push(() => { const p = 1 + Math.round((Math.sin(T * 6) + 1) * 1); frame(x - p, y - p, w + 2 * p, h + 2 * p, UI.am); frame(x - p - 1, y - p - 1, w + 2 * p + 2, h + 2 * p + 2, UI.am); handAt(x, y, w, h); });
   if (ptr.foc === id) post.push(() => frame(x - 1, y - 1, w + 2, h + 2, UI.cy));
   return ptr.over === id && !o.off;
 }

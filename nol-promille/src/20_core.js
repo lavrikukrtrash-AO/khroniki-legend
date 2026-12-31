@@ -12,7 +12,7 @@ const HAIRC = [['Ночь', R6('0c0c1c 181a30 2a2e4a 434a6c 687498 a8b8d4')], ['
 const CLOTH = [['Слива', R6('160e22 281a36 40294c 5c4066 7c5c86 a88cb0')], ['Уголь', R6('0c0c14 1a1a26 2c2c3c 444658 666a80 9ca2b8')], ['Бирюза', R6('0a2230 10424e 187070 2ca890 6cdcae c8ffdc')], ['Янтарь', R6('3c1008 7c2410 b84818 e87c28 ffb04c ffdc90')], ['Вино', R6('24080f 4c1020 7c1c30 ac3044 d8606c f8a8a4')], ['Океан', R6('0c1430 182c58 285088 407cb4 70b0d8 b8e4f4')], ['Лес', R6('0c1c18 18382c 2c5c40 4c8858 80b878 c4e4a8')], ['Молоко', R6('3c3450 70688c a8a0bc d4cce0 f0ecf6 ffffff')], ['Роза', R6('3c1430 74285c b04488 e070b0 f8a4cc ffdcec')], ['Лимон', R6('4c3010 8c6014 c89820 ecc83c fce878 fffcd0')], ['Кирпич', R6('281014 50201c 803828 b05c3c d88c5c f4c494')], ['Мята', R6('14302c 285850 48887c 78b8a4 acdcc8 e4fcf0')]];
 const IRIS = [['Янтарь', R6('3c1808 8c4410 d88820 fcc850 fff4c0')], ['Бирюза', R6('0c2c34 14585c 209090 54d8c0 c8fff0')], ['Синий', R6('0c1440 1c3888 3070d0 70b4f8 dcf2ff')], ['Зелёный', R6('0c2414 1c5424 389434 80d060 e4ffc0')], ['Карий', R6('1c0c0c 44201c 7c4028 b87848 f0c898')], ['Серый', R6('1c1c30 444860 7c849c b4bccc f0f4fc')], ['Фиолет', R6('20103c 482478 7c44b8 b484ec ecd8ff')], ['Алый', R6('300810 701020 c02838 f87068 ffd8c8')]];
 const LIPS = [['Свои', '#c45c60'], ['Вишня', '#b01c3c'], ['Роза', '#e06c90'], ['Слива', '#702058'], ['Коралл', '#f06850'], ['Чёрный', '#281828']];
-const HAIR = [['tail', 'Хвост'], ['bob', 'Каре'], ['long', 'Длинные'], ['wavy', 'Волны'], ['pixie', 'Пикси'], ['slick', 'Зачёс'], ['messy', 'Вихры'], ['curly', 'Кудри'], ['braid', 'Коса'], ['buns', 'Пучки'], ['under', 'Андеркат'], ['buzz', 'Ёжик'], ['bald', 'Без волос']];
+const HAIR = [['tail', 'Хвост'], ['bob', 'Каре'], ['long', 'Длинные'], ['wavy', 'Волны'], ['pixie', 'Пикси'], ['slick', 'Зачёс'], ['messy', 'Вихры'], ['curly', 'Кудри'], ['braid', 'Коса'], ['buns', 'Пучки'], ['under', 'Андеркат'], ['buzz', 'Ёжик']];
 const FIT = [['vest', 'Жилет'], ['apron', 'Фартук'], ['jacket', 'Куртка'], ['turtle', 'Водолазка'], ['hoodie', 'Худи'], ['suit', 'Костюм'], ['haori', 'Хаори']];
 const LOOKS = ['Мягкое', 'Дерзкое', 'Открытое', 'Спокойное', 'Волевое', 'Тёплое'];
 const MARKS = [[null, 'Нет'], ['freckles', 'Веснушки'], ['mole', 'Родинка'], ['scar', 'Шрам'], ['plaster', 'Пластырь'], ['implant', 'Имплант'], ['tears', 'Слёзы-тату']];
@@ -25,7 +25,7 @@ const pick = (r, a) => a[Math.floor(r() * a.length)];
 function randomLook(r, sex) {
   const n = a => Math.floor(r() * a.length), hc = n(HAIRC);
   const look = sex ? Math.floor(r() * 3) : 3 + Math.floor(r() * 3);
-  return { name: pick(r, HERO_NAMES[sex]), sex, look, skin: Math.floor(r() * 5), hair: sex ? n(HAIR.slice(0, 11)) : pick(r, [1, 3, 4, 5, 6, 7, 10, 11, 12]), hc, tips: r() < .45 ? n(HAIRC) : hc, iris: n(IRIS), fit: n(FIT), c1: n(CLOTH), c2: n(CLOTH), lips: sex && r() < .5 ? n(LIPS) : 0, mark: r() < .4 ? n(MARKS) : 0, beard: !sex && r() < .5 ? n(BEARD) : 0, wear: r() < .4 ? n(WEAR) : 0, ear: r() < .5 ? n(EARS) : 0 };
+  return { name: pick(r, HERO_NAMES[sex]), sex, look, skin: Math.floor(r() * 5), hair: sex ? n(HAIR.slice(0, 11)) : pick(r, [1, 3, 4, 5, 6, 7, 10, 11]), hc, tips: r() < .45 ? n(HAIRC) : hc, iris: n(IRIS), fit: n(FIT), c1: n(CLOTH), c2: n(CLOTH), lips: sex && r() < .5 ? n(LIPS) : 0, mark: r() < .4 ? n(MARKS) : 0, beard: !sex && r() < .5 ? n(BEARD) : 0, wear: r() < .4 ? n(WEAR) : 0, ear: r() < .5 ? n(EARS) : 0 };
 }
 
 /* ---------- состояние ---------- */

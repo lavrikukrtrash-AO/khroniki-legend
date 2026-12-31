@@ -25,7 +25,7 @@ function handle(e) {
     case 'leave': St.cast.forEach(a => { if (!e.who || a.id === e.who) a.out = F ? -9 : T; }); if (F) St.cast = St.cast.filter(a => !a.out); St.shown = null; St.line = null; St.hold = F ? 0 : T + .6; return true;
     case 'say': { St.line = e; St.res = null; St.hold = 0; const a = St.cast.find(q => q.id === e.who && !q.out); if (a) a.ex = e.ex; if (e.who) St.last = e.who; return true; }
     case 'choice': St.res = null; St.hold = 0; return true;
-    case 'order': St.glass = newGlass(); St.lev = 0; St.tab = 4; St.pin = null; St.tech = null; St.res = null; St.hold = 0; St.shown = null; if (St.tut || S.f.easy) St.pin = wantRecipe(e.want); return true;
+    case 'order': St.glass = newGlass(); St.lev = 0; St.tab = 4; St.pin = null; St.clue = 0; St.tech = null; St.res = null; St.hold = 0; St.shown = null; if (St.tut || S.f.easy) St.pin = wantRecipe(e.want); return true;
     case 'served': St.shown = e.res.kind === 'cut' ? 'water' : St.glass || null; St.glass = null; St.res = e; St.tut = false; if (!F) { sfx(e.key === 'perfect' ? 'perfect' : e.key === 'bad' ? 'bad' : 'good'); if (e.res.tip) sfx('coin'); if (e.key === 'perfect') burst('star', port ? W / 2 : 202, 150, 10, UI.am); } St.hold = F ? 0 : T + 30; return true;
     case 'heart': if (!F) { sfx('heart'); burst('heart', port ? W / 2 : 202, 120, e.big ? 26 : 10, UI.hi); if (e.big) toast(nameOf(e.who) + ': теперь вы вместе', 'heart'); } return false;
     case 'level': if (!F) levelToast(e.who, e.d); return false;
@@ -136,6 +136,7 @@ function startTech(k) {
   const g = St.glass; if (St.tech) return; if (!volOf(g)) { sfx('no'); toast('Пока нечего смешивать', 'drop'); return; }
   snap(); const fz = Object.keys(g.mix).some(i => isF(i, 'fizz')) && k !== 'stir'; St.tech = { k, t: T, fz, sn: 0 };
 }
+const inZone = () => { const q = St.tech; if (!q || SET.auto) return false; const d = TECH[q.k], p = (T - q.t) / d.d; return p >= d.z[0] && p <= d.z[1]; };
 function stopTech() {
   const q = St.tech, d = TECH[q.k], p = (T - q.t) / d.d, g = St.glass; if (T - q.t < .15) return; const w = S.buy.coffee ? .05 : 0; St.tech = null; g.meth = q.k; g.post = {};
   if (SET.auto) { g.q = 1; g.early = 0; } else { const [a, b] = d.z; g.q = p >= a - w && p <= b + w ? 1 : p >= a - .16 - w && p <= b + .12 + w ? .6 : .3; g.early = p < a; }
@@ -148,19 +149,9 @@ function serve(water) {
 /* описание заказа лежит в разобранном сценарии: нужны допустимые замены */
 function findOrder(ev) { if (St.sect.k !== 'night') return null; let f = null; const go = ns => ns && ns.forEach(n => { if (n.t === 'order') { if (n.want === ev.want && txt(n.ticket) === ev.ticket) f = n; Object.values(n.sec).forEach(go); } else if (n.t === 'if') { go(n.a); go(n.b); } else if (n.t === 'choice') n.opts.forEach(o => go(o.body)); }); go(compile(NIGHTS[St.sect.n].text)); return f; }
 
-/* Помощник: следующий шаг по закреплённому рецепту */
-function nextStep(R, g) {
-  if (g.g !== R.g) return St.tab === 4 ? ['gl.' + R.g, `Бокал: ${GLASS[R.g][0].toLowerCase()}`] : ['tab4', 'Откройте вкладку «Бокал»'];
-  for (const k in g.mix) if (!(k in R.r) && !(R.opt && k in R.opt)) return ['undo', `Лишнее: ${ING[k][0].toLowerCase()}. Отмените`]; else if (g.mix[k] > (R.r[k] || (R.opt || {})[k] || 0)) return ['undo', `Перелили: ${ING[k][0].toLowerCase()}. Отмените`];
-  if (!!g.ice !== !!R.ice) return ['ice', R.ice ? 'Положите лёд' : 'Лёд здесь не нужен'];
-  const put = ks => { for (const k of ks) { const need = R.r[k] - (g.mix[k] || 0); if (need <= 0) continue; if (St.tab !== ING[k][2]) return ['tab' + ING[k][2], `${ING[k][0]}: вкладка «${TNAMES[ING[k][2]]}»`]; if (!isF(k, 'dash') && !isF(k, 'leaf')) { let j = 0; JIG.forEach((v, i) => { if (v <= need) j = i; }); if (St.jig !== j) return ['jig' + j, `Мера: ${JIG[j]} мл`]; } return ['ing.' + k, `${ING[k][0]}: ещё ${unit(k, need)}`]; } return null; };
-  const top = R.top || [], a = put(Object.keys(R.r).filter(k => !top.includes(k))); if (a) return a;
-  if (R.mud && !g.mud) return ['mud', 'Прижмите мяту мадлером']; if (g.meth !== R.m) return R.m === 'build' ? ['undo', 'Этот не взбалтывают. Отмените'] : ['t.' + R.m, `Техника: ${METH[R.m].toLowerCase()}`];
-  const b = put(top); if (b) return b; if (!R.d.includes(g.d)) return St.tab === 5 ? ['d.' + R.d[0], GARN[R.d[0]]] : ['tab5', 'Украшение: вкладка «Декор»']; return ['serve', 'Готово. Подавайте!'];
-}
 function mixPanel(X, Y, w, h) {
   const g = St.glass, e = St.ev, ex = Math.max(0, h - 360), jr = 15 + Math.min(10, ex * .09 | 0), gr = 52 + Math.min(16, ex * .13 | 0), bh = 24 + Math.min(10, ex * .1 | 0), sh = 32 + Math.min(12, ex * .1 | 0), wk = h - 51 - (jr + 3) - (jr + 1) - (gr * 2 + 5) - (bh + 3) - (sh + 8); rect(X, Y, w, h, '#150b28'); frame(X, Y, w, h, '#2a1850'); hintId = null;
-  let R = St.pin && REC[St.pin], ns = R && !St.tech && (SET.help || St.tut) ? nextStep(R, g) : null; if (ns) hintId = ns[0];
+  const R = pinned(), ns = R && !St.tech && helpOn() ? nextStep(R, g) : null; if (ns) hintId = ns.a; else if (St.tech && helpOn() && !SET.auto && inZone()) hintId = 'stop';
   /* билет */
   const bx = X + w - 48; panel(X + 5, Y + 5, w - 56, 42, { bg: '#f4e6c8', ln: '#b89868', in: '#e0c898' }); const ls = wrap('s', e.ticket, w - 70), lh = ls.length > 3 ? 9 : 12, fnt = ls.length > 3 ? 'x' : 's'; para(fnt, e.ticket, X + 12, Y + 5 + Math.max(2, (42 - Math.min(4, wrap(fnt, e.ticket, w - 70).length) * lh) / 2 | 0), w - 70, '#4c2434', { lh });
   btn('m.book', 'Книга', bx, Y + 5, 43, 20, () => openOv('book', { pick: 1 }), { f: 'x', ic: 'book' }); const lv = drLevel(S.cur) >= 2; btn('m.help', lv ? 'Воды' : S.buy.notes ? 'Тетрадь' : 'Гость', bx, Y + 27, 43, 20, () => lv ? serve(true) : openOv(S.buy.notes ? 'notes' : 'people', { id: S.cur }), { f: 'x', ic: lv ? 'drop' : 'heart', icc: lv ? '#8cd0ff' : UI.hi });
@@ -175,14 +166,14 @@ function mixPanel(X, Y, w, h) {
   const lx = X + 94, lw = w - 100; let ly = wy + 4; const rf = port && wk > 118 ? 's' : 'x', row = (a, b, col) => { text(rf, a, lx, ly - (rf === 's' ? 2 : 0), col); if (b) text(rf, b, lx + lw - 2, ly - (rf === 's' ? 2 : 0), col, { al: 'r' }); ly += rf === 's' ? 12 : 10; };
   if (St.tech) { } else if (R) {
     text('s', R.n, lx, ly - 2, UI.am); ly += 13; const ok = '#6cf0a0', no = '#a890d0', ov = '#ff7a7a';
-    for (const k in { ...R.r, ...(e.want.includes('+egg') ? R.opt : {}) }) { const nd = R.r[k] || R.opt[k], hv = g.mix[k] || 0; row(ING[k][0], isF(k, 'dash') || isF(k, 'leaf') ? `${hv}/${unit(k, nd)}` : `${hv}/${nd} мл`, hv === nd ? ok : hv > nd ? ov : hv ? UI.am : no); }
+    for (const k in R.r) { const nd = R.r[k], hv = g.mix[k] || 0; row(ING[k][0], isF(k, 'dash') || isF(k, 'leaf') ? `${hv}/${unit(k, nd)}` : `${hv}/${nd} мл`, hv === nd ? ok : hv > nd ? ov : hv ? UI.am : no); }
     for (const k in g.mix) if (!(k in R.r) && !(R.opt && k in R.opt)) row(ING[k][0], unit(k, g.mix[k]), ov);
     row(`${GLASS[R.g][0]}${R.ice ? ', лёд' : ', без льда'}`, '', g.g === R.g && !!g.ice === !!R.ice ? ok : no); row(METH[R.m] + (R.mud ? ', мадлер' : '') + (R.d[0] !== 'none' ? ' · ' + GARN[R.d[0]].toLowerCase() : ''), '', g.meth === R.m && R.d.includes(g.d) && (!R.mud || g.mud) ? ok : no);
   } else {
-    text('s', 'В бокале', lx, ly - 2, UI.dim); ly += 13; const ks = Object.keys(g.mix); if (!ks.length) para('x', g.g ? 'Пока пусто. Выберите меру и бутылку. Рецепт можно закрепить из книги.' : 'Начните с бокала. Рецепты лежат в книге.', lx, ly, lw, UI.dk, { lh: 10 });
+    text('s', 'В бокале', lx, ly - 2, UI.dim); ly += 13; const ks = Object.keys(g.mix); if (!ks.length) para('x', g.g ? 'Пока пусто. Выберите меру и бутылку. Рецепт можно закрепить из книги.' : helpOn() === 2 ? 'Выберите напиток в подсказке под гостем или в книге. Можно и на глаз: начните с бокала.' : 'Начните с бокала. Рецепты лежат в книге.', lx, ly, lw, UI.dk, { lh: 10 });
     for (const k of ks) row(ING[k][0], unit(k, g.mix[k]), UI.tx); if (ks.length) row([g.ice ? 'лёд' : '', g.mud ? 'мадлер' : '', g.meth !== 'build' ? METH[g.meth].toLowerCase() : '', g.d !== 'none' ? GARN[g.d].toLowerCase() : ''].filter(Boolean).join(', '), '', UI.dim);
   }
-  if (ns) { const sw = Math.min(w - 12, textW('s', ns[1]) + 12), sy = wy + wk - 17; panel(X + w - sw - 5, sy, sw, 16, { bg: '#3a2408', ln: UI.am, in: 0 }); text('s', ns[1], X + w - sw + 1, sy, '#ffe8a8'); }
+  if (ns) { const sw = Math.min(w - 12, textW('s', ns.s) + 12), sy = wy + wk - 17; panel(X + w - sw - 5, sy, sw, 16, { bg: '#3a2408', ln: ns.fix ? '#ff7a5a' : UI.am, in: 0 }); text('s', ns.s, X + w - sw + 1, sy, '#ffe8a8'); }
   let y = wy + wk + 3; const cw = (w - 10) / JIG.length;
   JIG.forEach((v, i) => btn('jig' + i, v + (i === 6 && w > 300 ? ' мл' : ''), X + 5 + i * cw, y, cw - 2, jr, () => { St.jig = i; }, { f: fx(), on: St.jig === i, col: UI.am })); y += jr + 3;
   const tw = (w - 10) / 6; TNAMES.forEach((n, i) => btn('tab' + i, n, X + 5 + i * tw, y, tw - 1, jr, () => { St.tab = i; }, { f: fx(), on: St.tab === i, col: UI.cy })); y += jr + 1;
@@ -197,7 +188,7 @@ function mixPanel(X, Y, w, h) {
   const tb = (w - 10) / 5, off = !!St.tech;
   btn('ice', 'Лёд', X + 5, y, tb - 2, bh, () => { snap(); g.ice = g.ice ? 0 : 1; sfx('ice'); }, { f: 's', on: g.ice, col: UI.cy, off, q: 1 }); btn('mud', 'Мадлер', X + 5 + tb, y, tb - 2, bh, () => { if (!Object.keys(g.mix).length) { sfx('no'); return; } snap(); g.mud = 1; sfx('muddle'); }, { f: 's', on: g.mud, off, q: 1 });
   ['stir', 'shake', 'blend'].forEach((k, i) => btn('t.' + k, TECH[k].n, X + 5 + tb * (2 + i), y, tb - 2, bh, () => startTech(k), { f: 's', on: g.meth === k, off, q: 1 })); y += bh + 3;
-  if (St.tech) { btn('stop', 'СТОП', X + 5, y, w - 10, sh, stopTech, { f: 'h', dn: 1, on: 1, col: UI.am }); return; }
+  if (St.tech) { const z = helpOn() && inZone(); btn('stop', z ? 'СЕЙЧАС!' : 'СТОП', X + 5, y, w - 10, sh, stopTech, { f: 'h', dn: 1, on: 1, col: z ? '#6cf0a0' : UI.am }); return; }
   btn('undo', '', X + 5, y, 34, sh, undo, { ic: 'undo', q: 1, off: !g.hist.length }); btn('sink', '', X + 41, y, 34, sh, sink, { ic: 'sink', q: 1 }); btn('serve', 'ПОДАТЬ', X + 77, y, w - 82, sh, () => serve(), { f: 'h', on: !!(g.g && volOf(g)), col: UI.hi, q: 1, off: !(g.g && volOf(g)) });
 }
 function techAnim(gx, gy, wy, wk, X, w) {
@@ -215,10 +206,10 @@ function techAnim(gx, gy, wy, wk, X, w) {
 function drawBar() {
   step(); if (G.mode !== 'bar') return; const e = St.ev; watchLevels(); G.enter = tap; G.esc = () => openOv('menu'); const ord = e && e.t === 'order', ch = e && e.t === 'choice';
   if (port) {
-    const sh = ord ? clamp(H - 470, 146, 250) : 250; G.ty = sh - 24; bar(0, 0, W, sh); if (!ord) zone('tap', 0, 20, W, H - 20, tap, { q: 1 }); hud(0, 0, W);
-    if (ord) mixPanel(0, sh, W, H - sh); else { const dh = 108; dialog(0, sh, W, dh); const ph = H - sh - dh; if (ch) choices(0, sh + dh, W, ph); else guestCard(0, sh + dh, W, ph); }
+    const sh = ord ? clamp(H - 470, 146, 250) : 250; G.ty = sh - 24 - (ord ? GH : 0); bar(0, 0, W, sh); if (!ord) zone('tap', 0, 20, W, H - 20, tap, { q: 1 }); hud(0, 0, W);
+    if (ord) { guideCard(4, sh - GH - 2, W - 8); mixPanel(0, sh, W, H - sh); guideTip(); } else { const dh = 108; dialog(0, sh, W, dh); const ph = H - sh - dh; if (ch) choices(0, sh + dh, W, ph); else guestCard(0, sh + dh, W, ph); }
   } else {
-    G.ty = 224; bar(0, 0, 404, 250); if (!ord) zone('tap', 0, 0, W, H, tap, { q: 1 }); hud(0, 0, 404); dialog(0, 250, 404, 110); if (ord) mixPanel(404, 0, 236, 360); else if (ch) choices(404, 0, 236, 360); else guestCard(404, 0, 236, 360);
+    G.ty = ord ? 184 : 224; bar(0, 0, 404, 250); if (!ord) zone('tap', 0, 0, W, H, tap, { q: 1 }); hud(0, 0, 404); dialog(0, 250, 404, 110); if (ord) { guideCard(5, 204, 394); mixPanel(404, 0, 236, 360); guideTip(); } else if (ch) choices(404, 0, 236, 360); else guestCard(404, 0, 236, 360);
   }
   if (St.tech && !ptr.dn) G.enter = stopTech; if (St.ev && St.ev.t === 'served' && T - St.et > (St.res.key === 'perfect' ? 3 : 4.5)) advance();
 }

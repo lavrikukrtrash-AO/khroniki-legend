@@ -108,13 +108,15 @@ function layer(n) {
 }
 const hx = s => [parseInt(s.slice(1, 3), 16), parseInt(s.slice(3, 5), 16), parseInt(s.slice(5, 7), 16)];
 const HC = new Map();
+/* фигура: 0 женская, 1 мужская, 2 мужская худощавая */
+const isWoman = h => h.body != null ? h.body === 1 : !!h.sex, heroBody = h => isWoman(h) ? 0 : h.look > 2 ? 1 : 2;
 function heroImg(h, ex, m = 0, bl = false) {
-  const key = JSON.stringify([h.look, h.skin, h.hair, h.hc, h.tips, h.iris, h.fit, h.c1, h.c2, h.lips, h.mark, h.beard, h.wear, h.ear, ex, m, bl]); let r = HC.get(key); if (r) return r;
+  const key = JSON.stringify([h.look, h.skin, h.hair, h.hc, h.tips, h.iris, h.fit, h.c1, h.c2, h.lips, h.mark, h.beard, h.wear, h.ear, heroBody(h), ex, m, bl]); let r = HC.get(key); if (r) return r;
   const N = 240, cv = mk(N, N), x = cv.getContext('2d'), im = x.createImageData(N, N), D = im.data, mk_ = new Uint8Array(N * N).fill(255), brow = new Uint8Array(N * N);
   const pal = new Map(), P = (g, rmp) => rmp.forEach((q, i) => pal.set(g * 8 + i, hx(q)));
   P(0, SKINS[h.skin][1]); P(7, SKINS[h.skin][1]); P(1, HAIRC[h.hc][1]); P(2, HAIRC[h.tips][1]); P(3, IRIS[h.iris][1]); P(4, CLOTH[h.c1][1]); P(5, CLOTH[h.c2][1]);
   P(6, [h.lips ? LIPS[h.lips][1] : SKINS[h.skin][1][2]]);
-  const s = A.hero.looks[h.look], wide = h.look > 2 ? 1 : 0;
+  const s = A.hero.looks[h.look], body = heroBody(h), hk = (HAIR[h.hair] || HAIR[11])[0], buzz = hk === 'buzz';
   const lay = (n, o = {}) => {
     const l = layer(n); if (!l) return; const { w, d } = l;
     const on = (X, Y) => X >= 0 && Y >= 0 && X < w && Y < l.h && d[(Y * w + X) * 4 + 3] === 255;
@@ -130,9 +132,9 @@ function heroImg(h, ex, m = 0, bl = false) {
       } else { const k = a / 255; for (let z = 0; z < 3; z++) D[t + z] += (d[p + z] - D[t + z]) * k; mk_[q] = 255; }
     }
   };
-  const hr = HAIR[h.hair][0], e = `e.${h.look}.${ex}`;
-  lay('hb.' + hr); lay('n.' + s); lay(`o.${FIT[h.fit][0]}.${wide}`); lay('f.' + s); lay(`b.${BEARD[h.beard][0]}.${s}`); lay(`k.${MARKS[h.mark][0]}.${s}`);
-  lay(bl && A.hero.at[e + '.b'] ? e + '.b' : e, { eye: 1 }); lay(`${h.lips ? 'p' : 'm'}.${h.look}.${ex}.${m}`); lay('hf.' + hr, { hair: hr !== 'bald' }); lay('w.' + WEAR[h.wear][0]); lay('a.' + EARS[h.ear][0]);
+  const hr = hk + (buzz ? '.' + s : ''), e = `e.${h.look}.${ex}`;
+  lay('hb.' + hr); lay('n.' + s); lay(`o.${FIT[h.fit][0]}.${body}`); lay('f.' + s); lay(`b.${BEARD[h.beard][0]}.${s}`); lay(`k.${MARKS[h.mark][0]}.${s}`);
+  lay(bl && A.hero.at[e + '.b'] ? e + '.b' : e, { eye: 1 }); lay(`${h.lips ? 'p' : 'm'}.${h.look}.${ex}.${m}`); lay('hf.' + hr, { hair: !buzz }); lay('w.' + WEAR[h.wear][0]); lay('a.' + EARS[h.ear][0]);
   /* неоновый контур и темнота стойки */
   const al = (X, Y) => X >= 0 && X < N && D[(Y * N + X) * 4 + 3] === 255, rim = [];
   for (let Y = 0; Y < N; Y++) for (let X = 0; X < N; X++) if (al(X, Y)) { const L_ = !al(X - 1, Y) || !al(X - 2, Y), R_ = !al(X + 1, Y) || !al(X + 2, Y); if (L_) rim.push(X, Y, 0, .42); if (R_) rim.push(X, Y, 1, .5); }

@@ -18,8 +18,11 @@ function render() {
 addEventListener('resize', () => { layout(); });
 document.addEventListener('visibilitychange', () => { if (Snd.on) { if (document.hidden) Snd.s.x.suspend().catch(() => {}); else Snd.s.x.resume().catch(() => {}); } });
 
+/* Кнопка «Назад» в приложении для Android; 0 — можно выходить */
+window.goBack = () => { if (nameBox.on) nameBox.done(); else if (G.ov.length) closeOv(); else if (G.mode === 'title' || G.mode === 'load') return 0; else if (G.esc) G.esc(); else openOv('menu'); return 1; };
+
 async function start(data) {
-  Object.assign(SET, store.get('set') || {}); Object.assign(META, store.get('meta') || {}); layout();
+  Object.assign(SET, store.get('set') || {}); Object.assign(META, store.get('meta') || {}); if (SET.help === true) SET.help = 2; SET.help = +SET.help || 0; layout();
   try { await loadImages(); } catch (e) { document.getElementById('ld').textContent = 'Не удалось загрузить картинки: ' + e.message; return; }
   document.getElementById('ld').remove(); saveSet(); go('title'); if (data && data.save) { store.set('save', data.save); resume(data.save); } window.READY = true; requestAnimationFrame(tick);
 }

@@ -6,7 +6,7 @@
 
 ## Что где
 
-- `src/` — код и тексты. `10_story.js` — сюжет пяти ночей, `11_love.js` — отношения и свидания, `00_data.js` — рецепты и бутылки.
+- `src/` — код и тексты. `10_story.js` — сюжет пяти ночей, `11_love.js` — отношения и свидания, `00_data.js` — рецепты и бутылки, `05_notes.js` и `62_guide.js` — подсказки наставника.
 - `art/` — рисование графики на Python: персонажи, эмоции, фоны, предметы. Результат лежит в `assets/`.
 - `fonts/` — шрифты Ark Pixel, Press Start 2P и Tiny5 с их лицензиями (SIL OFL).
 - `tests/` — проверки.
@@ -18,6 +18,16 @@ python3 build.py              # src + assets -> index.html
 cd art && python3 build_art.py # перерисовать графику (numpy, scipy, skia-python, Pillow, fontTools)
 ```
 
+## Приложение для Android
+
+`android/` — тонкая оболочка: одно окно с игрой внутри, без интернета и разрешений. Собирается без Gradle, нужны build-tools и platform 35 из Android SDK:
+
+```
+ANDROID_BT=… ANDROID_JAR=…/android.jar KEYSTORE=… KEYPASS=… WORK=/пустая/папка bash android/build.sh nol-promille.apk
+```
+
+Ключ подписи в репозиторий не кладём. Новая версия встанет поверх старой, только если подписана тем же ключом; перед выпуском увеличьте `VC` в `build.sh`.
+
 ## Проверки
 
 ```
@@ -25,9 +35,11 @@ cd tests
 node script.cjs                          # сценарий: разметка, эмоции, буквы в шрифте
 node mix.cjs                             # оценка всех рецептов
 node endings.cjs                         # достижимость концовок
+node guide.cjs                           # наставник: по подсказкам каждый рецепт выходит идеальным
+node hold.cjs                            # долгое нажатие, справка мышью, кнопка «Назад», старые сохранения
 node playthrough.cjs 390x740 1 .8        # вся игра: размер экрана, зерно, умение бармена
 node clicks.cjs 390x740 touch            # живые касания и перезагрузка страницы
 node audio.cjs 0,1,2,3,4,5,6,7 fx        # громкость музыки и звуков
 ```
 
-Последние три требуют Playwright с Chromium.
+Все, кроме первых трёх, требуют Playwright с Chromium.

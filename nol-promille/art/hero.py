@@ -207,21 +207,26 @@ def h_under(b, f, A, B):
     recolor(f, f.a & (f.X < 112) & (f.Y > 40), R, T, 60, 92)
 
 
-def h_buzz(b, f, A, B):
-    m = f.m(P((90, 76, 1), (85, 56), (89, 36), (106, 23), (126, 20), (145, 25), (157, 40), (159, 60), (154, 78, 1), (149, 60), (140, 50), (120, 47), (102, 50), (95, 60)))
-    f.shade(m, R, .34 + .34 * f.vol(m, 7) + f.B * .22, .3); outline(f, m, R[0]); A.m(m)
+def h_buzz(b, f, sh='f'):
+    """Clipped short: the true skull (eyes halfway between crown and chin, the back of it behind the ear) under a few millimetres of hair."""
+    lx, rx, ty, bx = {'f': (92.2, 148, 32, 159.5), 'm': (90.2, 150, 29.5, 161.5), 'b': (87.2, 153, 25.5, 164)}[sh]; w = bx - lx; cx = (lx + rx) / 2
+    dome = P((lx, 78), (lx - .4, 64), (lx + w * .03, 51), (lx + w * .13, ty + 10), (lx + w * .30, ty + 2.6), (lx + w * .50, ty), (lx + w * .71, ty + 2.8), (lx + w * .90, ty + 14), (bx, ty + 32), (bx - 1.5, ty + 47), (bx - 7, ty + 57), (rx - 8, 94), (lx + 14, 92))
+    hy = [(lx - 4, 63), (lx + 2, 58), (lx + 7, 51.5), (cx - 14, 48.4), (cx + 2, 47.6), (cx + 15, 49), (rx - 10, 52), (rx - 7, 58), (rx - 5.5, 67), (rx - 4.4, 76), (rx - 1.6, 77), (rx - 1.2, 69), (bx + 4, 67)]
+    for c, front in ((b, 0), (f, 1)):
+        al = c.m(dome); u, v = (c.X - (lx + w * .46)) / (w * .54), (c.Y - (ty + 30)) / 30; n = np.clip(1 - u * u - v * v * .8, 0, 1) ** .5
+        t = .22 + .50 * np.clip(-.46 * u - .40 * v + .72 * n, 0, 1); gx, gy = c.X - (lx + w * .32), c.Y - (ty + 12); t += .20 * np.clip(1.3 - np.hypot((gx * .86 + gy * .5) / 15, (gx * -.5 + gy * .86) / 7), 0, 1)
+        t += .10 * (np.sin(c.X * 1.9 + c.Y * .8) * np.sin(c.Y * 1.7 - c.X * .5) > .35) - .05   # the nap of the clippers
+        line = np.interp(c.X, *zip(*hy)); jag = (c.B - .5) * 2.6 if front else 0; q = al & (c.Y < line + jag) if front else al
+        c.shade(q, R, np.clip(t, .18, .92), .5); c.put(edge(al) & q, R[0])
+        if front: c.put(q & ~shift(q, 0, -1) & ~shift(al, 0, -1) == 1, R[0])
 
 
-def h_bald(b, f, A, B):
-    d = f.m(P((92, 70), (87.4, 52), (92, 34), (107, 23), (126, 20), (145, 26), (155, 42), (152, 62), (147, 72), (120, 78))); m = d & (f.Y < 58 + f.B * 5)
-    f.shade(m, SK, np.clip(.74 + (.01 + .20 * f.vol(d, 12)) * np.clip((54 - f.Y) / 18, 0, 1), .5, .97), .2); f.put(m & ~shift(d, -6, -2) & (f.X > 124) & (f.Y > 32), SK[3]); f.put(f.m(P((101, 34), (109, 28), (116, 28), (106, 36))), SK[5]); f.put(edge(d) & m, SK[1])
+HAIR = dict(tail=h_tail, bob=h_bob, long=h_long, wavy=h_wavy, pixie=h_pixie, slick=h_slick, messy=h_messy, curly=h_curly, braid=h_braid, buns=h_buns, under=h_under, buzz=h_buzz)
 
 
-HAIR = dict(tail=h_tail, bob=h_bob, long=h_long, wavy=h_wavy, pixie=h_pixie, slick=h_slick, messy=h_messy, curly=h_curly, braid=h_braid, buns=h_buns, under=h_under, buzz=h_buzz, bald=h_bald)
-
-
-def hair_l(k):
+def hair_l(k, sh=None):
     b, f = Mk(), Mk()
+    if sh: HAIR[k](b, f, sh); return b, f
     A = lambda q, w_, s_, **k_: lock(f, R, q, w_, s_, **k_)
     A.m = lambda m: m
     HAIR[k](b, f, A, lambda q, w_, s_, **k_: lock(b, R, q, w_, s_, **k_))
@@ -230,23 +235,33 @@ def hair_l(k):
 
 # ------------------------------------------------------------------ clothes; A and B are the player's colours
 def sleeves(c, C, t=.56, arm=None):
+    with limb(): return sleeves_(c, C, t)
+
+
+def sleeves_(c, C, t):
     L_ = panel(c, P((84, 142), (63, 147), (50, 165), (44, 196), (43, 240, 1), (81, 240, 1), (87, 190)), C, t, 9, .55); R_ = panel(c, P((157, 142), (179, 147), (192, 165), (198, 196), (199, 240, 1), (163, 240, 1), (155, 190)), C, t - .1, 9, .55)
     folds(c, L_, [[(84, 166), (72, 176), (54, 174)], [(84, 192), (68, 201), (48, 196)], [(82, 216), (66, 224), (46, 220)]], C[0], C[4], 1.4); folds(c, R_, [[(158, 166), (171, 176), (188, 174)], [(158, 192), (174, 201), (194, 196)], [(161, 216), (177, 224), (196, 220)]], C[0], C[4], 1.4)
     return L_, R_
 
 
 def cuffs(c, C, y=214):
+    with limb(): cuffs_(c, C, y)
+
+
+def cuffs_(c, C, y):
     aL = panel(c, P((50, y + 8, 1), (80, y + 8, 1), (78, 240, 1), (53, 240, 1)), NK, .7, 5, .5); aR = panel(c, P((162, y + 8, 1), (192, y + 8, 1), (189, 240, 1), (164, 240, 1)), NK, .6, 5, .5)
     for a, b in ((44, 83), (160, 199)): panel(c, P((a, y, 1), (b, y, 1), (b + 1, y + 11, 1), (a - 1, y + 11, 1)), C, .72, 4, .4)
 
 
-def o_vest(c):
-    WS = panel(c, P((84, 142), (66, 147), (54, 164), (49, 194), (47, 216), (52, 224, 1), (82, 224, 1), (88, 190)), WHT, .68, 9, .5); WR = panel(c, P((156, 142), (176, 146), (188, 164), (193, 194), (195, 216), (190, 224, 1), (160, 224, 1), (154, 190)), WHT, .56, 9, .5)
+def o_vest(c, fem):
+    keep, kit.WARP[0] = kit.WARP[0], FIG[0](0); WS = panel(c, P((84, 142), (66, 147), (54, 164), (49, 194), (47, 216), (52, 224, 1), (82, 224, 1), (88, 190)), WHT, .68, 9, .5); WR = panel(c, P((156, 142), (176, 146), (188, 164), (193, 194), (195, 216), (190, 224, 1), (160, 224, 1), (154, 190)), WHT, .56, 9, .5)
     panel(c, P((54, 222, 1), (80, 222, 1), (78, 240, 1), (56, 240, 1)), NK, .7, 5, .5); panel(c, P((162, 222, 1), (188, 222, 1), (186, 240, 1), (164, 240, 1)), NK, .6, 5, .5)
     for a, b in ((49, 84), (159, 194)): panel(c, P((a, 214, 1), (b, 214, 1), (b + 1, 225, 1), (a - 1, 225, 1)), WHT, .72, 4, .4)
+    kit.WARP[0] = keep
     sh = panel(c, P((98, 140, 1), (84, 142), (80, 170), (82, 240, 1), (160, 240, 1), (162, 170), (158, 142), (146, 138, 1), (122, 158)), WHT, .70, 10, .4)
-    folds(c, WS, [[(84, 164), (74, 174), (60, 172)], [(84, 188), (70, 196), (54, 190)], [(82, 206), (70, 210), (56, 208)]], WHT[1], WHT[4], 1.4); folds(c, WR, [[(158, 164), (168, 174), (184, 172)], [(156, 188), (172, 196), (190, 190)], [(160, 206), (174, 210), (188, 208)]], WHT[1], WHT[4], 1.4); folds(c, sh, [[(112, 170), (118, 180), (116, 196)], [(132, 168), (128, 182), (132, 196)]], WHT[2], None, 1.1)
+    folds(c, WS, [[(84, 164), (74, 174), (60, 172)], [(84, 188), (70, 196), (54, 190)], [(82, 206), (70, 210), (56, 208)]], WHT[1], WHT[4], 1.4); folds(c, WR, [[(158, 164), (168, 174), (184, 172)], [(156, 188), (172, 196), (190, 190)], [(160, 206), (174, 210), (188, 208)]], WHT[1], WHT[4], 1.4); folds(c, sh, [[(112, 170), (118, 180), (116, 196)], [(132, 168), (128, 182), (132, 196)]], WHT[2], None, 1.1) if not fem else bust(c, sh, WHT, 184, 16, 15, 14)
     vL = panel(c, P((92, 143, 1), (84, 146), (80, 172), (84, 206), (82, 240, 1), (122, 240, 1), (121, 200, 1), (104, 172)), CA, .5, 8, .6); vR = panel(c, P((151, 141, 1), (158, 146), (162, 172), (158, 206), (160, 240, 1), (121, 240, 1), (121, 200, 1), (140, 172)), CA, .4, 8, .6)
+    if fem: bust(c, vL | vR, CA, 184, 17.5, 16, 14.5, gap=False, line=1.3)
     for m, q in ((vL, ((92, 143), (104, 172), (121, 200))), (vR, ((151, 141), (140, 172), (121, 200)))): c.put(c.ln(*q, w=2.4), CA[4], m); c.put(c.ln(*q, w=1), CA[0], m)
     for y in (208, 220, 232): c.put(c.rect(117, y, 3, 3), GOLD[2]); c.put(c.rect(117, y, 1, 1), '#fff8d0'); c.put(c.rect(119, y + 2, 1, 1), GOLD[0])
     c.put(c.ln((88, 192), (98, 190), w=1.2), CA[0], vL); c.put(c.rect(90, 183, 2, 9), GRY[3]); c.put(c.rect(94, 185, 2, 7), CB[4])
@@ -254,11 +269,13 @@ def o_vest(c):
     panel(c, P((119, 148, 1), (108, 160), (106, 174, 1), (118, 166), (122, 150, 1)), CB, .56, 4, .7); panel(c, P((123, 148, 1), (134, 158), (138, 170, 1), (126, 166), (121, 150, 1)), CB, .48, 4, .7); folds(c, sc, [[(106, 128), (112, 136), (118, 140)], [(134, 127), (130, 136), (126, 140)]], CB[1], CB[4], 1.1)
 
 
-def o_apron(c):
+def o_apron(c, fem):
     sleeves(c, CB, .58); cuffs(c, CB)
     bd = panel(c, P((100, 138, 1), (84, 142), (80, 170), (82, 240, 1), (160, 240, 1), (162, 170), (158, 142), (144, 136, 1), (134, 148), (121, 153), (109, 149)), CB, .58, 10, .45); c.put(c.ln((100, 139), (109, 150), (121, 154), (134, 149), (144, 137), w=2.2) & bd, CB[4]); c.put(c.ln((121, 154), (121, 172), w=1), CB[1])
     for y in (160, 168): c.put(c.rect(120, y, 2, 2), '#fff4d8')
+    if fem: bust(c, bd, CB, 184, 17, 16, 14.5, gap=False, line=1.3)
     ap = panel(c, P((99, 178, 1), (143, 178, 1), (146, 200), (158, 214), (159, 240, 1), (83, 240, 1), (84, 214), (96, 200)), CA, .6, 9, .5)
+    if fem: bust(c, ap, CA, 184, 17, 16, 14.5, line=1.2, k=.24)
     for q in (((101, 180), (94, 158), (88, 143)), ((141, 180), (148, 158), (154, 142))): c.put(c.ln(*q, w=5.4), CA[1]); c.put(c.ln(*q, w=3.6), CA[3])
     c.put(c.ln((100, 182), (142, 182), w=1) & (np.floor(c.X) % 3 != 0), CA[5]); pk = panel(c, P((106, 208, 1), (138, 208, 1), (138, 240, 1), (106, 240, 1)), CA, .68, 5, .5); c.put(c.ln((107, 212), (137, 212), w=1) & (np.floor(c.X) % 3 != 0), CA[5]); folds(c, ap, [[(90, 212), (98, 222), (96, 236)], [(152, 212), (146, 222), (148, 236)]], CA[1], CA[4], 1.2)
     for x, y in ((102, 184), (140, 184)): c.put(c.m(ell(x, y, 2.4, 2.4)), GOLD[2]); c.put(c.rect(x - 1, y - 1, 1, 1), '#fff8d0')
@@ -266,22 +283,25 @@ def o_apron(c):
     c.put(c.ln((114, 218), (112, 196), w=1.4), GRY[4]); c.put(c.m(ell(111.6, 194, 2.4, 3.4)), GRY[4]); c.put(c.rect(126, 200, 7, 12), WHT[4]); c.put(c.rect(131, 200, 2, 12), WHT[2])
 
 
-def o_jacket(c):
-    tee = panel(c, P((100, 142, 1), (110, 152), (122, 155), (135, 150), (145, 140, 1), (156, 180), (156, 240, 1), (88, 240, 1), (88, 180)), CB, .60, 10, .45); folds(c, tee, [[(108, 190), (118, 200), (130, 196)], [(110, 216), (122, 224), (134, 218)]], CB[1], CB[4], 1.2)
+def o_jacket(c, fem):
+    tee = panel(c, P((100, 142, 1), (110, 152), (122, 155), (135, 150), (145, 140, 1), (156, 180), (156, 240, 1), (88, 240, 1), (88, 180)), CB, .60, 10, .45); folds(c, tee, [[(110, 220), (122, 226), (134, 222)]] if fem else [[(108, 190), (118, 200), (130, 196)], [(110, 216), (122, 224), (134, 218)]], CB[1], CB[4], 1.2)
+    if fem: bust(c, tee, CB, 184, 15, 14.5, 13.5, line=1.1, k=.22)
     sl, sr = sleeves(c, CA, .5)
-    jl = panel(c, P((98, 138, 1), (80, 143), (74, 166), (76, 204), (74, 240, 1), (106, 240, 1), (104, 200), (99, 164)), CA, .54, 7, .7); jr = panel(c, P((147, 136, 1), (164, 142), (170, 166), (167, 204), (170, 240, 1), (138, 240, 1), (141, 200), (146, 162)), CA, .44, 7, .7)
-    for q in (((99, 164), (104, 200), (106, 240)), ((146, 162), (141, 200), (138, 240))): c.put(c.ln(*q, w=3), CA[1]); c.put(c.ln(*q, w=1) & (np.floor(c.Y) % 3 != 0), GRY[4])
+    ql, qr = (((97, 164), (94, 186), (104, 212), (106, 240)), ((148, 162), (150, 186), (140, 212), (138, 240))) if fem else (((99, 164), (104, 200), (106, 240)), ((146, 162), (141, 200), (138, 240)))
+    jl = panel(c, P((98, 138, 1), (80, 143), (74, 166), (76, 204), (74, 240, 1), (*ql[-1], 1), *ql[-2::-1]), CA, .54, 7, .7); jr = panel(c, P((147, 136, 1), (164, 142), (170, 166), (167, 204), (170, 240, 1), (*qr[-1], 1), *qr[-2::-1]), CA, .44, 7, .7)
+    for q in (ql, qr): c.put(c.ln(*q, w=3), CA[1]); c.put(c.ln(*q, w=1) & (np.floor(c.Y) % 3 != 0), GRY[4])
     lL = panel(c, P((98, 126, 1), (86, 134), (74, 158, 1), (86, 160, 1), (82, 170, 1), (100, 190, 1), (103, 158)), CA, .72, 5, .7); lR = panel(c, P((146, 124, 1), (159, 132), (172, 156, 1), (159, 159, 1), (163, 169, 1), (144, 189, 1), (142, 157)), CA, .62, 5, .7)
     for x, y in ((80, 154), (164, 153), (86, 172), (158, 171)): c.put(c.rect(x, y, 2, 2), GRY[4])
     for x in (62, 176): c.put(c.ln((x - 6, 156), (x + 6, 154), w=2.4), CA[1]); c.put(c.rect(x, 154, 2, 2), GRY[4])
     c.put(c.ln((84, 206), (96, 200), w=1.6), GRY[3], jl); c.put(c.ln((150, 200), (162, 206), w=1.6), GRY[3], jr)
 
 
-def o_turtle(c):
+def o_turtle(c, fem):
     sl, sr = sleeves(c, CA, .60)
     b = panel(c, P((99, 138, 1), (84, 142), (79, 170), (83, 206), (81, 240, 1), (161, 240, 1), (159, 206), (163, 170), (158, 142), (145, 136, 1)), CA, .62, 11, .5)
     for x in range(90, 156, 6): c.put(c.ln((121.5 + (x - 121.5) * .72, 148), (x, 180), (121.5 + (x - 121.5) * .94, 240), w=.8) & shrink(b, 2), CA[2])
-    folds(c, b, [[(90, 176), (104, 188), (118, 184)], [(152, 178), (140, 190), (128, 186)], [(92, 214), (108, 222), (122, 218)]], CA[1], CA[4], 1.3)
+    folds(c, b, ([] if fem else [[(90, 176), (104, 188), (118, 184)], [(152, 178), (140, 190), (128, 186)]]) + [[(92, 214), (108, 222), (122, 218)]], CA[1], CA[4], 1.3)
+    if fem: bust(c, b, CA, 185, 17, 16, 15, line=1.3)
     nk = panel(c, P((104, 116, 1), (120, 124), (138, 115, 1), (142, 132), (144, 143), (122, 151), (99, 144), (102, 132)), CA, .72, 5, .6)
     for x in range(103, 143, 4): c.put(c.ln((x, 118), (x - (121 - x) * .06, 148), w=.9) & shrink(nk), CA[2])
     c.put(c.ln((103, 130), (121, 138), (141, 129), w=1.4) & nk, CA[1])
@@ -290,10 +310,11 @@ def o_turtle(c):
     pch = panel(c, P((140, 214, 1), (166, 212, 1), (168, 240, 1), (140, 240, 1)), CB, .62, 5, .6); c.put(c.ln((141, 221), (167, 219), w=1.2), CB[0]); c.put(c.rect(152, 219, 3, 4), GOLD[3])
 
 
-def o_hoodie(c):
+def o_hoodie(c, fem):
     panel(c, P((92, 128, 1), (76, 140), (74, 156), (94, 164), (122, 168), (150, 164), (170, 154), (168, 138), (150, 126, 1), (156, 142), (121, 158), (88, 143)), CA, .42, 6, .6)
     sl, sr = sleeves(c, CA, .62)
     b = panel(c, P((94, 146, 1), (82, 150), (78, 176), (82, 208), (80, 240, 1), (162, 240, 1), (160, 208), (164, 176), (160, 150), (150, 145, 1), (122, 166)), CA, .62, 11, .5)
+    if fem: bust(c, b, CA, 187, 18, 17, 15, gap=False, line=1.2, k=.26)
     hL = panel(c, P((101, 128, 1), (88, 138), (86, 154), (104, 172), (121, 178, 1), (113, 158)), CA, .74, 5, .6); hR = panel(c, P((144, 126, 1), (156, 136), (158, 152), (140, 171), (121, 178, 1), (131, 157)), CA, .62, 5, .6); 
     for x, d in ((110, 34), (133, 38)): c.put(c.ln((x, 166), (x - 1, 180), (x + 1, 166 + d), w=1.5), '#f4ecf8'); c.put(c.rect(x, 164 + d, 2, 5), GRY[2])
     pk = panel(c, P((98, 214, 1), (146, 214, 1), (156, 240, 1), (88, 240, 1)), CA, .56, 5, .5); folds(c, b, [[(88, 188), (98, 198), (110, 196)], [(156, 188), (146, 200), (134, 196)]], CA[1], CA[4], 1.3)
@@ -304,22 +325,25 @@ def o_hoodie(c):
     c.put(edge(c.m(ell(x, y, 11, 11))), CB[1])
 
 
-def o_suit(c):
+def o_suit(c, fem):
     sh = panel(c, P((98, 138, 1), (110, 150), (122, 154), (134, 149), (146, 136, 1), (152, 170), (130, 240, 1), (112, 240, 1), (92, 170)), WHT, .74, 9, .4)
     tie = panel(c, P((116, 148, 1), (127, 147, 1), (128, 156), (125, 160), (131, 206), (122, 218, 1), (113, 206), (118, 160), (115, 156)), CB, .58, 5, .7); c.put(c.ln((117, 160), (126, 159), w=1.2), CB[0]); 
     for y in range(170, 212, 8): c.put(c.ln((112, y + 5), (132, y - 3), w=1.6) & shrink(tie), CB[5])
     cl = panel(c, P((104, 120, 1), (98, 134), (102, 148, 1), (117, 150, 1), (120, 142)), WHT, .82, 4, .4); cr = panel(c, P((138, 118, 1), (146, 132), (142, 147, 1), (127, 149, 1), (122, 142)), WHT, .72, 4, .4)
     sl, sr = sleeves(c, CA, .54)
     jl = panel(c, P((95, 139, 1), (80, 144), (76, 168), (82, 206), (79, 240, 1), (122, 240, 1), (110, 206), (98, 170)), CA, .56, 8, .55); jr = panel(c, P((149, 137, 1), (162, 143), (167, 168), (160, 206), (164, 240, 1), (118, 240, 1), (132, 206), (145, 169)), CA, .46, 8, .55)
+    if fem: bust(c, jl | jr, CA, 186, 19, 17, 15, gap=False, line=1.3)
     panel(c, P((95, 141, 1), (82, 150, 1), (78, 168, 1), (89, 170, 1), (86, 179, 1), (115, 224, 1), (106, 178)), CA, .74, 5, .5); panel(c, P((149, 139, 1), (161, 149, 1), (165, 167, 1), (154, 169, 1), (157, 178, 1), (125, 224, 1), (138, 177)), CA, .62, 5, .5)
     c.put(c.ln((148, 188), (160, 186), w=1.4), CA[0]); c.put(c.m(L((149, 188), (151, 180), (155, 183), (158, 179), (159, 187))), CB[4]); pin = c.m(ell(89, 160, 2.6, 2.6)); c.put(pin, GOLD[2]); c.put(c.rect(88, 159, 1, 1), '#fff8d0')
 
 
-def o_haori(c):
+def o_haori(c, fem):
     k1 = panel(c, P((99, 134, 1), (92, 146), (112, 178), (126, 206), (88, 240, 1), (156, 240, 1), (156, 170), (146, 132, 1), (136, 146), (121, 166)), WHT, .66, 9, .4)
-    a = panel(c, P((145, 128, 1), (154, 138), (136, 172), (104, 214, 1), (96, 204, 1), (126, 166)), WHT, .78, 5, .4); b_ = panel(c, P((100, 130, 1), (91, 140), (110, 172), (134, 214, 1), (143, 202, 1), (118, 160)), WHT, .84, 5, .4); c.put(c.ln((96, 136), (114, 168), (138, 208), w=1.4), CB[3], b_); c.put(c.ln((149, 134), (130, 168), (100, 209), w=1.4) & ~b_, CB[3], a)
+    a = panel(c, P((145, 128, 1), (154, 138), (136, 172), (104, 214, 1), (96, 204, 1), (126, 166)), WHT, .78, 5, .4); b_ = panel(c, P((100, 130, 1), (91, 140), (110, 172), (134, 214, 1), (143, 202, 1), (118, 160)), WHT, .84, 5, .4)
+    if fem: bust(c, a | b_ | k1, WHT, 184, 16, 15, 14, gap=False, line=0, k=.26)
+    c.put(c.ln((96, 136), (114, 168), (138, 208), w=1.4), CB[3], b_); c.put(c.ln((149, 134), (130, 168), (100, 209), w=1.4) & ~b_, CB[3], a)
     ob = panel(c, P((92, 208, 1), (152, 208, 1), (154, 240, 1), (90, 240, 1)), CB, .56, 7, .5); c.put(c.ln((91, 222), (154, 222), w=2.6), CB[1]); c.put(c.ln((91, 222), (154, 222), w=1) & (np.floor(c.X) % 4 < 2), '#fff0d0')
-    sl = panel(c, P((86, 142), (60, 148), (44, 170), (34, 212), (32, 240, 1), (84, 240, 1), (90, 190)), CA, .56, 11, .5); sr = panel(c, P((156, 142), (182, 148), (198, 170), (208, 212), (210, 240, 1), (160, 240, 1), (152, 190)), CA, .46, 11, .5)
+    with limb(): sl = panel(c, P((86, 142), (60, 148), (44, 170), (34, 212), (32, 240, 1), (84, 240, 1), (90, 190)), CA, .56, 11, .5); sr = panel(c, P((156, 142), (182, 148), (198, 170), (208, 212), (210, 240, 1), (160, 240, 1), (152, 190)), CA, .46, 11, .5)
     jl = panel(c, P((94, 132, 1), (78, 142), (72, 170), (76, 206), (72, 240, 1), (98, 240, 1), (100, 200), (94, 160)), CA, .60, 8, .5); jr = panel(c, P((151, 130, 1), (166, 140), (172, 170), (168, 206), (172, 240, 1), (146, 240, 1), (144, 200), (150, 160)), CA, .50, 8, .5)
     A_ = sl | sr | jl | jr
     # wave pattern in the second colour
@@ -335,8 +359,9 @@ def o_haori(c):
 OUTFIT = dict(vest=o_vest, apron=o_apron, jacket=o_jacket, turtle=o_turtle, hoodie=o_hoodie, suit=o_suit, haori=o_haori)
 
 
-def outfit_l(k, wide=0):
-    c = Mk(); post(*((.98, .19, 5, .03) if wide else (.86, .16, 5, .03))); OUTFIT[k](c); c.unpose(); kit.WARP[0] = None; return c
+def outfit_l(k, v=0):
+    """v: 0 a woman's figure, 1 a broad man's, 2 a slim man's."""
+    c = Mk(); post(*((.88, .19, 5, .03, .64, .16), (.98, .19, 5, .03, .95), (.90, .17, 5, .03, .80))[v]); OUTFIT[k](c, v == 0); c.unpose(); kit.WARP[0] = None; return c
 
 
 # ------------------------------------------------------------------ small things
@@ -434,8 +459,11 @@ def layers():
             o[f'e.{i}.{x}'] = eyes_l(i, x); 
             if EX[x]['lid'] != 'arc': o[f'e.{i}.{x}.b'] = eyes_l(i, x, True)
             for op in (0, 1, 2): o[f'm.{i}.{x}.{op}'] = mouth_l(i, x, op); o[f'p.{i}.{x}.{op}'] = mouth_l(i, x, op, True)
-    for k in HAIR: o['hb.' + k], o['hf.' + k] = hair_l(k)
-    for k in OUTFIT: o[f'o.{k}.0'], o[f'o.{k}.1'] = outfit_l(k), outfit_l(k, 1)
+    for k in HAIR:
+        if k != 'buzz': o['hb.' + k], o['hf.' + k] = hair_l(k)
+    for s in SHAPES: o['hb.buzz.' + s], o['hf.buzz.' + s] = hair_l('buzz', s)   # lies on the skull, so one per face
+    for k in OUTFIT:
+        for v in (0, 1, 2): o[f'o.{k}.{v}'] = outfit_l(k, v)
     for k in WEAR: o['w.' + k] = wear_l(k)
     for k in EARS: o['a.' + k] = ear_l(k)
     return {k: v.img() for k, v in o.items()}
@@ -446,7 +474,7 @@ def compose(Lx, d, ex='norm', op=0, blink=False):
     H_ = 240; rgb_, mk, al = np.zeros((H_, H_, 3), float), np.full((H_, H_), 255), np.zeros((H_, H_), bool)
     pal = {**{(m, i): c for m, r in d['pal'].items() for i, c in enumerate(r)}}
     def lay(n, hair=False):
-        if n.endswith('bald'): hair = False
+        if 'buzz' in n: hair = False
         if n not in Lx: return
         a = np.array(Lx[n]).astype(int); on = a[..., 3] == 255; semi = (a[..., 3] > 0) & ~on
         if hair:
@@ -456,9 +484,11 @@ def compose(Lx, d, ex='norm', op=0, blink=False):
         for (g, i), c in pal.items(): rgb_[m & (a[..., 1] == g * 8 + i)] = c
         k = a[..., 3][semi][:, None] / 255; rgb_[semi] += (a[semi][:, :3] - rgb_[semi]) * k; mk[semi] = 255; al[on] = True
     q = LOOK[d['look']]; s = q['s']
-    for n in ('hb.' + d['hair'], 'n.' + s, f"o.{d['fit']}.{d.get('wide', 0)}", 'f.' + s, f"b.{d.get('beard')}.{s}", f"k.{d.get('mark')}.{s}", f"e.{d['look']}.{ex}" + ('.b' if blink else ''), f"{'p' if d.get('paint') else 'm'}.{d['look']}.{ex}.{op}"): lay(n)
+    hr_ = d['hair'] + ('.' + s if d['hair'] == 'buzz' else '')
+    for n in ('hb.' + hr_, 'n.' + s, f"o.{d['fit']}.{d.get('v', 0)}", 'f.' + s, f"b.{d.get('beard')}.{s}", f"k.{d.get('mark')}.{s}", f"e.{d['look']}.{ex}" + ('.b' if blink else ''), f"{'p' if d.get('paint') else 'm'}.{d['look']}.{ex}.{op}"): lay(n)
     br = np.array(Lx[f"e.{d['look']}.{ex}" + ('.b' if blink else '')]).astype(int); br = (br[..., 0] == 250) & (br[..., 1] == 9)
-    lay('hf.' + d['hair'], True); hr = br & (np.array(Lx['hf.' + d['hair']])[..., 3] == 255); rgb_[hr] += (np.array(d['pal'][1][1], float) - rgb_[hr]) * .7; lay('w.' + str(d.get('wear'))); lay('a.' + str(d.get('ear')))
+    lay('hf.' + hr_, True)
+    hr = br & (np.array(Lx['hf.' + hr_])[..., 3] == 255); rgb_[hr] += (np.array(d['pal'][1][1], float) - rgb_[hr]) * .7; lay('w.' + str(d.get('wear'))); lay('a.' + str(d.get('ear')))
     c = Cv(240, 240); c.rgb[:] = rgb_.clip(0, 255); c.a[:] = al; neon(c, kl=.42, kr=.5)
     return c.img()
 
@@ -469,9 +499,17 @@ if __name__ == '__main__':
     from face import SKIN
     HR = [ramp('#0c0c1c', '#181a30', '#2a2e4a', '#434a6c', '#687498', '#a8b8d4'), ramp('#3a0c14', '#701c20', '#b03c24', '#e07030', '#f8ac50', '#ffe49c'), ramp('#2c1420', '#6c2454', '#a83c84', '#e064b0', '#ff9cd0', '#ffd8f0'), ramp('#1c0e10', '#38201c', '#5c382c', '#845640', '#b08058', '#dcb890')]
     TP = ramp('#0a2230', '#10424e', '#187070', '#2ca890', '#6cdcae', '#c8ffdc'); C1 = ramp('#160e22', '#281a36', '#40294c', '#5c4066', '#7c5c86', '#a88cb0'); C2 = ramp('#3c1008', '#7c2410', '#b84818', '#e87c28', '#ffb04c', '#ffdc90'); I = ramp('#0c2c34', '#14585c', '#209090', '#54d8c0', '#c8fff0')
-    keys = list(HAIR); out = Image.new('RGBA', (7 * 200, 2 * 240)); fits = list(OUTFIT); wr = [None, *WEAR]; er = [None, *EARS]; mr = [None, *MARKS]; bd = [None, *BEARDS]
-    for i in range(14):
-        h = keys[i % 13]; sk = list(SKIN)[i % 4]; lk = i % 6
-        d = dict(paint=i % 3 == 1 and lk < 3, look=lk, hair=h, fit=fits[i % 7], wide=int(lk > 2), wear=wr[(i * 7) % 10] if i % 2 else None, ear=er[i % 7], mark=mr[(i * 3) % 7], beard=bd[i % 5] if lk > 2 else None, pal={0: SKIN[sk], 7: SKIN[sk], 1: HR[i % 4], 2: TP if i % 2 else HR[i % 4], 3: I, 4: C1 if i % 3 else TP, 5: C2, 6: ramp('#cc6470')})
-        out.paste(compose(Lx, d, list(EX)[i % len(EX)], i % 3 if i > 7 else 0).crop((20, 0, 220, 240)), ((i % 7) * 200, i // 7 * 240))
-    show(out, 2, S + 'hero.png')
+    fits = list(OUTFIT); n = 7; out = Image.new('RGBA', (n * 200, 3 * 240))
+    for i in range(3 * n):
+        v = i // n; h = 'buzz' if v == 1 and i % 2 else (['long', 'bob', 'tail', 'wavy', 'braid', 'buns', 'curly'] if v == 0 else ['messy', 'slick', 'under', 'buzz', 'pixie', 'messy', 'slick'])[i % n]
+        sk = list(SKIN)[i % 4]; lk = i % 3 if v == 0 else 3 + i % 3 if v == 1 else i % 3
+        d = dict(paint=v == 0 and i % 2, look=lk, hair=h, fit=fits[i % 7], v=v, pal={0: SKIN[sk], 7: SKIN[sk], 1: HR[i % 4], 2: HR[i % 4], 3: I, 4: C1 if i % 3 else TP, 5: C2, 6: ramp('#cc6470')})
+        out.paste(compose(Lx, d, 'norm').crop((20, 0, 220, 240)), ((i % n) * 200, v * 240))
+    show(out, 1, S + 'hero.png')
+    o = Image.new('RGBA', (6 * 120, 2 * 150)); kw = [{}, dict(beard='full'), {}, dict(wear='round'), {}, dict(beard='stubble')]
+    for i in range(12):
+        lk = (0, 3, 1, 5, 2, 4)[i % 6]; sk = list(SKIN)[(i // 6 * 2 + i) % len(SKIN)]; o.paste(compose(Lx, dict(look=lk, hair='buzz', fit=fits[i % 7], v=0 if lk < 3 else 1, pal={0: SKIN[sk], 7: SKIN[sk], 1: HR[i % 4], 2: HR[i % 4], 3: I, 4: C1 if i % 2 else TP, 5: C2, 6: ramp('#cc6470')}, **(kw[i % 6] if i > 5 else {}))).crop((60, 10, 180, 160)), (i % 6 * 120, i // 6 * 150))
+    show(o, 2, S + 'buzz.png')
+    o = Image.new('RGBA', (7 * 140, 130))
+    for i in range(7): o.paste(compose(Lx, dict(look=i % 3, hair='bob', fit=fits[i], v=0, pal={0: SKIN['fair'], 7: SKIN['fair'], 1: HR[i % 4], 2: HR[i % 4], 3: I, 4: C1 if i % 2 else TP, 5: C2, 6: ramp('#cc6470')})).crop((51, 110, 191, 240)), (i * 140, 0))
+    show(o, 3, S + 'fits.png')

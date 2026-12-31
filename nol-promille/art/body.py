@@ -41,12 +41,31 @@ def lock(c, R, pts, w, seed=1, hl=(.22, .42), base=.62, line=1, clip=None, strea
     return m
 
 
-def post(k=1.0, slope=.16, up=4, lean=0.0):
-    """Shoulder width, slope, height and lean for the clothes drawn next; the following turn() ends it."""
-    def f(x, y):
-        d = x - 121.5; a = abs(d); fall = min(1, max(0, (240 - y) / 70)); st = min(1, max(0, (y - 126) / 24))
-        return 121.5 + d * k + lean * 60 * (fall - 1) * .5, y - up * fall + slope * max(0, a - 22) * fall + lean * d * fall * st
-    kit.WARP[0] = f
+FIG = [None]
+
+
+def post(k=1.0, slope=.16, up=4, lean=0.0, out=None, waist=0.0):
+    """Figure of whoever is dressed next; the following turn() ends it. k: width at the collarbones, out: width beyond them
+    (shoulders, arms), waist: how much the trunk narrows below the ribs."""
+    out = k if out is None else out
+
+    def fig(limb=None):
+        def f(x, y):
+            d = x - 121.5; a = abs(d); s = -1 if d < 0 else 1; fall = min(1, max(0, (240 - y) / 70)); st = min(1, max(0, (y - 126) / 24))
+            b = a * k if a < 26 else 26 * k + (a - 26) * out
+            if limb is None:
+                w = min(1, max(0, (y - 184) / 40)); b *= 1 - waist * w * w * (3 - 2 * w)
+            else: b += limb * min(1.25, max(0, (y - 150) / 90))
+            return 121.5 + s * b + lean * 60 * (fall - 1) * .5, y - up * fall + slope * max(0, a - 22) * fall + lean * d * fall * st
+        return f
+    FIG[0] = fig; kit.WARP[0] = fig()
+
+
+class limb:
+    """Draw in arm space: no waist, and the arm swings `out` from the shoulder. limb(None) is plain canvas space."""
+    def __init__(s, out=0): s.out = out
+    def __enter__(s): s.keep = kit.WARP[0]; kit.WARP[0] = None if s.out is None or FIG[0] is None or s.keep is None else FIG[0](s.out)
+    def __exit__(s, *a): kit.WARP[0] = s.keep
 
 
 def panel(c, path, R, base=.55, r=9, k=.5, d=.14, clip=None, line=True):
@@ -81,10 +100,27 @@ def cast(c, m, dx, dy, clip, R):
 
 
 def darken(c, mask, R, n=1):
+    """Move painted cloth n steps down its ramp (up when negative); outlines stay."""
     old = c.rgb.copy()
-    for i in range(len(R)):
+    for i in range(1, len(R)):
         px = mask & (old == R[i]).all(-1)
-        c.rgb[px] = R[max(0, i - n)]
+        c.rgb[px] = R[min(len(R) - 1, max(1, i - n))]
+
+
+def bust(c, m, R, y=182, dx=16, rx=15, ry=14, gap=True, x=0, line=1.0, k=.30):
+    """A woman's chest under cloth m: the cloth already painted is relit as two soft volumes, with a shade and a short contour below."""
+    X, Y_ = warped([(121.5 + x, y)])[0]; n = len(R)
+    t = np.full(m.shape, -1.0)
+    for i in range(1, n): t[m & (c.rgb == R[i]).all(-1)] = (i + .5) / n
+    on = t >= 0; best = np.full(m.shape, 9.0); f = np.zeros(m.shape)
+    for s in (-1, 1):
+        nx, ny = (c.X - X - s * dx) / rx, (c.Y - Y_) / ry; r = np.hypot(nx, ny); q = r < best; best = np.where(q, r, best)
+        top = np.clip(1.25 - r, 0, 1) ** .6; g = -.85 * ny - .40 * nx; f = np.where(q, np.where(ny < 0, np.clip(g, -.4, .62) * top, np.clip(g, -1, .3) * (r < 1)), f)
+    f = np.where((best >= 1) & (c.Y > Y_ + ry * .3) & (best < 1.45) & (np.abs(c.X - X) < dx + rx * .8), -.55 * (1.45 - best) / .45, f)
+    if gap: f -= .55 * np.exp(-((c.X - X) / 2.6) ** 2) * np.clip(1 - np.abs(c.Y - Y_ - 1) / (ry * .9), 0, 1)
+    c.shade(on & (np.abs(f) > .02), R, np.clip(t + k * f, 1.02 / n, .999), .16)
+    if line:
+        for s in (-1, 1): c.put(c.ln(*[(X + s * dx + math.cos(a) * rx, Y_ + math.sin(a) * ry) for a in np.linspace(.35 if s > 0 else 1.65, 1.5 if s > 0 else 2.8, 8)], w=line) & m, R[1])
 
 
 def neck(c, SK, face, male=False, wide=0):

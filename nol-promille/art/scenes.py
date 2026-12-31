@@ -141,8 +141,9 @@ def neon(c, paths, col, w=2.2, core=None, r=5, k=.9, halo=True, clip=None):
 def permille(x, y, s=1.0):
     """The bar's sign: 0‰"""
     q = lambda *a: [(x + p[0] * s, y + p[1] * s, *p[2:]) for p in a]
-    o = lambda cx, cy, rx, ry: q((cx, cy - ry), (cx + rx, cy), (cx, cy + ry), (cx - rx, cy)) + ['z']
-    return [o(10, 18, 9, 17)], [o(29, 8, 5, 6.5), q((46, 2, 1), (28, 34, 1)), o(39, 28, 5, 6.5), o(52, 28, 5, 6.5)]
+    o = lambda cx, cy, rx, ry: q(*[(cx + rx * math.sin(t), cy - ry * math.cos(t)) for t in np.linspace(0, 2 * math.pi, 16, endpoint=False)]) + ['z']
+    # the bar of the sign leans through (40, 18); the rings stand at the same distance on both sides of it
+    return [o(9, 18, 8.5, 17)], [o(30, 8.5, 5.6, 7.2), q((49.5, 1.5, 1), (30.5, 34.5, 1)), o(50, 27.5, 5.6, 7.2), o(66, 27.5, 5.6, 7.2)]
 
 
 WALL = ramp('#120a20', '#1c1030', '#2a1840', '#3a2252', '#4e3066')
@@ -180,7 +181,7 @@ def bar_room():
     wn = c.rect(0, 165, SW, 60); c.shade(wn, WOOD, .34 - (c.Y - 165) / 300, .3); c.put(c.rect(0, 165, SW, 2), WOOD[3]); c.put(c.rect(0, 167, SW, 1), WOOD[0])
     for x in range(6, SW, 34): q = c.rect(x, 172, 26, 40); c.put(edge(q), WOOD[1]); c.put(edge(q) & shift(~q, 0, -1), WOOD[3])
     # neon sign over the bricks
-    z, p = permille(292, 52, 1.25)
+    z, p = permille(286.5, 53, 1.12)
     board = c.rect(280, 44, 94, 58); c.put(board, '#160c26'); c.put(edge(board), '#3a2252'); c.put(c.rect(280, 44, 94, 1), '#5a3a70')
     for x, y in ((283, 47), (369, 47), (283, 97), (369, 97)): c.put(c.rect(x, y, 2, 2), '#6a5a88')
     c.put(c.ln((327, 32), (327, 44), w=1.4), '#0c0618')
@@ -326,7 +327,7 @@ def logo():
             x += adv.get(ch, 19) * k
         return out
     a = word('НОЛЬ', 22, 10, 1.72); b = word('ПРОМИЛЛЕ', 22, 58, 1.24)
-    z, p = permille(164, 7, .98)
+    z, p = permille(160, 9, .96)
     res = []
     for lit in (1, 0):
         c = Cv(W_, H_, '#000000'); 

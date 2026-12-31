@@ -15,7 +15,7 @@ for(const k in LOVE_FRI)walk(parseScript(LOVE_FRI[k]),'fri '+k); for(const k in 
 for(const k in X.MORE){X.MORE[k].ex.forEach(e=>ex[k].has(e)||bad.push(['more',k,e]))} for(const k in X.TALK)X.TALK[k].forEach(([e])=>ex[k].has(e)||bad.push(['talk',k,e]));
 for(const k in X.GUEST)X.GUEST[k].fav.forEach(f=>REC[f]||bad.push(['fav',k,f]));
 for(const t in X.TEMPER){X.S=X.newState();X.S.own={name:'Рем',sex:1,temper:t,fav:'sour'};walk(parseScript(X.ownVisit(0)),'own');walk(parseScript(X.ownVisit(1)),'own')}
-const at=A.hero.at; for(const[l,p]of[[X.HAIR,'hf.'],[X.WEAR,'w.'],[X.EARS,'a.']])l.forEach(([k])=>k&&(at[p+k]||bad.push(['layer',p+k])));
+const at=A.hero.at; for(const[l,p]of[[X.HAIR,'hf.'],[X.WEAR,'w.'],[X.EARS,'a.']])l.forEach(([k])=>k&&(at[p+k]||(k==='buzz'&&['f','m','b'].every(q=>at[p+k+'.'+q]))||bad.push(['layer',p+k])));
 console.log({say,ord,chars,bad,miss:[...miss].join('')});
 for(const id of Object.keys(X.GUEST))for(const l of [1,2,3])console.log(id,l,X.slur(id,'Знаете, я двадцать лет хожу этой дорогой один, и ничего не меняется.',l));
 // симуляция ночей случайными ответами
