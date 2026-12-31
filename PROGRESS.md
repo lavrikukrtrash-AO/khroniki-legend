@@ -189,6 +189,56 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.15 — Texas hold'em in the tavern (versionCode 52)
+Request: add the possibility to play poker in taverns, specifically Texas hold'em.
+Engine (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_poker.js`, `G.PK`; state `st.poker`, separate from G.TG's single match `st.game`):
+- The fifth tavern game «🃏 Техасский холдем» (`TG.KINDS.poker`), wherever the other four can be played.
+- Three tables:
+  - «По маленькой»: blinds 1/2, cap 40;
+  - «Серебряный стол»: blinds 3/6, cap 120;
+  - «Крупная игра»: blinds 10/20, cap 400.
+- The hero buys in with gold (10 big blinds up to the cap) and tops up between hands. Up to five residents sit with what they can lose
+  today (`TG.purse`), up to the cap, at least 6 big blinds. Who refuses: those already at three games today, those who hate the hero
+  (relation ≤ −3), the pious at the big table, the broke.
+- No-limit hold'em by the book:
+  - the button moves; small and big blind (heads-up the button posts the small blind and acts first before the flop);
+  - betting before the flop, on the flop, the turn and the river;
+  - fold, check, call, bet, raise of at least the last raise, all-in; a short all-in does not reopen the betting;
+  - an uncalled bet comes back; side pots for every all-in level;
+  - the best five of seven cards at showdown; split pots, the odd chip to the first seat left of the button.
+- Hand evaluator: every category from high card to royal flush, kickers, the wheel. Russian names: «пара королей», «две пары: дамы и
+  семёрки», «стрит до пятёрки», «фулл-хаус: короли и семёрки», «роял-флеш»; when equal names are split by a kicker, «кикер — туз» is added.
+- Residents' play:
+  - skill from cunning, trade, wits, age and a gambler's, merchant's, soldier's or innkeeper's trade (`TG.stat(p,'poker')`, −1…5);
+  - style from character: the proud press, the grim bet hard, the kind and pious play tight, the sly bluff, drinkers play loose;
+  - they weigh the odds with a quick simulation, more exact for the skilled, and never fold when they can check;
+  - a sly, skilled resident may palm a high card; the hero may see it at showdown (Perception): the cheat loses the pot and is thrown out.
+- The hero's wits:
+  - «Прочитать стол» (Insight against the best opponent, once a hand): who is sure of their cards, who holds something decent, who
+    missed, who bluffs;
+  - «Карта из рукава» (Sleight of Hand, before the flop, once a hand). Success swaps the hero's low card for a high one. A failure
+    changes nothing. Caught: fraud, the hero's chips stay on the table for the others, the table breaks up.
+- Leaving (the button, ✕, typing anything but hold'em words, moving away, or a save loaded elsewhere) cashes out:
+  - the stack goes back to the purse; the residents' net results count against what they can lose today;
+  - one game per resident is counted; relations change (a proud big loser sulks, a winner warms; a caught cheat −3, a palmed card −2);
+  - fame for a big win (+50 gold and at least 25 big blinds); law and scorn for a caught cheat;
+  - one line goes to the log and the tavern block; a [ДВИЖОК] line tells the master the table, players, hands, result, the
+    hero's strong hands, the biggest pot, the cheating either way, and why the hero rose.
+- Words «сыграю в покер», «перекинемся в карты», «холдем», «картишки» open the tavern on hold'em; maps («смотрю в карты местности»)
+  do not. `[GAME kind=poker|покер]` from the master. SYSTEM gets one short line. The codex gets a rules article «Техасский холдем»
+  (tables, the deal, moves, side pots, hand ranks, the residents, the hero's tricks).
+- Saves: a valid table is kept. A broken one is dropped with the hero's chips refunded. A table in another place is cashed out on load.
+UI (`src/c0zzzzzzzzzzzzzzzzzzzzzzzzzz_poker.js`):
+- In «🎲 Корчма»: the table choice, who sits (toggles up to five, with skill and what they bring), the buy-in, the rules link,
+  «Сесть за стол».
+- The table:
+  - residents' seats with face, chips, bet, button and blind marks, last move, cards face down or shown at showdown, and the read;
+  - the board on green cloth and the pot; the hero's big cards and current best hand;
+  - «Пас», «Чек/Колл», a raise slider with «мин / ½ банка / банк / всё», «Ва-банк», «Прочитать стол», «Карта из рукава» (asks first);
+  - between hands: the result, «Следующая раздача», «Докупиться», «Встать из-за стола»; the log of the table.
+- ✕ mid-hand asks first; «Корчма» while seated reopens the table.
+Tests: `tests/v0915.test.cjs` (122), `tests/v0915.browser.mjs` (33).
+
 ## v0.9.14 — plain dark fantasy without the ash; the kingdom and eight lands (versionCode 51)
 Request: change the overall style a little: drop «опальный», «пепельный» and the like, make it plain dark fantasy at every level of
 the game, in every detail; and work out the kingdom itself: regions and so on, carefully.
