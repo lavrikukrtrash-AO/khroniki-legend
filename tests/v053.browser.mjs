@@ -69,6 +69,7 @@ names = await startFight(['bandit']);
 await click('#cFlee'); await settle(); after = await state();
 ok(after.over || after.round > 1 || after.log.some(l => /бег|Бег|сбеж|ото/.test(l)), 'Бежать button works: ' + JSON.stringify(after.log));
 // typed combat still works
+await page.evaluate(() => { const pc = G.UI.st.pc; pc.hp = pc.hpMax; pc.deathSaves = { s: 0, f: 0 }; pc.dead = false; }); // earlier fights wear the hero down: a fall before the attack is not what this checks
 names = await startFight(['zombie', 'zombie']);
 await page.$eval('#cinp', e => { e.value = 'атакую мечом второго зомби'; }); await click('#cSend'); await settle(); after = await state();
 const fullLog = await page.evaluate(() => (G.UI.st.combat ? G.UI.st.combat.log : []).map(l => typeof l === 'string' ? l : l.s)); // the whole fight: enemy turns (and a rescue line) can push the attack out of the last 4
