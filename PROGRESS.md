@@ -189,6 +189,27 @@
 - Tests: all suites green (unit 252, chain 24, romance 89, explicit 28, v041 42, v05 343, v051 35, v052 43, v054 67, v055 303, v056 121, v057 171, v058 68, v060 250, v061 443, validate 946, playthrough 48 runs, smoke 400 fights); tag fuzz 60 heroes x 40 turns; mock memory simulation (40 turns, 35 planted facts): 15 facts lost before the fix, 0 after; fake-bridge failover test.
 - Not verified: a real device, real provider keys and model ids (they are the author's and were not checked live), the summary fix with a real model (mock only).
 
+## v0.9.16 — a place is not a person (versionCode 53)
+Report: the game decided that Заводье is not only a village but also a character.
+Cause: a person's name was checked only for being a name at all (not an id fragment or a pronoun). A place name passed that check
+whether the master tagged it ([NPC name=Заводье …]) or the prose read like an introduction («село кличут Заводьем»). The place then
+went into «Знакомые» with a face, the dialogue and the codex.
+Fix (`src/a4zzzzzzzzz_npcplace.js`):
+- `G.NP.isPlaceName(name)` checks the whole name against every place of the realm:
+  - map places by their current name (a land the hero renamed counts by its new name);
+  - old districts and regions, the eight lands, their named spots, the realm and its neighbours;
+  - case forms (Заводье, Заводья, Заводью, Заводьем; Аурель, Ауреля; Курьей Слободы…);
+  - with or without «село», «город», «в»… in front.
+- `G.NP.nameOk` refuses such a name, so it is skipped everywhere a person's name goes: the master's tags, the names found in the
+  prose, the cast registry, «Знакомые», the dialogue and the codex.
+- A sentence whose clause names a place or an inn introduces nobody («село кличут Заводьем», «трактир у мостков зовут «Кривой Гусь»»);
+  «хозяйку корчмы зовут Агния» still introduces Агния.
+- The master hears «NPC: «Заводье» — это место, а не человек». SYSTEM: name= is a person's name only, not a place, an inn or a people.
+- Saves: on load `G.NP.cleanJunk` drops a place from the people (minor, cast, met, meta), along with its «знакомство» card and journal
+  line. Real people stay.
+- Checked against every real person: world NPCs, the court, the lords, the seeded cast, 5,000+ residents across 40 seeds. None refused.
+Tests: `tests/v0916.test.cjs` (81).
+
 ## v0.9.15 — Texas hold'em in the tavern (versionCode 52)
 Request: add the possibility to play poker in taverns, specifically Texas hold'em.
 Engine (`src/a8zzzzzzzzzzzzzzzzzzzzzzzzzzzzzzz_poker.js`, `G.PK`; state `st.poker`, separate from G.TG's single match `st.game`):

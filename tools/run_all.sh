@@ -15,7 +15,7 @@ run() { # name, timeout, command…
   if [ $rc -eq 0 ]; then echo "ok    $name  ${last}"; else echo "FAIL  $name  (exit $rc) ${last}"; FAILS=$((FAILS + 1)); fi
 }
 ./build.sh > logs/run_build.txt 2>&1 || { echo "FAIL  build"; exit 1; }
-for t in unit chain romance explicit v041 v05 v051 v052 v054 v055 v056 v057 v058 v060 v061 v0612 v0612b v062b v062c v062d v062e v063 v0631 v0632 v0633 v064 v0641 v0642 v065 v066 v067 v068 v0681 v069 v070 v080 v090 v091 v092 v093 v094 v095 v096 v097 v098 v099 v0910 v0911 v0912 v0913 v0914 v0915; do run "$t" 900 node "tests/$t.test.cjs"; done
+for t in unit chain romance explicit v041 v05 v051 v052 v054 v055 v056 v057 v058 v060 v061 v0612 v0612b v062b v062c v062d v062e v063 v0631 v0632 v0633 v064 v0641 v0642 v065 v066 v067 v068 v0681 v069 v070 v080 v090 v091 v092 v093 v094 v095 v096 v097 v098 v099 v0910 v0911 v0912 v0913 v0914 v0915 v0916; do run "$t" 900 node "tests/$t.test.cjs"; done
 run validate 300 node tests/validate.cjs
 run qa_trade 300 node tests/qa_trade.cjs
 if [ $QUICK -eq 1 ]; then
